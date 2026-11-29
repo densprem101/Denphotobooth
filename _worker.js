@@ -539,10 +539,11 @@ const DEN_PUB = 'BDG-UjAPDeCTpPia6ZX6jsXpA032zmQSgG6ntOn8gQ3KSwGze25l-88qQq5-L9L
 async function ownerOk(env, user) {
   try {
     if (!user || String(user.email || '').trim().toLowerCase() !== OWNER_EMAIL) return false;
-    const r = await env.DB.prepare('SELECT email_verified FROM users WHERE id = ?').bind(user.id).first();
+    const r = await env.DB.prepare('SELECT email_verified, auth_provider FROM users WHERE id = ?').bind(user.id).first();
     if (!r || Number(r.email_verified) !== 1) return false;
     const g = await env.DB.prepare("SELECT 1 AS x FROM identities WHERE user_id = ? AND provider = 'google'").bind(user.id).first();
-    return !!g;
+    // a Google identity row, OR the account was marked google/hybrid + verified by the Google sign-in code itself (the only code that sets it; the owner address cannot be registered with a password)
+    return !!g || r.auth_provider === 'google' || r.auth_provider === 'hybrid';
   } catch (e) { return false; }
 }
 let visitsReady = null;
@@ -562,6 +563,37 @@ async function noteVisit(env, user, req) {                               // best
     const pl = cfPlace(req);
     await env.DB.prepare('INSERT INTO den_visits (email, name, first_ts, last_ts, n, city, region, country, lat, lon) VALUES (?, ?, ?, ?, 1, ?, ?, ?, ?, ?) ON CONFLICT(email) DO UPDATE SET name = excluded.name, n = den_visits.n + (CASE WHEN den_visits.last_ts < excluded.last_ts - 600000 THEN 1 ELSE 0 END), last_ts = (CASE WHEN den_visits.last_ts < excluded.last_ts - 600000 THEN excluded.last_ts ELSE den_visits.last_ts END), city = COALESCE(excluded.city, den_visits.city), region = COALESCE(excluded.region, den_visits.region), country = COALESCE(excluded.country, den_visits.country), lat = COALESCE(excluded.lat, den_visits.lat), lon = COALESCE(excluded.lon, den_visits.lon) WHERE den_visits.last_ts < excluded.last_ts - 600000 OR (den_visits.country IS NULL AND excluded.country IS NOT NULL)')
       .bind(email, String(user.name || '').slice(0, 60), t, t, pl.city, pl.region, pl.country, pl.lat, pl.lon).run();
+  } catch (e) { /* never affects the request */ }
+}
+/* Guest visits (people who are NOT signed in): a separate table, so den_visits and every login stay exactly as they were.
+   Stored: a one-way fingerprint of network address + browser (the address itself is never saved), a short device summary, Cloudflare's approximate place, times.
+   Best effort, at most one write per device per 10 minutes, bots skipped, rows older than 90 days dropped. Reads no cookie and writes none. */
+let guestReady = null;
+const ensureGuests = (env) => (guestReady = guestReady || (async () => {
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS den_guest_visits (gid TEXT PRIMARY KEY, device TEXT, first_ts INTEGER, last_ts INTEGER, n INTEGER, city TEXT, region TEXT, country TEXT, lat REAL, lon REAL)').run();
+})().catch((e) => { guestReady = null; throw e; }));
+function deviceOf(ua) {
+  ua = String(ua || ''); let os = 'Unknown device', br = '';
+  if (/iPad/i.test(ua) || (/Macintosh/i.test(ua) && /Mobile/i.test(ua))) os = 'iPad';
+  else if (/iPhone|iPod/i.test(ua)) os = 'iPhone';
+  else if (/Android/i.test(ua)) os = /Mobile/i.test(ua) ? 'Android phone' : 'Android tablet';
+  else if (/Windows/i.test(ua)) os = 'Windows PC';
+  else if (/Mac OS X|Macintosh/i.test(ua)) os = 'Mac';
+  else if (/CrOS/i.test(ua)) os = 'Chromebook';
+  else if (/Linux/i.test(ua)) os = 'Linux PC';
+  if (/EdgA?\/|Edg\//.test(ua)) br = 'Edge'; else if (/OPR\/|Opera/.test(ua)) br = 'Opera'; else if (/SamsungBrowser/.test(ua)) br = 'Samsung Internet'; else if (/FxiOS|Firefox/.test(ua)) br = 'Firefox'; else if (/CriOS|Chrome/.test(ua)) br = 'Chrome'; else if (/Safari/.test(ua)) br = 'Safari';
+  if (/; wv\)|DenCollective|\bwv\b/i.test(ua)) br = 'App';
+  return cfText(br ? os + ' · ' + br : os, 60);
+}
+async function noteGuestVisit(env, req) {
+  try {
+    const ua = req.headers.get('User-Agent') || ''; if (!ua || /bot|crawl|spider|slurp|curl|wget|python|headless|lighthouse|monitor|preview|facebookexternalhit/i.test(ua)) return;
+    await ensureGuests(env); const t = now(), ip = req.headers.get('CF-Connecting-IP') || '';
+    const h = new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode('den-guest|' + ip + '|' + ua.slice(0, 200)))); let gid = ''; for (let i = 0; i < 10; i++) gid += h[i].toString(16).padStart(2, '0');
+    const pl = cfPlace(req), dev = deviceOf(ua);
+    await env.DB.prepare('INSERT INTO den_guest_visits (gid, device, first_ts, last_ts, n, city, region, country, lat, lon) VALUES (?, ?, ?, ?, 1, ?, ?, ?, ?, ?) ON CONFLICT(gid) DO UPDATE SET device = excluded.device, n = den_guest_visits.n + 1, last_ts = excluded.last_ts, city = COALESCE(excluded.city, den_guest_visits.city), region = COALESCE(excluded.region, den_guest_visits.region), country = COALESCE(excluded.country, den_guest_visits.country), lat = COALESCE(excluded.lat, den_guest_visits.lat), lon = COALESCE(excluded.lon, den_guest_visits.lon) WHERE den_guest_visits.last_ts < excluded.last_ts - 600000')
+      .bind(gid, dev, t, t, pl.city, pl.region, pl.country, pl.lat, pl.lon).run();
+    if (h[10] < 3) await env.DB.prepare('DELETE FROM den_guest_visits WHERE last_ts < ?').bind(t - 90 * 86400000).run();
   } catch (e) { /* never affects the request */ }
 }
 async function signingKey(env) {
@@ -585,6 +617,11 @@ async function ownerRoute(req, env, url, path, user) {
   if (path === '/api/owner/me' && req.method === 'GET') return json({ ok: true, owner: true, signing: !!(await signingKey(env)) });
   if (path === '/api/owner/visits' && req.method === 'GET') {
     try { await ensureVisits(env); await ensureAvatars(env); const r = await env.DB.prepare('SELECT v.email, v.name, v.first_ts, v.last_ts, v.n, v.city, v.region, v.country, v.lat, v.lon, a.v AS av, (SELECT u.picture FROM users u WHERE LOWER(u.email) = v.email LIMIT 1) AS pic FROM den_visits v LEFT JOIN den_avatars a ON a.email = v.email ORDER BY v.last_ts DESC LIMIT 300').all(); return json({ ok: true, visits: (r.results || []).map((v) => ({ email: v.email, name: v.name || '', first: v.first_ts, last: v.last_ts, n: v.n, city: v.city || '', region: v.region || '', country: v.country || '', lat: v.lat == null ? null : v.lat, lon: v.lon == null ? null : v.lon, av: v.av || 0, pic: /^https:\/\//.test(v.pic || '') ? String(v.pic).slice(0, 400) : '' })) }); }
+    catch (e) { return fail(500, 'visits_failed'); }
+  }
+  if (path === '/api/owner/guests' && req.method === 'GET') {                  // not-signed-in visitors: device + approximate place + times. Never a photo, a name or an address.
+    try { await ensureGuests(env); const r = await env.DB.prepare('SELECT device, first_ts, last_ts, n, city, region, country, lat, lon FROM den_guest_visits ORDER BY last_ts DESC LIMIT 300').all();
+      return json({ ok: true, guests: (r.results || []).map((g) => ({ device: g.device || '', first: g.first_ts, last: g.last_ts, n: g.n, city: g.city || '', region: g.region || '', country: g.country || '', lat: g.lat == null ? null : g.lat, lon: g.lon == null ? null : g.lon })) }); }
     catch (e) { return fail(500, 'visits_failed'); }
   }
   if (path === '/api/owner/sign' && req.method === 'POST') {
@@ -790,12 +827,13 @@ export default {
       const user = await currentUser(req, env);
       if (path === '/api/avatar' || path.startsWith('/api/avatar/')) return avatarRoute(req, env, url, path, user);   // a person's own picture only
       if (path.startsWith('/api/owner/')) return ownerRoute(req, env, url, path, user);   // 404 for everyone except the verified owner
+      if (path === '/api/me' && req.method === 'GET' && !user) await noteGuestVisit(env, req);   // not signed in: device + approximate place only, for the owner's "Who visited"
       if (path === '/api/me' && req.method === 'GET' && user) await noteVisit(env, user, req);   // names + emails + times only, for the owner's "Who visited"
       if (path === '/api/me' && req.method === 'GET' && user && user.sessExp && user.sessExp - Math.floor(now() / 1000) < (SESSION_DAYS - 1) * 86400) {   // sliding session: re-issue the same login with a fresh full lifetime (at most about once a day)
         const fresh = await signToken(env, { u: user.id, e: user.sessEpoch }, SESSION_DAYS * 86400);
         return json({ ok: true, user: { id: user.id, email: user.email, name: user.name, picture: user.picture || '', hasPassword: !!user.password_hash }, bytes: user.bytes || 0 }, 200, { 'Set-Cookie': cookie('den_session', fresh, { maxAge: SESSION_DAYS * 86400 }) });
       }
-      if (path === '/api/me' && req.method === 'GET') return user ? json({ ok: true, user: { id: user.id, email: user.email, name: user.name, picture: user.picture || '', hasPassword: !!user.password_hash }, bytes: user.bytes || 0 }) : fail(401, 'signed_out');
+      if (path === '/api/me' && req.method === 'GET') return user ? json({ ok: true, user: { id: user.id, email: String(user.email || '').trim().toLowerCase(), name: user.name, picture: user.picture || '', hasPassword: !!user.password_hash }, bytes: user.bytes || 0 }) : fail(401, 'signed_out');
       if (!user) return fail(401, 'signed_out');
       if (req.method !== 'GET' && !sameSiteOk(req, url)) return fail(403, 'forbidden');
       if (path === '/api/auth/password' && req.method === 'POST') return authSetPassword(req, env, user);
