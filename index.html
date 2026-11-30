@@ -15780,7 +15780,7 @@ html[data-navy] hr,html[data-navy] .rule{border-color:rgba(255,255,255,.12)!impo
 html[data-navy] .btn,html[data-navy] button.btn{background:transparent;color:#eef3f8;border:1px solid rgba(255,255,255,.28);box-shadow:none;border-radius:999px;font-weight:600}
 html[data-navy] .btn--primary,html[data-navy] .enter-btn,html[data-navy] .join-btn.btn--primary{background:#eef3f8!important;background-image:none!important;color:#062B4D!important;border-color:#eef3f8!important;box-shadow:none!important}
 html[data-navy] .btn--quiet{background:rgba(255,255,255,.05)!important;border-color:rgba(255,255,255,.16)!important;color:#eef3f8!important}
-html[data-navy] .btn:hover{border-color:rgba(255,255,255,.55)}
+@media (hover:hover) and (pointer:fine){html[data-navy] .btn:hover{border-color:rgba(255,255,255,.55)}}
 html[data-navy] .enter-btn,html[data-navy] .booth .join-btn{border-radius:12px!important}
 html[data-navy] .btn[disabled],html[data-navy] .btn[aria-disabled="true"]{opacity:.45}
 /* inputs */
@@ -15885,8 +15885,9 @@ html body.has-nav #screen-landing .wh-left{margin-top:0}
     if (!e.target.closest('.dp-home-go') || !A()) return; A().show('spot');
     setTimeout(function () { var g = $('spGuide'); if (g) { try { g.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (x) { /* ignore */ } } }, 150);
   });
-  function spEmpty() { var e = $('spEmpty'); if (e && wf) e.hidden = !wf.hidden; }
-  if (wf) new MutationObserver(spEmpty).observe(wf, { attributes: true, attributeFilter: ['hidden'] }); spEmpty();
+  /* the "no picks" block exists only while the board really is empty: no rendered strip, no visible board */
+  function spEmpty() { var e = $('spEmpty'); if (!e || !wf) return; var has = !wf.hidden || !!wf.querySelector('#ftTrack img, #dpPills .dp-pill'); e.hidden = has; }
+  if (wf) { var st = 0; new MutationObserver(function () { clearTimeout(st); st = setTimeout(spEmpty, 30); }).observe(wf, { attributes: true, attributeFilter: ['hidden'], childList: true, subtree: true }); spEmpty(); setTimeout(spEmpty, 1500); }
   function toGuide() { var g = $('spGuide'); if (g) { g.scrollIntoView({ behavior: 'smooth', block: 'start' }); try { g.focus({ preventScroll: true }); } catch (e) { /* ignore */ } } }
   var g2 = $('spGet2'); if (g2) g2.addEventListener('click', toGuide);
 
@@ -21036,7 +21037,7 @@ html.ev-on .ev-brand { bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
 .dp-pi{display:flex;flex-direction:column;align-items:center;gap:4px;max-width:46%}
 .dp-pc{font-size:.78rem;font-weight:700;text-align:center;overflow-wrap:anywhere}
 .dp-pill{display:inline-block;padding:7px 16px;border:1.5px solid rgba(59,47,47,.28);border-radius:99px;background:#fff;color:#3b2f2f;font-weight:700;font-size:.9rem;text-decoration:none;overflow-wrap:anywhere;text-align:center}
-a.dp-pill:hover{background:#fbeaf1}
+@media (hover:hover) and (pointer:fine){a.dp-pill:hover{background:#fbeaf1}}
 .dp-getw{margin:18px auto 4px}
 .dp-get{min-height:48px;padding:8px 28px;border:2px solid #3b2f2f;border-radius:14px;background:#b5568a;color:#fff;font:inherit;font-weight:800;font-size:1rem;cursor:pointer;box-shadow:2px 4px 0 rgba(59,47,47,.25)}
 .dp-get:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(59,47,47,.25)}
@@ -21354,7 +21355,7 @@ html[data-navy] .db-card{background:#0a345b!important}
 html[data-navy] #screen-set .acct-panel{border:0!important;box-shadow:none!important;border-radius:0!important}
 html[data-navy] #screen-set :is(details,summary){border-color:rgba(238,243,248,.22)!important;box-shadow:none!important}
 </style>
-<style id="den-owner-btn">html[data-navy] .own-x,html[data-navy] .own-x:hover{background:transparent!important;color:#eef3f8!important;border:1px solid rgba(238,243,248,.35)!important;box-shadow:none!important}html[data-navy] .own-x svg,html[data-navy] .own-x span{color:#eef3f8!important}html[data-navy] .own-c .own-card,html[data-navy] .own-home button{border-color:rgba(238,243,248,.2)!important;box-shadow:none!important}#acctPanel .acct-top{flex-wrap:wrap}#acctPanel #menuOwner[hidden]{display:none!important}#acctPanel .acct-top>#menuOwner:not([hidden]){flex:1 0 100%;max-width:100%;width:100%;margin:0;order:5;touch-action:manipulation;pointer-events:auto}</style>
+<style id="den-owner-btn">html[data-navy] .own-x{background:transparent!important;color:#eef3f8!important;border:1px solid rgba(238,243,248,.35)!important;box-shadow:none!important}@media (hover:hover) and (pointer:fine){html[data-navy] .own-x:hover{background:transparent!important;color:#eef3f8!important;border:1px solid rgba(238,243,248,.35)!important;box-shadow:none!important}}html[data-navy] .own-x svg,html[data-navy] .own-x span{color:#eef3f8!important}html[data-navy] .own-c .own-card,html[data-navy] .own-home button{border-color:rgba(238,243,248,.2)!important;box-shadow:none!important}#acctPanel .acct-top{flex-wrap:wrap}#acctPanel #menuOwner[hidden]{display:none!important}#acctPanel .acct-top>#menuOwner:not([hidden]){flex:1 0 100%;max-width:100%;width:100%;margin:0;order:5;touch-action:manipulation;pointer-events:auto}</style>
 <style id="den-navy-v3">
 /* Part 16: Deep Navy icons, script title, button motion. Scoped to html[data-navy] only. Presentation only: no cookies / storage / network touched. */
 html[data-navy]{--ic-violet:none;--ic-amber:none;--ic-rose:none;--ic-blue:none;--ic-teal:none;--ic-green:none;--ic-cyan:none;--ic-slate:none;--ic-red:none;--ic-lilac:none;--ic-silver:none;--ic-rainbow:none;--ic-shadow:none;--icg:#E2E8F0;--nv-ice:#E2E8F0;--nv-ice-hi:#F8FAFC}
@@ -21385,4 +21386,48 @@ html[data-navy] :where(button,.btn,[role="button"],.acct-item):focus-visible{out
 html[data-navy] #acctPanel .acct-badge{border-radius:999px!important;padding:2px 10px!important}
 </style>
 <script id="den-navy-font">(function(){/* loads the script font only while Deep Navy is on; font CSS only, nothing about the account */try{var h=document.documentElement,done=0;function go(){if(done||!h.hasAttribute('data-navy'))return;done=1;var l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap';document.head.appendChild(l)}go();new MutationObserver(go).observe(h,{attributes:true,attributeFilter:['data-navy']})}catch(e){}})();</script>
+<style id="den-touch-v17">
+/* Part 17: site-wide tap reliability (all themes). Presentation only: no cookies / storage / network / auth code is touched. */
+:where(button,[role="button"],a[href],summary,label[for],select,input[type="checkbox"],input[type="radio"],input[type="range"],input[type="file"],.btn,.chip,.tool,.acct-item,.tp-card){touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+:where(button:not(:disabled),[role="button"]:not([aria-disabled="true"]),a[href],summary,.btn:not(:disabled)){cursor:pointer}
+/* the whole button box is the tap target: icons / labels inside never swallow the tap */
+:where(button,[role="button"],summary,a.btn) :where(svg,svg *,img,span,i,b,em,strong,small,use){pointer-events:none}
+/* decorative pseudo-elements and ornaments can never sit on top of a tap */
+:where(:not(button):not([role="button"]):not(a):not(summary):not(label):not(input):not(select):not(textarea):not([tabindex]):not([onclick]))::before,
+:where(:not(button):not([role="button"]):not(a):not(summary):not(label):not(input):not(select):not(textarea):not([tabindex]):not([onclick]))::after{pointer-events:none}
+:where(.wh-deco,.ldr-art,.ldr-ic,.hand-note,.wrap-note,.booth-layer,.booth-layer--folds,.booth-layer--strip,.wh-leaves,.cloud,.confetti,.wh-spin){pointer-events:none}
+/* real controls stay clickable above them */
+:where(button,[role="button"],a[href],summary,select,input,textarea,label[for]):not(:disabled){pointer-events:auto}
+/* 44 x 44 minimum for Back / Close / X controls (only grows; never shrinks) */
+.ev-x,.bg-x,.pp-x,.dp-x,.own-x,.fx-x,.gc-x,.fg-x,.fv-x,.fv-gal-x,.pin-x,.db-x,.db-mini-x,.dc-x,.chat-close,.viewer-x,.setup-back,.sub-back,.wh-in-back,.di-b,#wsClose,#wsBack,#captureBack,#editBack,#dbBackBtn,#dbNmBack,#acctClose,#apX,#bdClose,#qrClose,#tipClose,#ppvClose,#thBack,#tplBack,#lyBack,#photosBack,#ownBack,#dpBack,#dpGClose,#fgNoneBack,#avCancel,#dcCancel,#cancelBtn{min-width:44px!important;min-height:44px!important;box-sizing:border-box}
+@media (pointer:coarse){.btn,.chip,.tool{min-height:40px}.tp-go,.tool{min-height:44px}}
+/* press feedback that works on touch (hover is only used under (hover:hover) and (pointer:fine)) */
+@media (hover:none),(pointer:coarse){:where(button,.btn,[role="button"],.acct-item):not(:disabled):active{opacity:.82}}
+#whFlip,.wh-flip{min-width:44px!important;min-height:44px!important}
+
+/* Part 19: close / back controls that are positioned sit above their sibling content; decorative layers inside dialogs never take a tap */
+.ev-x,.bg-x,.pp-x,.dp-x,.own-x,.fx-x,.gc-x,.fg-x,.fv-x,.fv-gal-x,.pin-x,.db-x,.dc-x,.chat-close,.viewer-x,#wsClose,#acctClose{z-index:5}
+:where(.bg-scrim,.ev-modal,.own-m,[class*="scrim"],[class*="backdrop"]):not([hidden]){-webkit-tap-highlight-color:transparent}
+:where(.wh-leaf,.leaf,.sparkle,.spark,.petal,.firefly,.cloud,.confetti,.bubble)[aria-hidden="true"],[aria-hidden="true"]:where(.deco,.decor,.ornament,.fx-layer){pointer-events:none}
+</style>
+<style id="den-sp-empty-fix">html[data-navy] #spBoardHost #whFeat{background:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;padding:0!important;margin:0 0 40px!important}html[data-navy] #spBoardHost #whFeat .wh-h{color:#eef3f8!important;text-shadow:none!important;-webkit-text-stroke:0!important;font-family:inherit!important;font-weight:500!important}html[data-navy] #spBoardHost #whFeat .wh-eyebrow{color:#9cc3e6!important}html[data-navy] #spBoardHost #whFeat .dp-board{border-radius:14px!important;box-shadow:none!important;border:1px solid rgba(238,243,248,.14)!important}#spEmpty[hidden],.sp-empty[hidden]{display:none!important}</style>
+<style id="den-profile-card">
+.av-cam{width:22px!important;height:22px!important;min-width:0!important;min-height:0!important;box-sizing:border-box}.av-cam::after{content:"";position:absolute;inset:-12px;border-radius:50%}
+html[data-navy] .av-cam{background:#12406b!important;border:1px solid rgba(226,232,240,.55)!important;color:#E2E8F0!important;width:22px;height:22px}html[data-navy] .av-cam svg{stroke:#E2E8F0;color:#E2E8F0;fill:none}
+html body #acctPanel .acct-avatar{position:relative}
+/* Settings profile card: avatar + name + email on top, the action buttons in their own row below */
+html body #screen-set #acctPanel .acct-top,html body #acctPanel .acct-top{display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;align-items:stretch!important;justify-content:flex-start!important;gap:14px 10px!important;width:100%!important;min-width:0!important;box-sizing:border-box}
+html body #acctPanel .acct-top>.acct-name-row{flex:1 1 100%!important;width:100%!important;max-width:100%!important;min-width:0!important;order:0!important;display:flex!important;align-items:center;gap:12px;margin:0!important}
+html body #acctPanel .acct-top .acct-avatar{flex:0 0 auto!important}
+html body #acctPanel .acct-top .acct-name{flex:1 1 0!important;min-width:0!important;width:auto!important;max-width:100%!important;word-break:normal!important;overflow-wrap:normal!important;writing-mode:horizontal-tb!important}
+html body #acctPanel .acct-top .acct-name .nm,html body #acctPanel .acct-top .acct-name .em{display:block;min-width:0;max-width:100%;word-break:normal!important;overflow-wrap:normal!important;white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis}
+html body #acctPanel .acct-top>.acct-name-row .acct-icon-btn{flex:0 0 auto!important;min-width:44px;min-height:44px}
+html body #acctPanel .acct-top>.acct-item{flex:1 1 calc(50% - 5px)!important;width:auto!important;max-width:none!important;min-width:0!important;margin:0!important;order:1!important;align-self:stretch!important;display:flex!important;align-items:center;justify-content:space-between;box-sizing:border-box;min-height:48px;padding:8px 14px!important;pointer-events:auto;touch-action:manipulation}
+html body #acctPanel .acct-top>.acct-item[hidden]{display:none!important}
+html body #acctPanel .acct-top>.acct-item .ico{min-width:0;flex:1 1 auto;white-space:normal;line-height:1.2}
+html body #acctPanel .acct-top>.acct-item .chev{flex:0 0 auto}
+html body #acctPanel .acct-top>#menuOwner:not([hidden]){order:1!important}
+html body #acctPanel .acct-top>#menuFeedback{order:2!important}
+@media (max-width:339px){html body #acctPanel .acct-top>.acct-item{flex-basis:100%!important}}
+</style>
 </body></html>
