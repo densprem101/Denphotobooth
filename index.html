@@ -21234,7 +21234,7 @@ html[data-navy] body:not(.ev-live) #screen-landing .wh-feat li{padding:0!importa
 html[data-navy] body:not(.ev-live) #screen-landing .wh-feat li::before{content:none!important}
 html[data-navy] body:not(.ev-live) #screen-landing .wh-pill{background:none!important;border:0!important;border-bottom:1px solid rgba(238,243,248,.3)!important;border-radius:0!important;box-shadow:none!important;min-height:0!important;padding:2px 0!important;color:var(--nv-dim)!important;font-family:inherit!important;font-weight:500!important;font-size:.88rem!important;transform:none!important}
 @media (hover:hover){html[data-navy] body:not(.ev-live) #screen-landing .wh-pill:hover{color:var(--nv-hi)!important;border-bottom-color:var(--nv-hi)!important}}
-html[data-navy] body:not(.ev-live) #screen-landing .booth>.enter-btn,html[data-navy] body:not(.ev-live) #screen-landing .booth>.join-btn{display:inline-flex!important;position:static!important;inset:auto!important;translate:none!important;transform:none!important;width:auto!important;height:auto!important;min-height:54px;padding:0 30px!important;margin:clamp(30px,5vh,46px) 0 0!important;grid-row:2;align-self:start;border-radius:999px!important;font-family:inherit!important;font-size:1rem!important;font-weight:600!important;letter-spacing:.01em;box-shadow:none!important;white-space:nowrap;gap:10px}
+html[data-navy] body:not(.ev-live) #screen-landing .booth>.enter-btn,html[data-navy] body:not(.ev-live) #screen-landing .booth>.join-btn{display:inline-flex!important;position:static!important;inset:auto!important;transform:none!important;width:auto!important;height:auto!important;min-height:54px;padding:0 30px!important;margin:clamp(30px,5vh,46px) 0 0!important;grid-row:2;align-self:start;border-radius:999px!important;font-family:inherit!important;font-size:1rem!important;font-weight:600!important;letter-spacing:.01em;box-shadow:none!important;white-space:nowrap;gap:10px}
 html[data-navy] body:not(.ev-live) #screen-landing .booth>.enter-btn{grid-column:1;background:#eef3f8!important;background-image:none!important;color:#062B4D!important;border:1px solid #eef3f8!important}
 html[data-navy] body:not(.ev-live) #screen-landing .booth>.enter-btn .icon{width:18px;height:18px}
 html[data-navy] body:not(.ev-live) #screen-landing .booth>.join-btn{grid-column:2;background:transparent!important;background-image:none!important;color:#eef3f8!important;border:1px solid rgba(238,243,248,.38)!important}
@@ -21355,4 +21355,34 @@ html[data-navy] #screen-set .acct-panel{border:0!important;box-shadow:none!impor
 html[data-navy] #screen-set :is(details,summary){border-color:rgba(238,243,248,.22)!important;box-shadow:none!important}
 </style>
 <style id="den-owner-btn">html[data-navy] .own-x,html[data-navy] .own-x:hover{background:transparent!important;color:#eef3f8!important;border:1px solid rgba(238,243,248,.35)!important;box-shadow:none!important}html[data-navy] .own-x svg,html[data-navy] .own-x span{color:#eef3f8!important}html[data-navy] .own-c .own-card,html[data-navy] .own-home button{border-color:rgba(238,243,248,.2)!important;box-shadow:none!important}#acctPanel .acct-top{flex-wrap:wrap}#acctPanel #menuOwner[hidden]{display:none!important}#acctPanel .acct-top>#menuOwner:not([hidden]){flex:1 0 100%;max-width:100%;width:100%;margin:0;order:5;touch-action:manipulation;pointer-events:auto}</style>
+<style id="den-navy-v3">
+/* Part 16: Deep Navy icons, script title, button motion. Scoped to html[data-navy] only. Presentation only: no cookies / storage / network touched. */
+html[data-navy]{--ic-violet:none;--ic-amber:none;--ic-rose:none;--ic-blue:none;--ic-teal:none;--ic-green:none;--ic-cyan:none;--ic-slate:none;--ic-red:none;--ic-lilac:none;--ic-silver:none;--ic-rainbow:none;--ic-shadow:none;--icg:#E2E8F0;--nv-ice:#E2E8F0;--nv-ice-hi:#F8FAFC}
+/* 1. one calm outline icon style */
+html[data-navy] #acctPanel .acct-item .ico>svg.icon,html[data-navy] #acctGuest .acct-item .ico>svg.icon,html[data-navy] .tool>svg.icon{background:none!important;box-shadow:none!important;border-radius:0!important;padding:3px!important;color:#E2E8F0!important;stroke-width:1.6!important;width:26px!important;height:26px!important}
+html[data-navy] .tool>svg.icon{width:30px!important;height:30px!important;padding:4px!important}
+html[data-navy] #acctPanel .acct-item .ico>svg.icon *{stroke:currentColor}
+html[data-navy] .btn:not(.btn--primary) svg.icon,html[data-navy] .chip svg.icon,html[data-navy] .acct-item svg.icon,html[data-navy] .tool svg.icon,html[data-navy] .own-home svg,html[data-navy] .own-x svg{color:#E2E8F0!important;stroke-width:1.7}
+html[data-navy] .btn--primary svg.icon,html[data-navy] .enter-btn svg.icon,html[data-navy] .dp-get svg.icon{color:#062B4D!important}
+html[data-navy] .acct-item .chev,html[data-navy] .acct-item .chev path{stroke:#9db4ca}
+html[data-navy] #acctPanel .acct-name-row .acct-av svg,html[data-navy] .acct-edit svg{color:#E2E8F0}
+html[data-navy] #acctPanel .acct-badge{background:transparent!important;border:1px solid rgba(226,232,240,.28)!important;color:#E2E8F0!important}
+/* audio / mute / misc round controls */
+html[data-navy] :is(.snd,.sfx,.mute,.vol,[id*="Mute"],[id*="mute"],[id*="sfx"],[id*="Sfx"]) svg{color:#E2E8F0!important;stroke:currentColor;fill:none}
+/* 2. script title on Home */
+html[data-navy] body:not(.ev-live) #screen-landing .wh-title{font-family:"Great Vibes","Snell Roundhand","Apple Chancery","Brush Script MT","Segoe Script",cursive!important;font-weight:400!important;font-style:normal!important;font-size:clamp(3.8rem,14vw,9.2rem)!important;line-height:1.02!important;letter-spacing:0!important;color:#F8FAFC!important;margin-left:-.02em!important;max-width:none!important;text-wrap:balance;padding-bottom:.08em;text-shadow:0 0 38px rgba(156,195,230,.22)!important}
+html[data-navy] body:not(.ev-live) #screen-landing .wh-title span{margin-top:1.1rem!important}
+/* 3. buttons: smooth hover, tactile press. Uses translate/scale (not transform) so nothing that positions with transform is disturbed. */
+html[data-navy] :where(button,.btn,[role="button"],a.btn,summary,.chip,.tp-card,.acct-item){touch-action:manipulation;pointer-events:auto;-webkit-tap-highlight-color:transparent;transition:translate .2s cubic-bezier(.2,.7,.3,1),scale .12s cubic-bezier(.2,.7,.3,1),background-color .2s ease,border-color .2s ease,color .2s ease,box-shadow .25s ease,opacity .2s ease}
+@media (hover:hover) and (pointer:fine){
+ html[data-navy] :where(.btn,.enter-btn,.join-btn,.dp-get,.chip,.acct-item,.tool,.ldr-big,.wh-start,.wh-arr,.own-home button):not(:disabled):not([aria-disabled="true"]):hover{translate:0 -2px;box-shadow:0 10px 26px -12px rgba(0,8,24,.65),0 0 0 1px rgba(226,232,240,.22)}
+ html[data-navy] :where(.acct-item,.chip,.tool,.own-home button):not(:disabled):hover{background-color:rgba(226,232,240,.08)}
+ html[data-navy] :where(.btn--primary,.enter-btn,.dp-get):not(:disabled):hover{box-shadow:0 12px 30px -10px rgba(248,250,252,.35)}
+}
+html[data-navy] :where(button,.btn,[role="button"],.chip,.acct-item,.tp-card):not(:disabled):active{translate:0 0;scale:.965;transition-duration:.06s}
+html[data-navy] :where(button,.btn,[role="button"],.acct-item):focus-visible{outline:2px solid #9cc3e6;outline-offset:3px}
+@media (prefers-reduced-motion:reduce){html[data-navy] :where(button,.btn,[role="button"],.chip,.acct-item,.tp-card){transition:none!important}html[data-navy] :where(button,.btn):active{scale:1}}
+html[data-navy] #acctPanel .acct-badge{border-radius:999px!important;padding:2px 10px!important}
+</style>
+<script id="den-navy-font">(function(){/* loads the script font only while Deep Navy is on; font CSS only, nothing about the account */try{var h=document.documentElement,done=0;function go(){if(done||!h.hasAttribute('data-navy'))return;done=1;var l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap';document.head.appendChild(l)}go();new MutationObserver(go).observe(h,{attributes:true,attributeFilter:['data-navy']})}catch(e){}})();</script>
 </body></html>
