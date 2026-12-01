@@ -9394,7 +9394,7 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
       const url = URL.createObjectURL(rec.blob); acct.turls.push(url);
       const c = document.createElement('div'); c.className = 'acct-ph tp';
       const open = document.createElement('button'); open.type = 'button'; open.className = 'acct-open'; open.setAttribute('aria-label', `Open template ${rec.name} in full view`);
-      const img = document.createElement('img'); img.src = url; img.alt = ''; img.loading = 'lazy'; open.append(img);
+      const img = document.createElement('img'); img.src = url; img.alt = ''; img.loading = 'lazy'; img.addEventListener('error', () => { img.style.visibility = 'hidden'; open.setAttribute('data-broken', 'Preview unavailable'); }); open.append(img);
       const nm = document.createElement('span'); nm.className = 'tp-name'; nm.textContent = rec.name;
       const del = document.createElement('button'); del.type = 'button'; del.className = 'acct-del'; del.title = 'Delete template'; del.setAttribute('aria-label', `Delete template ${rec.name}`);
       del.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg>';
@@ -22667,4 +22667,77 @@ html[data-navy] body .den-nav .nv::after{background:linear-gradient(90deg,rgba(2
 html[data-navy] body .den-nav.is-scrolled .nv{box-shadow:inset 0 1.5px 1px rgba(255,255,255,.48),inset 0 -1px 2px rgba(2,14,28,.45),0 12px 32px rgba(2,12,24,.5)!important}
 html[data-navy] body .den-nav .nv-links button[aria-current="page"],html[data-navy] body .den-nav .nv-cta[aria-current="page"],html[data-navy] body .den-nav .nv button.nv-cta[aria-current="page"]{background:rgba(216,234,250,.18)!important;box-shadow:inset 0 1px 1px rgba(255,255,255,.4),inset 0 -1px 1px rgba(2,14,28,.35)!important}
 </style>
+<style id="den-set-tpl-fix">
+/* Settings > Templates: the Templates-page flex grid rule (.tp-grid) collapsed these aspect-ratio cards to a 1px sliver: give them real, non-collapsing sizes */
+#tpGrid .tp-grid{display:flex!important;flex-wrap:wrap!important;gap:14px!important;justify-content:flex-start!important;align-items:flex-start;grid-template-columns:none!important;max-height:none;overflow:visible}
+#tpGrid .acct-ph.tp{width:96px!important;min-width:96px!important;height:240px!important;aspect-ratio:auto!important;flex:0 0 96px!important;display:flex;flex-direction:column;align-items:center}
+#tpGrid .acct-ph.tp .acct-open{background:var(--paper-2,#f0e6d1)}
+#tpGrid .acct-ph.tp img{width:100%!important;height:100%!important;object-fit:contain!important;display:block;pointer-events:none}
+#tpGrid .acct-ph.tp .acct-open,#tpGrid .acct-ph.tp .acct-del,#tpGrid .acct-ph.tp .tp-adj,#tpGrid .acct-ph.tp .acct-ask button{pointer-events:auto;touch-action:manipulation;min-width:44px;min-height:44px}
+#tpGrid .acct-ph.tp .acct-open{min-width:0;min-height:0}
+#tpGrid .acct-ph.tp .acct-del svg{pointer-events:none}
+#tpGrid .acct-ph.tp .tp-name{bottom:0}
+#tpGrid .acct-open[data-broken]::before{content:attr(data-broken);position:absolute;inset:30% 6px auto;text-align:center;font-size:.7rem;opacity:.7}
+#tpGrid .acct-ph.tp .tp-adj{position:absolute;left:4px;right:4px;bottom:24px;z-index:2;min-height:32px;padding:2px 4px;font-size:.72rem}
+#tpUpload,#tpLayout{touch-action:manipulation;pointer-events:auto}
+/* the Settings heading must clear the floating nav */
+html body #screen-set{padding-top:calc(var(--nav-h,64px) + 14px)!important}
+</style>
+<style id="den-nav-thumb">
+/* interactive Liquid Glass thumb: the active-tab highlight you can grab and swipe */
+html body .den-nav .nv-links button[aria-current="page"],html body .den-nav .nv-cta[aria-current="page"],html body .den-nav .nv-brand[aria-current="page"],
+html[data-navy] body .den-nav .nv-links button[aria-current="page"],html[data-navy] body .den-nav .nv-cta[aria-current="page"],html[data-navy] body .den-nav .nv button.nv-cta[aria-current="page"]{background:transparent!important;box-shadow:none!important}
+html body .den-nav .nv>.nv-thumb{position:absolute!important;z-index:2!important;left:0;top:0;width:0;height:0;border-radius:999px;opacity:0;pointer-events:none;touch-action:none;cursor:grab;
+  background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.1));-webkit-backdrop-filter:blur(1px) saturate(150%);backdrop-filter:blur(1px) saturate(150%);
+  box-shadow:inset 0 1.5px 1px rgba(255,255,255,.95),inset 0 -1px 2px rgba(62,50,38,.14),0 2px 8px rgba(45,38,28,.16);
+  transition:left .38s cubic-bezier(.34,1.45,.5,1),top .3s ease,width .3s ease,height .3s ease,opacity .2s ease,transform .3s cubic-bezier(.34,1.45,.5,1);will-change:left,transform}
+html body .den-nav .nv>.nv-thumb.on{opacity:1;pointer-events:auto}
+html body .den-nav .nv>.nv-thumb.drag{cursor:grabbing;transition:width .2s ease,transform .12s ease,opacity .2s ease;box-shadow:inset 0 1.5px 1px rgba(255,255,255,1),inset 0 -1px 2px rgba(62,50,38,.16),0 6px 16px rgba(45,38,28,.24)}
+html[data-navy] body .den-nav .nv>.nv-thumb{background:linear-gradient(180deg,rgba(216,234,250,.34),rgba(216,234,250,.12));box-shadow:inset 0 1.5px 1px rgba(255,255,255,.55),inset 0 -1px 2px rgba(2,14,28,.4),0 2px 8px rgba(2,12,24,.35)}
+html[data-navy] body .den-nav .nv>.nv-thumb.drag{box-shadow:inset 0 1.5px 1px rgba(255,255,255,.7),inset 0 -1px 2px rgba(2,14,28,.4),0 6px 18px rgba(2,12,24,.5)}
+html.reduce-motion .den-nav .nv>.nv-thumb{transition:none}
+</style>
+<script id="den-nav-thumb-js">
+/* Pure UI: moves the highlight and clicks the existing nav buttons. It reads/writes no cookie, token or login and sends no requests. */
+(function(){
+  var nav=document.getElementById('denNav'); if(!nav) return; var nv=nav.querySelector('.nv'); if(!nv) return;
+  var thumb=document.createElement('div'); thumb.className='nv-thumb'; thumb.setAttribute('aria-hidden','true'); nv.insertBefore(thumb,nv.firstChild);
+  var btns=function(){ return Array.prototype.slice.call(nv.querySelectorAll('button[data-nav]')); };
+  function scale(){ var w=nv.offsetWidth; return w? nv.getBoundingClientRect().width/w : 1; }
+  function box(b){ var sc=scale()||1, nr=nv.getBoundingClientRect(), r=b.getBoundingClientRect();
+    return { l:(r.left-nr.left)/sc-nv.clientLeft, t:(r.top-nr.top)/sc-nv.clientTop, w:r.width/sc, h:r.height/sc }; }
+  function active(){ var a=nv.querySelector('button[aria-current="page"][data-nav]'); return a&&a.getAttribute('data-nav')!=='home'?a:null; }
+  function place(){
+    var a=active(); if(!a||nav.hidden){ thumb.classList.remove('on'); return; }
+    var x=box(a); thumb.style.top=x.t+'px'; thumb.style.width=x.w+'px'; thumb.style.height=x.h+'px'; if(!drag) thumb.style.left=x.l+'px'; thumb.classList.add('on');
+  }
+  var later=function(){ place(); setTimeout(place,120); setTimeout(place,400); };
+  new MutationObserver(later).observe(nv,{attributes:true,attributeFilter:['aria-current'],subtree:true});
+  new MutationObserver(later).observe(nav,{attributes:true,attributeFilter:['class','hidden']});
+  window.addEventListener('resize',later); try{ new ResizeObserver(later).observe(nv); }catch(e){}
+  if(document.fonts&&document.fonts.ready) document.fonts.ready.then(later); later();
+  var drag=false, id=null, sx=0, l0=0, moved=false, lastX=0, vel=0;
+  thumb.addEventListener('pointerdown',function(e){ if(e.button!==undefined&&e.button!==0) return; id=e.pointerId; sx=lastX=e.clientX; l0=parseFloat(thumb.style.left)||0; moved=false; vel=0; try{ thumb.setPointerCapture(id); }catch(x){} });
+  thumb.addEventListener('pointermove',function(e){ if(id!==e.pointerId) return; var dx=e.clientX-sx;
+    if(!moved&&Math.abs(dx)<8) return;
+    if(!moved){ moved=true; drag=true; thumb.classList.add('drag'); }
+    var bs=btns(), sc=scale()||1, w=parseFloat(thumb.style.width)||0, first=box(bs[0]), last=box(bs[bs.length-1]);
+    var nl=Math.max(first.l-4,Math.min(last.l+last.w-w+4,l0+dx/sc)); thumb.style.left=nl+'px';
+    vel=vel*.6+(e.clientX-lastX)*.4; lastX=e.clientX; var st=Math.min(.22,Math.abs(vel)/60);
+    thumb.style.transform='scaleX('+(1+st)+') scaleY('+(1-st*.35)+')'; e.preventDefault(); });
+  function finish(e,cancel){ if(id!==e.pointerId) return; try{ thumb.releasePointerCapture(id); }catch(x){} id=null;
+    var wasMoved=moved; moved=false; drag=false; thumb.classList.remove('drag'); thumb.style.transform='';
+    var cur=active();
+    if(!wasMoved){ if(!cancel&&cur) cur.click(); place(); return; }          // a tap (< 8px): normal single-tap navigation
+    if(cancel){ place(); return; }
+    var c=parseFloat(thumb.style.left)+(parseFloat(thumb.style.width)||0)/2, best=null, bd=1e9;
+    btns().forEach(function(b){ var x=box(b), d=Math.abs(x.l+x.w/2-c); if(d<bd){ bd=d; best=b; } });
+    if(!best||best===cur||best.getAttribute('data-nav')==='home'&&!cur){ place(); if(best&&best!==cur) best.click(); return; }
+    var x=box(best); thumb.style.left=x.l+'px'; thumb.style.width=x.w+'px';   // spring to the nearest tab, then go there
+    best.click(); }
+  thumb.addEventListener('pointerup',function(e){ finish(e,false); });
+  thumb.addEventListener('pointercancel',function(e){ finish(e,true); });
+  thumb.addEventListener('lostpointercapture',function(e){ if(id===e.pointerId) finish(e,true); });
+})();
+</script>
 </body></html>
