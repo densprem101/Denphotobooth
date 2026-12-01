@@ -3285,7 +3285,7 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
 
         <fieldset id="ldBgField" class="ld-only" data-na="1">
           <legend class="label">Strip background <span class="tt-opt">(optional)</span></legend>
-          <div class="ld-bgs" role="radiogroup" aria-label="Strip background"><label class="ld-bg"><input type="radio" name="ldBg" value="none" checked><span class="ld-sw ld-sw--none" aria-hidden="true"></span><b>Just the strip</b></label><label class="ld-bg"><input type="radio" name="ldBg" value="velvet"><span class="ld-sw ld-sw--velvet" aria-hidden="true"></span><b>Red velvet curtain</b></label><label class="ld-bg"><input type="radio" name="ldBg" value="paper"><span class="ld-sw ld-sw--paper" aria-hidden="true"></span><b>Warm vintage paper</b></label><label class="ld-bg"><input type="radio" name="ldBg" value="mist"><span class="ld-sw ld-sw--mist" aria-hidden="true"></span><b>Sky-blue mist</b></label><label class="ld-bg"><input type="radio" name="ldBg" value="linen"><span class="ld-sw ld-sw--linen" aria-hidden="true"></span><b>Soft beige linen</b></label><label class="ld-bg"><input type="radio" name="ldBg" value="gingham"><span class="ld-sw ld-sw--gingham" aria-hidden="true"></span><b>Cute gingham</b></label><label class="ld-bg"><input type="radio" name="ldBg" value="pixsky"><span class="ld-sw ld-sw--pixsky" aria-hidden="true"></span><b>Pixel sky</b></label></div>
+          <div class="ld-bgs" role="radiogroup" aria-label="Strip background"><label class="ld-bg"><input type="radio" name="ldBg" value="none" checked><span class="ld-sw ld-sw--none" aria-hidden="true"></span><b>Just the strip</b></label><label class="ld-bg"><input type="radio" name="ldBg" value="mist"><span class="ld-sw ld-sw--mist" aria-hidden="true"></span><b>Sky-blue mist</b></label><label class="ld-bg"><input type="radio" name="ldBg" value="linen"><span class="ld-sw ld-sw--linen" aria-hidden="true"></span><b>Soft beige linen</b></label><label class="ld-bg"><input type="radio" name="ldBg" value="gingham"><span class="ld-sw ld-sw--gingham" aria-hidden="true"></span><b>Cute gingham</b></label></div>
           <p class="help">Frames your 3 &times; 6 strip on a backdrop. Stickers can go on the strip and all around it.</p>
         </fieldset>
 
@@ -8060,7 +8060,8 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
      and the SAME renderStrip draws the live preview, the saved image, the QR share image and the print sheet, so they always match.
      ====================================================================== */
   const LD_K = { x: 0.42, y: 0.07 }, LD_SX = 1 + 2 * LD_K.x, LD_SY = 1 + 2 * LD_K.y;
-  const ldBdOn = (L) => !!(ldLay(L) && (state.ldBg || 'none') !== 'none');
+  const LD_OK = { none: 1, mist: 1, linen: 1, gingham: 1 };
+  const ldBdOn = (L) => { if (state.ldBg && !LD_OK[state.ldBg]) state.ldBg = 'none'; return !!(ldLay(L) && (state.ldBg || 'none') !== 'none'); };
   const ldRng = (s) => () => { s |= 0; s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const ldSpark = (c, x, y, r, fill, edge) => { const k = r * 0.14; c.beginPath(); c.moveTo(x, y - r); c.quadraticCurveTo(x + k, y - k, x + r, y); c.quadraticCurveTo(x + k, y + k, x, y + r); c.quadraticCurveTo(x - k, y + k, x - r, y); c.quadraticCurveTo(x - k, y - k, x, y - r); c.closePath(); c.fillStyle = fill; c.fill(); if (edge) { c.lineWidth = Math.max(1, r * 0.12); c.strokeStyle = edge; c.stroke(); } };
   const ldVig = (c, W, H, a) => { const g = c.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.32, W / 2, H / 2, Math.max(W, H) * 0.75); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,' + a + ')'); c.fillStyle = g; c.fillRect(0, 0, W, H); };
@@ -8115,7 +8116,7 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
       [[0.1, '#f29bc0'], [0.9, '#f4c95d'], [0.06, '#f4c95d'], [0.93, '#f29bc0']].forEach((q) => { const x = Math.round(W * q[0] / u) * u; c.fillStyle = q[1]; c.fillRect(x, gy - 2 * u, u, u); c.fillRect(x - u, gy - u, u * 3, u); c.fillRect(x, gy, u, u); c.fillStyle = '#5fa24f'; c.fillRect(x, gy, u, u); });
     },
   };
-  const LDBG = [['none', 'Just the strip'], ['velvet', 'Red velvet curtain'], ['paper', 'Warm vintage paper'], ['mist', 'Sky-blue mist'], ['linen', 'Soft beige linen'], ['gingham', 'Cute gingham'], ['pixsky', 'Pixel sky']];
+  const LDBG = [['none', 'Just the strip'], ['mist', 'Sky-blue mist'], ['linen', 'Soft beige linen'], ['gingham', 'Cute gingham']];
   const ldCache = { key: '', cv: null };
   function ldBackdrop(id, W, H) { const key = id + ':' + W + 'x' + H; if (ldCache.key === key && ldCache.cv) return ldCache.cv; const cv = mkCv(W, H), c = cv.getContext('2d'); (LD_PAINT[id] || LD_PAINT.mist)(c, W, H); ldCache.key = key; ldCache.cv = cv; return cv; }
 
@@ -8410,13 +8411,20 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
       const img = $('stripImg');
       img.style.aspectRatio = `${currentLayout().widthIn || CONFIG.strip.widthIn} / ${currentLayout().heightIn || CONFIG.strip.heightIn}`;
       const rl = currentLayout(), rar = (rl.widthIn || CONFIG.strip.widthIn) / (rl.heightIn || CONFIG.strip.heightIn), dsp = $('dispenser'), dcol = $('dispenserCol');
-      if (rar > 0.45) {                                                  // wide / square / portrait sheets: large on-screen preview
-        dsp.style.setProperty('--strip-w', `max(150px, min(96%, 440px, calc((100dvh - 340px) * ${rar.toFixed(4)})))`); dsp.style.width = 'min(100%, 540px)'; dcol.style.width = 'min(100%, 580px)';
-      } else { dsp.style.setProperty('--strip-w', `max(60px, min(52vw, 220px, calc((79dvh - 110px) * ${rar.toFixed(4)})))`); dsp.style.width = ''; dcol.style.width = ''; }
+      const fitStrip = (ar) => {                                         // size the dispenser from the strip's real proportions
+        if (ar > 0.45) {                                                 // wide / square / portrait sheets: large on-screen preview
+          dsp.style.setProperty('--strip-w', `max(150px, min(96%, 440px, calc((100dvh - 340px) * ${ar.toFixed(4)})))`); dsp.style.width = 'min(100%, 540px)'; dcol.style.width = 'min(100%, 580px)';
+        } else { dsp.style.setProperty('--strip-w', `max(60px, min(52vw, 220px, calc((79dvh - 110px) * ${ar.toFixed(4)})))`); dsp.style.width = ''; dcol.style.width = ''; }
+      };
+      fitStrip(rar);
       $('screen-result').classList.add('is-large');       // large layouts: buttons stand in a column beside the preview
       img.src = state.finalUrl;
       try { const pi = $('printImg'); if (pi) pi.src = state.finalUrl; } catch (e) { /* #printSheet is rebuilt by every print; this image is only a fallback */ }
       try { await img.decode(); } catch (e) { /* still fine to animate */ }
+      try {                                                              // the print animation shows the strip exactly as it was composed on the editing page (borders, backdrop, photos), never squashed into a fixed 2x6 / 4x6 shape
+        const nw = img.naturalWidth, nh = img.naturalHeight;
+        if (nw > 0 && nh > 0) { img.style.aspectRatio = `${nw} / ${nh}`; img.style.objectFit = 'contain'; fitStrip(nw / nh); }
+      } catch (e) { /* the layout proportions stay */ }
       $('toolbar').classList.remove('is-ready');
       show('result');
       try { startPrinting(); } catch (e) { try { console.warn('startPrinting', e); $('toolbar').classList.add('is-ready'); } catch (e2) {} }
@@ -15507,7 +15515,7 @@ body.db-on[data-screen="edit"] #screen-edit,body.db-on[data-screen="result"] #sc
       case 'ed': applyEd(m); break;
       case 'view': applyView(m); break;
       case 'redo': if (A && !A.state.running && typeof m.i === 'number') { R.applying = true; try { A.redo(m.i); } finally { R.applying = false; } } break;
-      default: break;
+      default: try { if (window.DenRoomSync && m && m.t === 'rs') DenRoomSync.recv(m); } catch (e) { /* optional */ } break;
     }
   }
   function syncSetup() { if (A && R && R.role === 'host') dcSend({ t: 'setup', layout: A.state.layoutId, delay: A.state.delay, go: false }); }
@@ -15574,7 +15582,7 @@ body.db-on[data-screen="edit"] #screen-edit,body.db-on[data-screen="result"] #sc
 
   /* ---------- one shared screen: split view, flash, full view and retake follow whoever touches them ---------- */
   function vfEl() { return $('viewfinder'); }
-  function setAxis() { var v = vfEl(); if (!v) return; v.setAttribute('data-axis', v.clientWidth >= v.clientHeight ? 'h' : 'v'); }
+  function setAxis() { var v = vfEl(); if (!v) return; v.setAttribute('data-axis', (window.innerWidth >= 744 || v.clientWidth >= v.clientHeight) ? 'h' : 'v'); }   // iPad (portrait too) and desktop: always a true 50 / 50 left-right split; phones follow the shape of the view
   function paintSplit() {
     var v = vfEl(); if (!v || !R) return; var on = !!R.split; v.classList.toggle('db-split', on); v.classList.toggle('db-first', R.role === 'host'); v.classList.toggle('db-second', R.role !== 'host'); setAxis();
     var b = $('dbSplit'); if (b) { b.setAttribute('aria-pressed', String(on)); b.classList.toggle('is-off', on); b.textContent = on ? 'Whole' : 'Split'; }
@@ -15780,6 +15788,7 @@ body.db-on[data-screen="edit"] #screen-edit,body.db-on[data-screen="result"] #sc
     if (!R || R.lobby || R.layoutOnline === false) return; var ch = e.target && e.target.closest && e.target.closest('.choice'); if (!ch) return;
     if (R.role === 'guest') { e.preventDefault(); toast('Your host picks the layout.'); return; }
     if (R.role !== 'host' || R.autoT) return;
+    var trk = $('layoutChoices'); if (trk && Math.abs(ch.offsetLeft + ch.offsetWidth / 2 - (trk.scrollLeft + trk.clientWidth / 2)) >= 28) return;   // an off-centre card only glides to the centre (the carousel does that); only the centred card, tapped again, starts the photos
     R.autoT = setTimeout(function () { if (!R) return; R.autoT = 0; if (A && A.state.screen === 'setup') { var f = $('setupForm'); if (f) f.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true })); } }, 160);
   }
   function screenChanged() {
@@ -15813,7 +15822,7 @@ body.db-on[data-screen="edit"] #screen-edit,body.db-on[data-screen="result"] #sc
   }
   window.DenBooth = {
     setupGate: setupGate, setupDone: setupDone, cap: onCap, nav: onNav, onShot: onShot, cam: attachCam, frames: onFrames, redo: onRedo,
-    active: function () { return !!R; }, connected: dcOpen,
+    active: function () { return !!R; }, connected: dcOpen, raw: function (o) { dcSend(o); },
     open: function (m) { buildUI(); openModal(); if (!R && (m === 'create' || m === 'join')) nameStep(m); }
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
@@ -21669,7 +21678,7 @@ html body #acctPanel .acct-top>#menuFeedback{order:2!important}
 </style>
 <style id="den-cap-fs">
 /* Full-screen Capture: Back stays on top, split stays inside a safe region between the top controls and the capture bar */
-#screen-capture.cam-full{--fv-t:calc(env(safe-area-inset-top,0px) + 70px);--fv-b:calc(env(safe-area-inset-bottom,0px) + 150px);--fv-h:calc(100dvh - var(--fv-t) - var(--fv-b))}
+#screen-capture.cam-full{--fv-t:0px;--fv-b:0px;--fv-h:100dvh}   /* split panes are edge to edge: the buttons float on top of them */
 #screen-capture.cam-full #captureBack{position:fixed!important;z-index:80!important;top:calc(env(safe-area-inset-top,0px) + 12px);right:12px;left:auto;bottom:auto;display:inline-flex!important;align-items:center;justify-content:center;visibility:visible!important;opacity:1!important;min-width:44px;min-height:44px;pointer-events:auto!important;touch-action:manipulation}
 #screen-capture.cam-full #captureBack *{pointer-events:none}
 #screen-capture.cam-full .fv-ui{z-index:70}
@@ -21682,7 +21691,7 @@ html body #acctPanel .acct-top>#menuFeedback{order:2!important}
 #screen-capture.cam-full #viewfinder.db-split[data-axis="v"] #video,#screen-capture.cam-full #viewfinder.db-split[data-axis="v"] .bg-view,#screen-capture.cam-full #viewfinder.db-split[data-axis="v"] .ar-view,#screen-capture.cam-full #viewfinder.db-split[data-axis="v"] .db-tile{left:0!important;width:100%!important;height:calc(var(--fv-h)/2)!important}
 #screen-capture.cam-full #viewfinder.db-split[data-axis="v"].db-first #video,#screen-capture.cam-full #viewfinder.db-split[data-axis="v"].db-first .bg-view,#screen-capture.cam-full #viewfinder.db-split[data-axis="v"].db-first .ar-view,#screen-capture.cam-full #viewfinder.db-split[data-axis="v"].db-second .db-tile{top:var(--fv-t)!important}
 #screen-capture.cam-full #viewfinder.db-split[data-axis="v"].db-first .db-tile,#screen-capture.cam-full #viewfinder.db-split[data-axis="v"].db-second #video,#screen-capture.cam-full #viewfinder.db-split[data-axis="v"].db-second .bg-view,#screen-capture.cam-full #viewfinder.db-split[data-axis="v"].db-second .ar-view{top:calc(var(--fv-t) + var(--fv-h)/2)!important}
-@media (max-height:520px){#screen-capture.cam-full{--fv-t:calc(env(safe-area-inset-top,0px) + 60px);--fv-b:calc(env(safe-area-inset-bottom,0px) + 96px)}}
+
 </style>
 <style id="den-hi5-sw">
 .hi5-sw{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:6px 8px 6px 12px;border:2px solid var(--ink,#4b3a2c);border-radius:999px;background:var(--paper,#fffaf0);color:var(--ink,#4b3a2c);font:inherit;font-size:13px;font-weight:700;cursor:pointer;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
@@ -22244,7 +22253,7 @@ html.gc-on body[data-screen="setup"] .gc-chip,html.gc-on body[data-screen="edit"
       case 'fr': gotChunk(P, m, 'fr'); break;
       case 'nav': if (m.to === 'edit' && A.state.screen === 'capture' && A.state.photos.length && A.state.photos.every(Boolean) && !A.state.running) { S.applying = true; try { A.enterEdit(); } finally { S.applying = false; } } break;
       case 'redo': if (!A.state.running && typeof m.i === 'number') { S.applying = true; try { A.redo(m.i); } finally { S.applying = false; } } break;
-      default: break;
+      default: try { if (window.DenRoomSync && m && m.t === 'rs') DenRoomSync.recv(m); } catch (e) { /* optional */ } break;
     }
   }
   function followSetup(m) {
@@ -22368,7 +22377,7 @@ html.gc-on body[data-screen="setup"] .gc-chip,html.gc-on body[data-screen="edit"
       var v = t.querySelector('video'), has = v && v.videoWidth > 0 && !v.paused; var w = t.querySelector('.gc-wait'); if (w) { w.hidden = !!has; w.textContent = m.mid === S.mid ? 'Starting camera...' : up ? 'Waiting for video...' : 'Connecting...'; }
     });
   }
-  window.DenGroupCap = { active: active, cell: cell, setupGate: setupGate, setupDone: setupDone, cap: onCap, nav: onNav, redo: onRedo, onShot: onShot, frames: onFrames, end: function () { end(); } };
+  window.DenGroupCap = { raw: function (o) { if (S) bcast(o); }, active: active, cell: cell, setupGate: setupGate, setupDone: setupDone, cap: onCap, nav: onNav, redo: onRedo, onShot: onShot, frames: onFrames, end: function () { end(); } };
 })();
 </script>
 <style id="den-strip-css">
@@ -22716,28 +22725,161 @@ html.reduce-motion .den-nav .nv>.nv-thumb{transition:none}
   new MutationObserver(later).observe(nav,{attributes:true,attributeFilter:['class','hidden']});
   window.addEventListener('resize',later); try{ new ResizeObserver(later).observe(nv); }catch(e){}
   if(document.fonts&&document.fonts.ready) document.fonts.ready.then(later); later();
-  var drag=false, id=null, sx=0, l0=0, moved=false, lastX=0, vel=0;
-  thumb.addEventListener('pointerdown',function(e){ if(e.button!==undefined&&e.button!==0) return; id=e.pointerId; sx=lastX=e.clientX; l0=parseFloat(thumb.style.left)||0; moved=false; vel=0; try{ thumb.setPointerCapture(id); }catch(x){} });
-  thumb.addEventListener('pointermove',function(e){ if(id!==e.pointerId) return; var dx=e.clientX-sx;
+  var drag=false, id=null, sx=0, l0=0, w0=0, moved=false, lastX=0, vel=0, endT=0;
+  /* the glass sits BEHIND the labels, so the drag starts on the active tab's own button (touch-action:none there) */
+  nv.addEventListener('pointerdown',function(e){ if(e.button!==undefined&&e.button!==0) return; var b=e.target.closest&&e.target.closest('button[data-nav]'), a=active(); if(!a||b!==a) return;
+    id=e.pointerId; sx=lastX=e.clientX; l0=parseFloat(thumb.style.left)||0; w0=parseFloat(thumb.style.width)||0; moved=false; vel=0; });
+  nv.addEventListener('pointermove',function(e){ if(id!==e.pointerId) return; var dx=e.clientX-sx;
     if(!moved&&Math.abs(dx)<8) return;
-    if(!moved){ moved=true; drag=true; thumb.classList.add('drag'); }
-    var bs=btns(), sc=scale()||1, w=parseFloat(thumb.style.width)||0, first=box(bs[0]), last=box(bs[bs.length-1]);
-    var nl=Math.max(first.l-4,Math.min(last.l+last.w-w+4,l0+dx/sc)); thumb.style.left=nl+'px';
-    vel=vel*.6+(e.clientX-lastX)*.4; lastX=e.clientX; var st=Math.min(.22,Math.abs(vel)/60);
-    thumb.style.transform='scaleX('+(1+st)+') scaleY('+(1-st*.35)+')'; e.preventDefault(); });
-  function finish(e,cancel){ if(id!==e.pointerId) return; try{ thumb.releasePointerCapture(id); }catch(x){} id=null;
-    var wasMoved=moved; moved=false; drag=false; thumb.classList.remove('drag'); thumb.style.transform='';
+    if(!moved){ moved=true; drag=true; thumb.classList.add('drag'); try{ nv.setPointerCapture(id); }catch(x){} }
+    var bs=btns(), sc=scale()||1, first=box(bs[0]), last=box(bs[bs.length-1]);
+    vel=vel*.6+(e.clientX-lastX)*.4; lastX=e.clientX; var st=Math.min(.22,Math.abs(vel)/60), w=w0*(1+st);   // elastic stretch by width, no transform: crisp on Safari
+    var nl=Math.max(first.l-4,Math.min(last.l+last.w-w+4,l0+dx/sc-(w-w0)/2)); thumb.style.left=nl+'px'; thumb.style.width=w+'px'; e.preventDefault(); });
+  function finish(e,cancel){ if(id!==e.pointerId) return; try{ nv.releasePointerCapture(id); }catch(x){} id=null;
+    var wasMoved=moved; moved=false; drag=false; thumb.classList.remove('drag'); if(wasMoved) endT=performance.now();
     var cur=active();
-    if(!wasMoved){ if(!cancel&&cur) cur.click(); place(); return; }          // a tap (< 8px): normal single-tap navigation
+    if(!wasMoved) return;                                                   // a tap (< 8px): the normal click navigates
     if(cancel){ place(); return; }
     var c=parseFloat(thumb.style.left)+(parseFloat(thumb.style.width)||0)/2, best=null, bd=1e9;
     btns().forEach(function(b){ var x=box(b), d=Math.abs(x.l+x.w/2-c); if(d<bd){ bd=d; best=b; } });
-    if(!best||best===cur||best.getAttribute('data-nav')==='home'&&!cur){ place(); if(best&&best!==cur) best.click(); return; }
-    var x=box(best); thumb.style.left=x.l+'px'; thumb.style.width=x.w+'px';   // spring to the nearest tab, then go there
-    best.click(); }
-  thumb.addEventListener('pointerup',function(e){ finish(e,false); });
-  thumb.addEventListener('pointercancel',function(e){ finish(e,true); });
-  thumb.addEventListener('lostpointercapture',function(e){ if(id===e.pointerId) finish(e,true); });
+    if(!best||best===cur){ place(); return; }
+    var x=box(best); thumb.style.left=x.l+'px'; thumb.style.width=x.w+'px';
+    endT=0; best.click(); endT=performance.now(); }
+  nv.addEventListener('pointerup',function(e){ finish(e,false); });
+  nv.addEventListener('pointercancel',function(e){ finish(e,true); });
+  nv.addEventListener('lostpointercapture',function(e){ if(id===e.pointerId) finish(e,true); });
+  nav.addEventListener('click',function(e){ if(performance.now()-endT<350){ e.stopPropagation(); e.preventDefault(); } },true);
 })();
 </script>
+<style id="den-nav-crisp">
+/* glass BEHIND the labels; no transform scaling anywhere on the nav (crisp text on Safari / iPadOS) */
+html body .den-nav .nv>.nv-thumb{z-index:1!important;pointer-events:none!important;touch-action:none;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;transform:none!important;
+  background:linear-gradient(180deg,rgba(255,255,255,.78),rgba(255,255,255,.5))!important;
+  box-shadow:inset 0 1.5px 1px rgba(255,255,255,.95),inset 0 -1px 2px rgba(62,50,38,.16),0 2px 8px rgba(45,38,28,.18)!important;
+  transition:left .38s cubic-bezier(.34,1.45,.5,1),top .3s ease,width .25s ease,height .3s ease,opacity .2s ease!important}
+html body .den-nav .nv>.nv-thumb.drag{transition:width .15s ease,opacity .2s ease!important}
+html[data-navy] body .den-nav .nv>.nv-thumb{background:linear-gradient(180deg,rgba(216,234,250,.34),rgba(216,234,250,.16))!important;
+  box-shadow:inset 0 1.5px 1px rgba(255,255,255,.55),inset 0 -1px 2px rgba(2,14,28,.4),0 2px 8px rgba(2,12,24,.35)!important}
+html body .den-nav .nv>.nv-links,html body .den-nav .nv>.nv-brand,html body .den-nav .nv>.nv-cta{position:relative;z-index:2!important}
+html body .den-nav .nv button{position:relative;z-index:2}
+html body .den-nav .nv button[aria-current="page"]:not(.nv-brand){touch-action:none;font-weight:700!important;color:#2A211B!important;text-shadow:none!important;-webkit-font-smoothing:antialiased}
+html[data-navy] body .den-nav .nv button[aria-current="page"]:not(.nv-brand){color:#F8FBFF!important}
+html body .den-nav.is-scrolled .nv{transform:none!important;padding:6px 14px!important;gap:10px!important}
+@media (max-width:560px){html body .den-nav.is-scrolled .nv{padding:5px 8px!important;gap:4px!important}}
+html body .den-nav .nv,html body .den-nav .nv-links,html body .den-nav button{transition:padding .25s ease,gap .25s ease,background-color .2s ease}
+</style>
+<style id="den-page-grad">
+/* Long-distance booth / Templates / Spotlight: no scene, parallax or scroll-following layer, just a calm static gradient per theme */
+html:has(body[data-screen="ldr"]) :is(#whPx,#whimBg,#circusBg,.wh-deco,.wh-left,.wh-back,.wh-curt),html:has(body[data-screen="tpl"]) :is(#whPx,#whimBg,#circusBg,.wh-deco,.wh-left,.wh-back,.wh-curt),html:has(body[data-screen="spot"]) :is(#whPx,#whimBg,#circusBg,.wh-deco,.wh-left,.wh-back,.wh-curt){display:none!important}
+html[data-look="whimsical"]:not([data-circus]):has(body[data-screen="ldr"]),html[data-look="whimsical"]:not([data-circus]):has(body[data-screen="tpl"]),html[data-look="whimsical"]:not([data-circus]):has(body[data-screen="spot"]){background:linear-gradient(180deg,#FAF6EC 0%,#EDF4EE 55%,#EAF1FA 100%) fixed!important}
+html[data-look="whimsical"][data-circus]:has(body[data-screen="ldr"]),html[data-look="whimsical"][data-circus]:has(body[data-screen="tpl"]),html[data-look="whimsical"][data-circus]:has(body[data-screen="spot"]){background:linear-gradient(180deg,#162030 0%,#22314A 55%,#2B2942 100%) fixed!important}
+html[data-navy]:has(body[data-screen="ldr"]),html[data-navy]:has(body[data-screen="tpl"]),html[data-navy]:has(body[data-screen="spot"]){background:linear-gradient(180deg,#041B30 0%,#062B4D 55%,#0A3D6B 100%) fixed!important}
+html:has(body[data-screen="ldr"]) body,html:has(body[data-screen="tpl"]) body,html:has(body[data-screen="spot"]) body{background:transparent!important}
+html:has(body[data-screen="ldr"]) :is(#screen-ldr,#screen-tpl,#screen-spot),html:has(body[data-screen="tpl"]) :is(#screen-ldr,#screen-tpl,#screen-spot),html:has(body[data-screen="spot"]) :is(#screen-ldr,#screen-tpl,#screen-spot){background:transparent!important}
+</style>
+<script id="den-roomsync">
+/* Room-wide sync for the Long-distance booth (2 people AND group booths of 3-4): countdown stop (button, Esc, High-5), the move to Result / back to Capture,
+   every Editing control (sliders, colours, pickers, templates, backdrops, switches, words) and the stickers / words / drawing layer.
+   It only rides the peer-to-peer data channels the booth already opened (no new server, no requests), and never reads or writes cookies, tokens or logins. */
+(function () {
+  'use strict';
+  var A = null, applying = false, stopSent = false, lastCtl = {}, art = { fp: '', t: 0, got: {} };
+  var $ = function (id) { return document.getElementById(id); };
+  function app() { if (!A && window.__denApp) A = window.__denApp; return A; }
+  function two() { try { return !!(window.DenBooth && DenBooth.active() && DenBooth.connected()); } catch (e) { return false; } }
+  function grp() { try { return !!(window.DenGroupCap && DenGroupCap.active()); } catch (e) { return false; } }
+  function send(o) { o.t = 'rs'; try { if (two()) DenBooth.raw(o); else if (grp()) DenGroupCap.raw(o); } catch (e) { /* ignore */ } }
+  function live() { return two() || grp(); }
+
+  /* 1) countdown: whoever stops it (Cancel, X, Esc or the High-5 gesture) stops it for everybody */
+  setInterval(function () {
+    var a = app(); if (!a || !live()) { stopSent = false; return; }
+    var st = a.state;
+    if (st.running && st.cancel && !stopSent) { stopSent = true; send({ k: 'stop' }); }
+    else if (!st.running) stopSent = false;
+  }, 50);
+
+  /* 2) Editing controls */
+  var skipText = function () { return two(); };      // 2-person booths already mirror radios / switches / words themselves; sliders, colours and pickers are added here
+  function edEl(e) { var t = e.target; return t && t.closest && t.closest('#screen-edit') && t.tagName ? t : null; }
+  function sendCtl(t) {
+    var type = t.type || t.tagName.toLowerCase(), o = { k: 'ctl', type: type };
+    if (type === 'radio') { o.name = t.name; o.value = t.value; }
+    else if (!t.id) return; else o.id = t.id;
+    if (type === 'checkbox') o.checked = t.checked; else if (type !== 'radio') o.value = t.value;
+    send(o);
+  }
+  function onCtl(e) {
+    if (applying || !live()) return; var t = edEl(e); if (!t || t.tagName === 'BUTTON' || t.type === 'file' || t.type === 'button') return;
+    var type = t.type || '';
+    if (skipText() && (type === 'radio' || type === 'checkbox' || type === 'text')) return;
+    if (type === 'radio' && !t.checked) return;
+    if (type === 'range' || type === 'color') { var key = t.id, now = Date.now(); clearTimeout(lastCtl[key + 'T']); if (now - (lastCtl[key] || 0) < 70) { lastCtl[key + 'T'] = setTimeout(function () { lastCtl[key] = Date.now(); sendCtl(t); }, 80); return; } lastCtl[key] = now; }
+    sendCtl(t);
+  }
+  document.addEventListener('input', onCtl, true); document.addEventListener('change', onCtl, true);
+  function applyCtl(m) {
+    var a = app(); if (!a || a.state.screen !== 'edit') return; var el = null, esc = function (v) { return String(v).replace(/["\\]/g, ''); };
+    if (m.type === 'radio') el = document.querySelector('#screen-edit input[type="radio"][name="' + esc(m.name) + '"][value="' + esc(m.value) + '"]'); else if (m.id) el = $(String(m.id));
+    if (!el || !el.closest('#screen-edit')) return; applying = true;
+    try {
+      if (m.type === 'radio') { if (!el.checked) el.click(); }
+      else if (m.type === 'checkbox') { if (el.checked !== !!m.checked) el.click(); }
+      else if (el.type === m.type || el.tagName.toLowerCase() === m.type) {
+        var v = String(m.value == null ? '' : m.value).slice(0, 300); if (el.value !== v) { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); if (el.tagName === 'SELECT') el.dispatchEvent(new Event('change', { bubbles: true })); }
+      }
+    } finally { applying = false; }
+  }
+
+  /* 3) Result / back to Capture (group booths; 2-person booths do this themselves) */
+  ['printBtn', 'editBack'].forEach(function (id) {
+    document.addEventListener('click', function (e) { if (applying || !grp() || two()) return; var b = e.target.closest && e.target.closest('#' + id); if (b) send({ k: 'nav', to: id === 'printBtn' ? 'result' : 'capture' }); }, true);
+  });
+
+  /* 4) stickers, words and drawing (group booths; 2-person booths already do this) */
+  var BAD = /^(puff-|gh-|gem-|gs-|fl-|bow-|bub-|sp-|burst-|bf-|gheart-|pearl|chrome|moon$)/;
+  function artFp(st) { return JSON.stringify(st.stickers || []) + '|' + (st.strokes || []).length + ':' + ((st.strokes && st.strokes.length && st.strokes[st.strokes.length - 1].p.length) || 0); }
+  setInterval(function () {
+    var a = app(); if (!a || !grp() || two() || a.state.screen !== 'edit') return;
+    var fp = artFp(a.state); if (fp === art.fp) return; art.fp = fp; clearTimeout(art.t);
+    art.t = setTimeout(function () {
+      var d = JSON.stringify({ stickers: a.state.stickers, strokes: a.state.strokes }), n = Math.max(1, Math.ceil(d.length / 12000)), id = 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+      for (var i = 0; i < n; i++) send({ k: 'art', id: id, i: i, n: n, d: d.slice(i * 12000, (i + 1) * 12000) });
+    }, 250);
+  }, 400);
+  function gotArt(m) {
+    var a = app(); if (!a || a.state.screen !== 'edit' || typeof m.n !== 'number' || m.n > 400) return;
+    var b = art.got[m.id] = art.got[m.id] || { n: m.n, p: [], c: 0 }; if (b.p[m.i] == null) { b.p[m.i] = String(m.d || ''); b.c++; } if (b.c < b.n) return; delete art.got[m.id];
+    var o; try { o = JSON.parse(b.p.join('')); } catch (e) { return; }
+    applying = true;
+    try {
+      var st = a.state; st.stickers = (o.stickers || []).filter(function (s) { return s && !BAD.test(s.k || ''); }); st.strokes = o.strokes || [];
+      st.stickerSeq = Math.max(st.stickerSeq || 0, st.stickers.reduce(function (n, s) { return Math.max(n, s.id || 0); }, 0));
+      if (!st.stickers.some(function (s) { return s.id === st.selId; })) st.selId = null; a.syncStickerUI(); a.schedulePreview();
+    } finally { applying = false; } art.fp = artFp(a.state);
+  }
+
+  function recv(m) {
+    var a = app(); if (!a || !m) return;
+    if (m.k === 'stop') { if (a.state.running && !a.state.cancel) { stopSent = true; a.state.cancel = true; } }
+    else if (m.k === 'ctl') applyCtl(m);
+    else if (m.k === 'art') gotArt(m);
+    else if (m.k === 'nav') { applying = true; try { var b = m.to === 'result' && a.state.screen === 'edit' ? $('printBtn') : m.to === 'capture' && a.state.screen === 'edit' ? $('editBack') : null; if (b) b.click(); } finally { applying = false; } }
+  }
+  window.DenRoomSync = { recv: recv };
+})();
+</script>
+<style id="den-split-full">
+/* Split screen: two full-height panes, no letterbox bars, cover-fit video, crisp centre divider, buttons float above */
+#viewfinder.db-split{background:#000;overflow:hidden}
+#viewfinder.db-split #video,#viewfinder.db-split .bg-view,#viewfinder.db-split .ar-view,#viewfinder.db-split .db-tile #dbRemote{width:100%!important;height:100%!important;object-fit:cover!important}
+#viewfinder.db-split[data-axis="h"] #video,#viewfinder.db-split[data-axis="h"] .bg-view,#viewfinder.db-split[data-axis="h"] .ar-view,#viewfinder.db-split[data-axis="h"] .db-tile{width:50%!important;height:100%!important;top:0!important;bottom:0!important}
+#viewfinder.db-split[data-axis="h"] .db-tile #dbRemote{width:100%!important;height:100%!important;object-position:50% 35%}
+#viewfinder.db-split[data-axis="h"].db-first #video,#viewfinder.db-split[data-axis="h"].db-first .bg-view,#viewfinder.db-split[data-axis="h"].db-first .ar-view{left:0!important;right:auto!important}
+#viewfinder.db-split[data-axis="h"].db-first .db-tile{left:50%!important;right:auto!important}
+#viewfinder.db-split[data-axis="h"].db-second #video,#viewfinder.db-split[data-axis="h"].db-second .bg-view,#viewfinder.db-split[data-axis="h"].db-second .ar-view{left:50%!important;right:auto!important}
+#viewfinder.db-split[data-axis="h"].db-second .db-tile{left:0!important;right:auto!important}
+#viewfinder.db-split .db-tile{border-color:rgba(255,255,255,.9)!important;aspect-ratio:auto!important;max-height:none!important}
+#screen-capture.cam-full #viewfinder.db-split{width:100vw!important;height:100dvh!important}
+</style>
 </body></html>
