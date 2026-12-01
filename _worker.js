@@ -446,6 +446,97 @@ async function boothRoute(req, env, url, path) {
 }
 
 
+/* ---------- 6b-2. Group booth lobby (3 to 4 people): only "who is in the room". Same promise as the long-distance booth: it never reads or writes the login cookie,
+   never touches users / records / sessions, and needs no account. Its two tables are created by themselves in their OWN step the first time a group is made, so they can never
+   affect sign-in. Names are plain text (cleaned, 16 characters). Every call after joining needs the long random token that only that person was given. ---------- */
+const GROUP = { ttlMs: 8 * 3600e3, seenMs: 25e3, max: 4, createPerHour: 12, joinPerHour: 120 };
+let groupReady = null;
+const ensureGroupSchema = (env) => (groupReady = groupReady || env.DB.batch([
+  env.DB.prepare('CREATE TABLE IF NOT EXISTS booth_groups (code TEXT PRIMARY KEY, host_tok TEXT, created INTEGER, started INTEGER DEFAULT 0)'),
+  env.DB.prepare('CREATE TABLE IF NOT EXISTS booth_group_members (code TEXT NOT NULL, mid INTEGER NOT NULL, tok TEXT, name TEXT, seen INTEGER, PRIMARY KEY (code, mid))'),
+  env.DB.prepare('CREATE TABLE IF NOT EXISTS booth_group_msgs (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT NOT NULL, to_mid INTEGER NOT NULL, from_mid INTEGER NOT NULL, body TEXT, ts INTEGER)'),
+  env.DB.prepare('CREATE INDEX IF NOT EXISTS booth_group_msgs_to ON booth_group_msgs (code, to_mid, id)')]).catch((e) => { groupReady = null; throw e; }));
+const groupName = (n, d) => { const t = String(n == null ? '' : n).replace(/[\u0000-\u001f\u007f<>"'`\\]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 16); return t || d; };
+async function groupRoute(req, env, url, path) {
+  if (!sameSiteOk(req, url)) return fail(403, 'forbidden');
+  if (!env.DB) return fail(503, 'not_configured');
+  try { await ensureGroupSchema(env); } catch (e) { return fail(503, 'group_unavailable'); }
+  const t = now(), act = path.slice('/api/booth/group/'.length);
+  if (act === 'create' && req.method === 'POST') {
+    let body = {}; try { body = await req.json(); } catch (e) { return fail(400, 'bad_json'); }
+    if (await boothLimit(env, 'gc:' + (netOf(req) || '?'), GROUP.createPerHour, 3600e3)) return fail(429, 'too_many');
+    if (Math.random() < 0.1) { try { const old = t - GROUP.ttlMs; await env.DB.batch([env.DB.prepare('DELETE FROM booth_group_msgs WHERE code IN (SELECT code FROM booth_groups WHERE created < ?)').bind(old), env.DB.prepare('DELETE FROM booth_group_members WHERE code IN (SELECT code FROM booth_groups WHERE created < ?)').bind(old), env.DB.prepare('DELETE FROM booth_groups WHERE created < ?').bind(old)]); } catch (e) { /* tidy-up only */ } }
+    for (let i = 0; i < 6; i++) {
+      const code = boothCode(), tok = hex(rand(16));
+      try {
+        await env.DB.prepare('INSERT INTO booth_groups (code, host_tok, created, started) VALUES (?, ?, ?, 0)').bind(code, tok, t).run();
+        await env.DB.prepare('INSERT INTO booth_group_members (code, mid, tok, name, seen) VALUES (?, 0, ?, ?, ?)').bind(code, tok, groupName(body.name, 'Host'), t).run();
+        return json({ ok: true, code, token: tok, mid: 0, role: 'host' });
+      } catch (e) { /* code already used: try another */ }
+    }
+    return fail(500, 'no_code');
+  }
+  let body = {}; if (req.method === 'POST') { try { body = await req.json(); } catch (e) { return fail(400, 'bad_json'); } }
+  const code = boothNorm(body.code || url.searchParams.get('code')); if (code.length < 4) return fail(400, 'bad_code');
+  const room = await env.DB.prepare('SELECT * FROM booth_groups WHERE code = ?').bind(code).first();
+  if (!room || t - room.created > GROUP.ttlMs) return fail(404, 'no_room');
+  if (act === 'join' && req.method === 'POST') {
+    if (await boothLimit(env, 'gj:' + (netOf(req) || '?'), GROUP.joinPerHour, 3600e3)) return fail(429, 'too_many');
+    const name = groupName(body.name, 'Friend'), tok0 = String(body.token || '');
+    if (tok0) { const mine = await env.DB.prepare('SELECT mid FROM booth_group_members WHERE code = ? AND tok = ?').bind(code, tok0).first(); if (mine) { await env.DB.prepare('UPDATE booth_group_members SET name = ?, seen = ? WHERE code = ? AND mid = ?').bind(name, t, code, mine.mid).run(); return json({ ok: true, code, token: tok0, mid: mine.mid, role: mine.mid === 0 ? 'host' : 'guest' }); } }
+    if (room.started) return fail(409, 'started');
+    const tok = hex(rand(16));
+    for (let mid = 1; mid < GROUP.max; mid++) {                         // a free seat, or one whose person has not been seen for a while
+      const r = await env.DB.prepare('INSERT INTO booth_group_members (code, mid, tok, name, seen) VALUES (?, ?, ?, ?, ?) ON CONFLICT(code, mid) DO UPDATE SET tok = excluded.tok, name = excluded.name, seen = excluded.seen WHERE booth_group_members.seen < ?').bind(code, mid, tok, name, t, t - GROUP.seenMs * 2).run();
+      if (r && r.meta && r.meta.changes > 0) return json({ ok: true, code, token: tok, mid, role: 'guest' });
+    }
+    return fail(409, 'full');
+  }
+  const tok = String(body.token || url.searchParams.get('token') || ''); if (!tok) return fail(403, 'bad_token');
+  const me = await env.DB.prepare('SELECT mid FROM booth_group_members WHERE code = ? AND tok = ?').bind(code, tok).first(); if (!me) return fail(403, 'bad_token');
+  if (act === 'poll' && req.method === 'GET') {
+    const rows = (await env.DB.prepare('SELECT mid, name, seen FROM booth_group_members WHERE code = ? ORDER BY mid').bind(code).all()).results || [];
+    const mine = rows.find((r) => r.mid === me.mid);
+    if (!mine || t - (mine.seen || 0) > GROUP.seenMs / 2) await env.DB.prepare('UPDATE booth_group_members SET seen = ? WHERE code = ? AND mid = ?').bind(t, code, me.mid).run();   // a write only every ~12 s
+    const members = rows.map((r) => ({ mid: r.mid, name: r.name, on: r.mid === me.mid || t - (r.seen || 0) < GROUP.seenMs * 2 })).filter((m) => m.on);
+    return json({ ok: true, you: me.mid, members, started: !!room.started });
+  }
+  if (act === 'start' && req.method === 'POST') {
+    if (me.mid !== 0 || tok !== room.host_tok) return fail(403, 'host_only');
+    const n = (await env.DB.prepare('SELECT COUNT(*) AS n FROM booth_group_members WHERE code = ? AND mid > 0 AND seen > ?').bind(code, t - GROUP.seenMs * 2).first()) || { n: 0 };
+    if (!n.n) return fail(409, 'nobody');
+    await env.DB.prepare('UPDATE booth_groups SET started = 1 WHERE code = ?').bind(code).run();
+    return json({ ok: true });
+  }
+  /* signalling between the 3 to 4 people (WebRTC "here is how to reach me" notes only: video, shots and the countdown go straight between the devices). A note is addressed to one seat,
+     is at most 24 KB, is kept for a couple of minutes, and only a person holding a valid seat token of THIS room can send or read. Nothing here touches users, sessions or cookies. */
+  if (act === 'sig' && req.method === 'POST') {
+    if (!room.started) return fail(409, 'not_started');
+    const to = Number.isInteger(body.to) ? body.to : -1, msg = typeof body.msg === 'string' ? body.msg : JSON.stringify(body.msg || '');
+    if (to < 0 || to >= GROUP.max || to === me.mid) return fail(400, 'bad_to'); if (!msg || msg.length > 24000) return fail(400, 'bad_msg');
+    const dest = await env.DB.prepare('SELECT mid FROM booth_group_members WHERE code = ? AND mid = ?').bind(code, to).first(); if (!dest) return fail(404, 'no_seat');
+    const pend = (await env.DB.prepare('SELECT COUNT(*) AS n FROM booth_group_msgs WHERE code = ? AND to_mid = ?').bind(code, to).first()) || { n: 0 };
+    if (pend.n > 200) return fail(429, 'too_many');
+    await env.DB.prepare('INSERT INTO booth_group_msgs (code, to_mid, from_mid, body, ts) VALUES (?, ?, ?, ?, ?)').bind(code, to, me.mid, msg, t).run();
+    return json({ ok: true });
+  }
+  if (act === 'sig' && req.method === 'GET') {
+    const after = Math.max(0, parseInt(url.searchParams.get('after'), 10) || 0);
+    if (Math.random() < 0.05) { try { await env.DB.prepare('DELETE FROM booth_group_msgs WHERE code = ? AND ts < ?').bind(code, t - 180e3).run(); } catch (e) { /* tidy-up only */ } }
+    const rows = (await env.DB.prepare('SELECT id, from_mid, body FROM booth_group_msgs WHERE code = ? AND to_mid = ? AND id > ? ORDER BY id LIMIT 50').bind(code, me.mid, after).all()).results || [];
+    const seatRows = (await env.DB.prepare('SELECT mid, seen FROM booth_group_members WHERE code = ? ORDER BY mid').bind(code).all()).results || [], mine = seatRows.find((r) => r.mid === me.mid);
+    if (!mine || t - (mine.seen || 0) > GROUP.seenMs / 2) await env.DB.prepare('UPDATE booth_group_members SET seen = ? WHERE code = ? AND mid = ?').bind(t, code, me.mid).run();
+    return json({ ok: true, you: me.mid, msgs: rows.map((r) => ({ id: r.id, from: r.from_mid, msg: r.body })), here: seatRows.filter((r) => r.mid === me.mid || t - (r.seen || 0) < GROUP.seenMs * 2).map((r) => r.mid) });
+  }
+  if (act === 'leave' && req.method === 'POST') {
+    if (me.mid === 0) await env.DB.batch([env.DB.prepare('DELETE FROM booth_group_msgs WHERE code = ?').bind(code), env.DB.prepare('DELETE FROM booth_group_members WHERE code = ?').bind(code), env.DB.prepare('DELETE FROM booth_groups WHERE code = ?').bind(code)]);
+    else await env.DB.batch([env.DB.prepare('DELETE FROM booth_group_msgs WHERE code = ? AND (to_mid = ? OR from_mid = ?)').bind(code, me.mid, me.mid), env.DB.prepare('DELETE FROM booth_group_members WHERE code = ? AND mid = ?').bind(code, me.mid)]);
+    return json({ ok: true });
+  }
+  return fail(404, 'not_found');
+}
+
+
 /* ---------- 6c. Guest share links (the QR on the final page): kept for 24 hours, independent of the booth screen ----------
    The session's strip / photos / live GIF are uploaded to R2 (share/<token>/...) and indexed in D1 (tables shares + share_files, created by
    themselves the first time they are needed, in their OWN step so they can never affect sign-in). expires_at = created + 24 h.
@@ -658,7 +749,9 @@ async function ownerRoute(req, env, url, path, user) {
       return new Response(o.body, { headers: { 'Content-Type': r.ctype || 'image/jpeg', 'Cache-Control': 'private, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' } });
     } catch (e) { return fail(500, 'avatar_failed'); }
   }
+  if (path === '/api/owner/subs' || path.startsWith('/api/owner/subs/')) return subsOwner(req, env, url, path);
   if (path.startsWith('/api/owner/featured')) return featuredOwner(req, env, url, path);
+  if (path === '/api/owner/strip-msgs' || path.startsWith('/api/owner/strip-msgs/')) return stripOwner(req, env, url, path);
   return fail(404, 'not_found');
 }
 
@@ -699,6 +792,111 @@ async function featuredPublic(req, env, url, path) {                // read-only
     return new Response(o.body, { headers: { 'Content-Type': row.ctype || 'image/jpeg', 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' } });   // the address carries ?v=, so a replaced picture is a new address
   } catch (e) { return fail(500, 'featured_failed'); }
 }
+/* ---------- 6h. Message on the Strip (home page marquee) ----------
+   Anybody can read (GET /api/strip-msgs) and post one short note (POST /api/strip-msgs: same-site header + same Origin, <= 90 characters, no links, 5 an hour and 20 a day per network,
+   at most 300 kept). A post is live at once (no approval). Only the verified owner can list or delete them (/api/owner/strip-msgs..., 404 for everybody else).
+   Its two small D1 tables are created by themselves the first time they are needed. No cookie, token, session, user row, R2 object or Cloudflare setting is touched or needed. ---------- */
+const SM_CATS = ['note', 'birthday', 'love', 'shout'], SM_MAX = 90, SM_KEEP = 300, SM_SHOW = 40, SM_PER_HOUR = 5, SM_PER_DAY = 20;
+let smReady = null;
+const ensureStripMsgs = (env) => (smReady = smReady || (async () => {
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS den_strip_msgs (id TEXT PRIMARY KEY, cat TEXT, msg TEXT, who TEXT, created INTEGER)').run();
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS den_strip_rl (k TEXT, t INTEGER)').run();
+})().catch((e) => { smReady = null; throw e; }));
+const smClean = (v, n) => Array.from(String(v == null ? '' : v).normalize('NFKC').replace(/[\u0000-\u001f\u007f<>\u200b-\u200f\u2028\u2029\u202a-\u202e\u2060\ufeff]/g, '').replace(/\s+/g, ' ').trim()).slice(0, n).join('');
+const smLink = (s) => { const t = String(s).toLowerCase(), c = t.replace(/[\s\u200b]+/g, ''); return /(https?|ftp):|www\.|:\/\/|[a-z0-9-]+\.(com|net|org|ph|ly|gg|xyz|app|link|site|online|info|tv|ai|dev|cc|ws|ru|cn|tk|ml|ga|cf|gq|shop|store|top|club|vip)\b|(t|wa)\.me\/|bit\.ly|@[a-z0-9-]+\.[a-z]{2,}/.test(t) || /https?:|www\./.test(c); };
+const smOut = (r) => ({ id: r.id, cat: SM_CATS.includes(r.cat) ? r.cat : 'note', msg: r.msg, who: r.who || 'Anonymous', at: r.created });
+async function stripPublic(req, env, url) {
+  try {
+    await ensureStripMsgs(env);
+    if (req.method === 'GET') {
+      const rows = (await env.DB.prepare('SELECT id, cat, msg, who, created FROM den_strip_msgs ORDER BY created DESC LIMIT ?').bind(SM_SHOW).all()).results || [];
+      return json({ ok: true, items: rows.map(smOut) }, 200, { 'Cache-Control': 'public, max-age=8' });
+    }
+    if (req.method !== 'POST') return fail(405, 'method');
+    if (!sameSiteOk(req, url)) return fail(403, 'forbidden');
+    if (Number(req.headers.get('Content-Length') || 0) > 2048) return fail(413, 'too_large');
+    let b; try { b = JSON.parse((await req.text()).slice(0, 4096)); } catch (e) { return fail(400, 'bad_json'); }
+    b = b && typeof b === 'object' ? b : {};
+    const msg = smClean(b.msg, SM_MAX); if (!msg) return fail(400, 'empty'); if (smLink(msg)) return fail(400, 'no_links');
+    let who = smClean(b.who, 24).replace(/[^\p{L}\p{N} ._@-]/gu, '').replace(/^@+/, '@').trim(); if (smLink(who)) return fail(400, 'no_links'); if (!who || who === '@') who = 'Anonymous';
+    const cat = SM_CATS.includes(b.cat) ? b.cat : 'note';
+    const k = hex(new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode((netOf(req) || 'x') + '|strip')))).slice(0, 20), t = now();   // only a coarse network fingerprint, used for the limit below
+    await env.DB.prepare('DELETE FROM den_strip_rl WHERE t < ?').bind(t - 172800000).run();
+    const h = await env.DB.prepare('SELECT COUNT(*) AS c FROM den_strip_rl WHERE k = ? AND t > ?').bind(k, t - 3600000).first(), d = await env.DB.prepare('SELECT COUNT(*) AS c FROM den_strip_rl WHERE k = ? AND t > ?').bind(k, t - 86400000).first();
+    if ((h && h.c >= SM_PER_HOUR) || (d && d.c >= SM_PER_DAY)) return fail(429, 'too_many');
+    const id = hex(rand(8));
+    await env.DB.prepare('INSERT INTO den_strip_msgs (id, cat, msg, who, created) VALUES (?, ?, ?, ?, ?)').bind(id, cat, msg, who, t).run();
+    await env.DB.prepare('INSERT INTO den_strip_rl (k, t) VALUES (?, ?)').bind(k, t).run();
+    await env.DB.prepare('DELETE FROM den_strip_msgs WHERE id NOT IN (SELECT id FROM den_strip_msgs ORDER BY created DESC LIMIT ?)').bind(SM_KEEP).run();
+    return json({ ok: true, item: smOut({ id, cat, msg, who, created: t }) });
+  } catch (e) { return fail(500, 'strip_failed'); }
+}
+async function stripOwner(req, env, url, path) {                      // only reached after ownerOk(): 404 for everyone else
+  try {
+    await ensureStripMsgs(env);
+    const list = async () => ((await env.DB.prepare('SELECT id, cat, msg, who, created FROM den_strip_msgs ORDER BY created DESC LIMIT ?').bind(SM_KEEP).all()).results || []).map(smOut);
+    if (path === '/api/owner/strip-msgs' && req.method === 'GET') return json({ ok: true, items: await list() });
+    const m = /^\/api\/owner\/strip-msgs\/([a-f0-9]{16})\/delete$/.exec(path);
+    if (m && req.method === 'POST') { await env.DB.prepare('DELETE FROM den_strip_msgs WHERE id = ?').bind(m[1]).run(); return json({ ok: true, items: await list() }); }
+    return fail(404, 'not_found');
+  } catch (e) { return fail(500, 'strip_failed'); }
+}
+/* ---------- 6g. Spotlight submissions ("Get featured" form) ----------
+   A signed-in person can send ONE photo at a time to the owner: POST /api/spotlight/submit (same-site header + same Origin, image only, magic-byte checked, <= 3 MB, 3 a day per person, 300 waiting in total).
+   The picture goes to R2 (subs/<id>) and a row to D1 (den_subs, status pending). Nothing is public until the owner approves it: the owner-only routes /api/owner/subs... (404 for everybody else) list, preview,
+   approve (copies it onto the public DEN PICKS board) or remove. No cookie, token, session or other table is touched here. ---------- */
+const SUB_MAX = 3 * 1024 * 1024, SUB_PER_DAY = 3, SUB_WAIT_MAX = 300;
+let subReady = null;
+const ensureSubs = (env) => (subReady = subReady || env.DB.prepare('CREATE TABLE IF NOT EXISTS den_subs (id TEXT PRIMARY KEY, uid TEXT, email TEXT, handle TEXT, title TEXT, ctype TEXT, size INTEGER, status TEXT, created INTEGER)').run().catch((e) => { subReady = null; throw e; }));
+const subHandle = (v) => featText(v, 40).replace(/^@+/, '').replace(/[^A-Za-z0-9._]/g, '').slice(0, 30);
+const subsList = async (env) => ((await env.DB.prepare("SELECT id, handle, title, email, created FROM den_subs WHERE status = 'pending' ORDER BY created ASC LIMIT 200").all()).results || []).map((r) => ({ id: r.id, handle: r.handle || '', title: r.title || '', email: r.email || '', at: r.created }));
+async function subsSubmit(req, env, url, user) {
+  if (req.method !== 'POST') return fail(405, 'method');
+  if (!user) return fail(401, 'unauthorized');
+  if (!sameSiteOk(req, url)) return fail(403, 'forbidden');
+  try {
+    await ensureSubs(env);
+    const len = Number(req.headers.get('Content-Length') || 0); if (len > SUB_MAX + 1024) return fail(413, 'too_large');
+    const u = new Uint8Array(await req.arrayBuffer()); if (u.length > SUB_MAX) return fail(413, 'too_large');
+    const type = sniffImage(u); if (!type) return fail(415, 'bad_type');
+    const mine = await env.DB.prepare('SELECT COUNT(*) AS c FROM den_subs WHERE uid = ? AND created > ?').bind(user.id, now() - 86400000).first(); if (mine && mine.c >= SUB_PER_DAY) return fail(429, 'too_many');
+    const wait = await env.DB.prepare("SELECT COUNT(*) AS c FROM den_subs WHERE status = 'pending'").first(); if (wait && wait.c >= SUB_WAIT_MAX) return fail(429, 'busy');
+    const id = hex(rand(10)), t = now();
+    await env.FILES.put('subs/' + id, u, { httpMetadata: { contentType: type } });
+    await env.DB.prepare('INSERT INTO den_subs (id, uid, email, handle, title, ctype, size, status, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)').bind(id, user.id, String(user.email || '').trim().toLowerCase(), subHandle(url.searchParams.get('ig')), featText(url.searchParams.get('title'), 60), type, u.length, 'pending', t).run();
+    return json({ ok: true });
+  } catch (e) { return fail(500, 'submit_failed'); }
+}
+async function subsOwner(req, env, url, path) {                     // only reached after ownerOk(): 404 for everyone else
+  try {
+    await ensureSubs(env);
+    if (path === '/api/owner/subs' && req.method === 'GET') return json({ ok: true, subs: await subsList(env) });
+    let m = /^\/api\/owner\/subs\/img\/([a-f0-9]{20})$/.exec(path);
+    if (m && req.method === 'GET') {
+      const row = await env.DB.prepare("SELECT ctype FROM den_subs WHERE id = ? AND status = 'pending'").bind(m[1]).first(); if (!row) return fail(404, 'not_found');
+      const o = await env.FILES.get('subs/' + m[1]); if (!o) return fail(404, 'not_found');
+      return new Response(o.body, { headers: { 'Content-Type': row.ctype || 'image/jpeg', 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' } });
+    }
+    m = /^\/api\/owner\/subs\/([a-f0-9]{20})\/(approve|delete)$/.exec(path);
+    if (m && req.method === 'POST') {
+      const id = m[1], row = await env.DB.prepare('SELECT id, handle, title, status FROM den_subs WHERE id = ?').bind(id).first(); if (!row) return fail(404, 'not_found');
+      if (m[2] === 'delete') { try { await env.FILES.delete('subs/' + id); } catch (e) { /* already gone */ } await env.DB.prepare('DELETE FROM den_subs WHERE id = ?').bind(id).run(); return json({ ok: true, subs: await subsList(env) }); }
+      if (row.status !== 'pending') return fail(409, 'done');
+      await ensureFeat(env);
+      const n = (await env.DB.prepare('SELECT COUNT(*) AS c, COALESCE(MAX(pos), 0) AS m FROM featured').first()) || { c: 0, m: 0 }; if (n.c >= FEAT_MAX) return fail(409, 'full');
+      const o = await env.FILES.get('subs/' + id); if (!o) return fail(404, 'not_found');
+      const u = new Uint8Array(await o.arrayBuffer()), type = sniffImage(u); if (!type) return fail(415, 'bad_type');
+      const fid = hex(rand(10)), t = now();
+      await env.FILES.put('featured/' + fid, u, { httpMetadata: { contentType: type } });
+      await env.DB.prepare('INSERT INTO featured (id, pos, caption, credit, ctype, size, v, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(fid, Number(n.m) + 1, featText(row.title, 80), featText(row.handle, 40), type, u.length, t, t).run();
+      await env.DB.prepare("UPDATE den_subs SET status = 'approved' WHERE id = ?").bind(id).run();
+      try { await env.FILES.delete('subs/' + id); } catch (e) { /* the copy on the board is what matters */ }
+      return json({ ok: true, items: await featList(env), cfg: await featCfg(env), subs: await subsList(env) });
+    }
+    return fail(404, 'not_found');
+  } catch (e) { return fail(500, 'subs_failed'); }
+}
+
 async function featuredOwner(req, env, url, path) {                 // only reached after ownerOk(): 404 for everyone else
   try {
     await ensureFeat(env);
@@ -821,10 +1019,13 @@ export default {
         if (!sameSiteOk(req, url)) return fail(403, 'forbidden');
         return path === '/api/auth/login' ? authLogin(req, env) : authRegister(req, env, await currentUser(req, env));
       }
+      if (path === '/api/strip-msgs') return stripPublic(req, env, url);   // the home page "Message on the Strip" banner: public read + post, owner-only delete below
       if (path === '/api/featured' || path.startsWith('/api/featured/')) return featuredPublic(req, env, url, path);   // public read-only showcase, no login needed
+      if (path.startsWith('/api/booth/group/')) return groupRoute(req, env, url, path);   // group booth lobby: same rules as below, its own tables
       if (path.startsWith('/api/booth/')) return boothRoute(req, env, url, path);   // before the login lookup on purpose: guests need no account, and this never touches a session
       if (path.startsWith('/api/share/')) return shareRoute(req, env, url, path);   // guest QR links: before the login lookup on purpose (guests need no account; this never touches a session)
       const user = await currentUser(req, env);
+      if (path === '/api/spotlight/submit') return subsSubmit(req, env, url, user);   // a signed-in person sends a photo to the owner's review list (nothing becomes public by itself)
       if (path === '/api/avatar' || path.startsWith('/api/avatar/')) return avatarRoute(req, env, url, path, user);   // a person's own picture only
       if (path.startsWith('/api/owner/')) return ownerRoute(req, env, url, path, user);   // 404 for everyone except the verified owner
       if (path === '/api/me' && req.method === 'GET' && !user) await noteGuestVisit(env, req);   // not signed in: device + approximate place only, for the owner's "Who visited"

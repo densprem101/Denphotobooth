@@ -2683,9 +2683,11 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
       <button class="tk-btn" id="tkBtn" type="button" aria-label="Admit one ticket. Tap for a surprise."></button>
     </div>
     <div class="wh-left" id="whLeft">
+      <p class="hero-eyebrow" id="heroEyebrow">welcome to Den Photobooth <span aria-hidden="true">&#9825;</span></p>
       <p class="wh-title" role="heading" aria-level="2">Den Collective <span>Photobooth</span></p>
       <p class="wh-tag">A tiny, cozy corner of the internet where every snap becomes a keepsake.</p>
-      <p class="wh-p">Slip behind the curtain, strike a pose, and watch your photo strip print itself, right in your browser. Pick a layout, dress it up with stickers, frames and hand-drawn flair, then save it, share it or print it.</p>
+      <p class="wh-p">Step in, strike a pose, and watch your photo strip print itself, right in your browser. Pick a layout, dress it up with frames and stickers, then save it, share it or print it instantly.</p>
+      <button type="button" class="hero-cta" id="heroEnter" aria-label="Step into the booth"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.500a2 2 0 0 1 2-2h2.200l1.300-2h7l1.300 2H19a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.600"/></svg><span>Step into the booth</span><span class="hero-arr" aria-hidden="true">&rarr;</span></button>
       <ul class="wh-feat"><li><button type="button" class="wh-pill" data-feat="strips" aria-haspopup="dialog" title="Open the guide: Photo strips and Student ID cards">Photo strips &amp; Student ID cards</button></li><li><button type="button" class="wh-pill" data-feat="gesture" aria-haspopup="dialog" title="Open the guide: Hand-gesture countdown">Hand-gesture countdown</button></li><li><button type="button" class="wh-pill" data-feat="hi5" aria-haspopup="dialog" title="Open the guide: High-5 stops the timer">High-5 stops the timer</button></li><li><button type="button" class="wh-pill" data-feat="stickers" aria-haspopup="dialog" title="Open the guide: Stickers and templates">Stickers &amp; templates</button></li><li><button type="button" class="wh-pill" data-feat="live" aria-haspopup="dialog" title="Open the guide: Live GIFs">Live GIFs</button></li><li><button type="button" class="wh-pill" data-feat="far" aria-haspopup="dialog" title="Open the guide: Booths with friends far away">Booths with friends far away</button></li><li><button type="button" class="wh-pill" data-feat="qr" aria-haspopup="dialog" title="Open the guide: QR share and cloud sync">QR share &amp; cloud sync</button></li></ul>
     </div>
     <div class="wh-sections" id="whSections">
@@ -2814,7 +2816,7 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
 <path d="M112 43l2.0 5.0 5.0 2.0-5.0 2.0-2.0 5.0-2.0-5.0-5.0-2.0 5.0-2.0z" fill="#f4c95d" stroke="#3a3f4a" stroke-width="1.4" stroke-linejoin="round"/><path d="M250 43l2.0 5.0 5.0 2.0-5.0 2.0-2.0 5.0-2.0-5.0-5.0-2.0 5.0-2.0z" fill="#f4c95d" stroke="#3a3f4a" stroke-width="1.4" stroke-linejoin="round"/><path d="M180 79l1.4 3.6 3.6 1.4-3.6 1.4-1.4 3.6-1.4-3.6-3.6-1.4 3.6-1.4z" fill="#fff" stroke="#3a3f4a" stroke-width="1.4" stroke-linejoin="round"/><path d="M332 15l1.4 3.6 3.6 1.4-3.6 1.4-1.4 3.6-1.4-3.6-3.6-1.4 3.6-1.4z" fill="#f4c95d" stroke="#3a3f4a" stroke-width="1.4" stroke-linejoin="round"/><path d="M34 15l1.4 3.6 3.6 1.4-3.6 1.4-1.4 3.6-1.4-3.6-3.6-1.4 3.6-1.4z" fill="#f4c95d" stroke="#3a3f4a" stroke-width="1.4" stroke-linejoin="round"/><path d="M150 146l1.1 2.9 2.9 1.1-2.9 1.1-1.1 2.9-1.1-2.9-2.9-1.1 2.9-1.1z" fill="#fff" stroke="#3a3f4a" stroke-width="1.4" stroke-linejoin="round"/><path d="M214 136l1.1 2.9 2.9 1.1-2.9 1.1-1.1 2.9-1.1-2.9-2.9-1.1 2.9-1.1z" fill="#f4c95d" stroke="#3a3f4a" stroke-width="1.4" stroke-linejoin="round"/>
 <path d="M0 170h360" stroke="#9cc79a" stroke-width="3" stroke-dasharray="6 4"/>
 </svg>
-        <div class="ldr-cta"><button type="button" class="btn btn--primary ldr-big" id="ldrCreate">Create a booth</button><button type="button" class="btn ldr-big" id="ldrJoin">Join a booth</button></div>
+        <div class="ldr-cta"><button type="button" class="btn btn--primary ldr-big" id="ldrCreate">Create a booth</button><button type="button" class="btn ldr-big" id="ldrJoin">Join a booth</button><button type="button" class="btn ldr-big ldr-group" id="ldrGroup" aria-haspopup="dialog">Group booth <small>3&ndash;4 people</small></button></div>
         <p class="ldr-note">Got an invite link? Just open it, type your name and you are in. No code needed.</p>
       </div>
       <section class="ldr-sec" aria-labelledby="ldrHow">
@@ -2904,6 +2906,7 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
         <button type="button" id="fcStd" aria-pressed="true">Standard</button>
         <button type="button" id="fcFull" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>Full</button>
       </div>
+      <button type="button" role="switch" class="hi5-sw" id="fcHi5" data-hi5sw aria-checked="true" aria-label="High-5 stop timer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13V5.5a1.5 1.5 0 013 0V11M11 10V4a1.5 1.5 0 013 0v6M14 10V5.5a1.5 1.5 0 013 0V13M17 9.5a1.5 1.5 0 013 0V15a6 6 0 01-6 6h-1.5a6 6 0 01-5-2.7L4 13.5a1.5 1.5 0 012.4-1.7L8 13.5"/></svg><span class="hi5-l">High-5 Stop Timer</span><span class="hi5-st">On</span></button>
     </div>
 
     <div class="capture-grid" id="captureGrid">
@@ -2938,7 +2941,7 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
 
             <div class="fv-ui" id="fvUi">
               <div class="fv-guide" id="fvGuide" aria-hidden="true"></div>
-              <button type="button" class="fv-x" id="fvX" aria-label="Close full camera view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+              <button type="button" class="fv-x" id="fvX" aria-label="Close full camera view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><button type="button" role="switch" class="hi5-sw fv-hi5" id="fvHi5" data-hi5sw aria-checked="true" aria-label="High-5 stop timer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13V5.5a1.5 1.5 0 013 0V11M11 10V4a1.5 1.5 0 013 0v6M14 10V5.5a1.5 1.5 0 013 0V13M17 9.5a1.5 1.5 0 013 0V15a6 6 0 01-6 6h-1.5a6 6 0 01-5-2.7L4 13.5a1.5 1.5 0 012.4-1.7L8 13.5"/></svg><span class="hi5-l">High-5 Stop Timer</span><span class="hi5-st">On</span></button>
               <div class="fv-top">
                 <div class="fv-hint" id="fvHint" role="status" aria-live="polite"></div>
               </div>
@@ -3490,7 +3493,7 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
     <button class="acct-item" id="menuThemeGuest" type="button" aria-haspopup="true"><span class="ico"><svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4C9 4 4 9 4 15.5S9 28 15 28c2.2 0 3-1.4 2.2-3-.9-1.8.2-3.6 2.3-3.6H23c3 0 5-2 5-5C28 9 22.6 4 16 4z"/><circle cx="10.5" cy="14" r="1.7"/><circle cx="15" cy="9.5" r="1.7"/><circle cx="21" cy="11.5" r="1.7"/></svg>Theme &amp; fonts</span></button>
     <button class="acct-item" id="menuCameraGuest" type="button" aria-haspopup="dialog"><span class="ico"><svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M4 10h5l2-3h10l2 3h5v15H4z"/><circle cx="16" cy="17" r="4.5"/></svg>Camera Settings</span></button>
         <button class="acct-item" id="menuPrintGuest" type="button" aria-haspopup="dialog"><span class="ico"><svg class="icon" aria-hidden="true"><use href="#i-print" /></svg>Print Setup</span><svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" /></svg></button>
-    <div id="dmSlotGuest" style="display:contents"></div>
+    <div id="dmSlotGuest" hidden style="display:none"></div>
   </div></div>
   <div id="acctUser" hidden>
     <div id="viewMain" style="display:flex;flex-direction:column;gap:12px">
@@ -4536,11 +4539,10 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
   };
   /* Long-distance (online) booth: the standard 2 / 3 / 4-photo strips are drawn 3 x 6 in instead of 2 x 6 in, so each frame is wider and both people fit side by side. Margins and type keep their 2 x 6 size (layoutK). The normal booth is never touched. */
   const isOnlineBooth = () => !!(document.body && document.body.classList.contains('db-on'));
-  const onlineLayout = (L) => {
-    if (!L || L.custom || L.widthIn || L.id === 'idcard' || !L.count || !isOnlineBooth()) return L;
-    const key = L.id + '|3x6'; if (arLayouts[key]) return arLayouts[key];
-    return (arLayouts[key] = Object.assign({}, L, { widthIn: 3, heightIn: L.heightIn || CONFIG.strip.heightIn, arTpl: '3x6', onl: true, baseL: L }));
-  };
+  /* The long-distance booth uses the normal 2 x 6 strip again (it was 3 x 6): the layout is returned untouched, so sizes, frames and templates are exactly the standard ones. */
+  const onlineLayout = (L) => L;
+  /* "this strip is being edited in the online booth" (backdrops + sticker mixes): stands in for the old 3 x 6 marker */
+  const ldLay = (L) => !!(L && !L.custom && !L.widthIn && L.id !== 'idcard' && L.count && isOnlineBooth());
   const effLayout = (L, t) => { const a = tplLayout(L, t); return a !== L ? a : onlineLayout(L); };
   const currentLayout = () => effLayout(baseLayout(), getTemplate(state.templateId));
 
@@ -4710,6 +4712,7 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
   function onSetupSubmit(e) {
     e.preventDefault();
     try { if (window.DenBooth && DenBooth.setupGate() === false) return; } catch (err) { /* the online booth is optional */ }
+    try { if (window.DenGroupCap && DenGroupCap.setupGate() === false) return; } catch (err) { /* the group booth is optional */ }
     const layoutId = (document.querySelector('input[name="layout"]:checked') || {}).value || state.layoutId;
     const delay = Number((document.querySelector('input[name="delay"]:checked') || {}).value) || state.delay;
     if (layoutId !== state.layoutId || !state.photos.length) {
@@ -4718,6 +4721,7 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
     }
     state.delay = delay; state.tplFlow = null; state.capFrom = 'layout-setup';
     try { if (window.DenBooth) DenBooth.setupDone(); } catch (err) { /* optional */ }
+    try { if (window.DenGroupCap) DenGroupCap.setupDone(); } catch (err) { /* optional */ }
     enterCapture();
   }
 
@@ -5508,10 +5512,10 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
     const v = video();
     if (!v || !v.videoWidth || !liveType()) return null;       // no recorder on this browser: skip buffering
     const L = CONFIG.live;
-    const fr = slotFrame(idx), w = L.frameWidth, h = Math.round(w * fr.h / fr.w), frames = [], hf = duoHalf(), w2 = hf ? Math.round(w / 2) : w; frames.__half = hf;
+    const fr = slotFrame(idx), w = L.frameWidth, h = Math.round(w * fr.h / fr.w), frames = [], hf = duoHalf(), gcl = hf ? null : grpCell(w, h), w2 = gcl ? gcl.w : hf ? Math.round(w / 2) : w, h2 = gcl ? gcl.h : h; frames.__half = hf;
     const grab = () => {
-      const c = document.createElement('canvas'); c.width = w2; c.height = h;
-      drawCover(c.getContext('2d'), ...camArgs(v), 0, 0, w2, h, camMirror(), state.camZoom || 1);
+      const c = document.createElement('canvas'); c.width = w2; c.height = h2;
+      drawCover(c.getContext('2d'), ...camArgs(v), 0, 0, w2, h2, camMirror(), state.camZoom || 1);
       frames.push(c);
     };
     grab();
@@ -5900,7 +5904,17 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
   }
   /* ---- High-5 = stop the timer. An open, raised palm (all 5 fingers clearly out) seen for a few frames WHILE THE COUNTDOWN IS RUNNING stops it,
      exactly like pressing Cancel. Outside a countdown nothing here ever runs, so posing / setting up can never trigger it. Runs on this device (MediaPipe Hands). ---- */
-  const HI5 = { n: 0, t0: 0, need: 3, grace: 450, tagT: 0 };
+  const HI5 = { n: 0, t0: 0, need: 3, grace: 450, tagT: 0, on: true };
+  try { HI5.on = localStorage.getItem('den.hi5') !== 'off'; } catch (e) { /* default On */ }
+  function hi5Paint() {
+    document.querySelectorAll('[data-hi5sw]').forEach((b) => { b.setAttribute('aria-checked', HI5.on ? 'true' : 'false'); const t = b.querySelector('.hi5-st'); if (t) t.textContent = HI5.on ? 'On' : 'Off'; });
+  }
+  function hi5Set(on, say) {
+    HI5.on = !!on; HI5.n = 0;
+    try { localStorage.setItem('den.hi5', HI5.on ? 'on' : 'off'); } catch (e) { /* ignore */ }
+    hi5Paint();
+    if (say) { try { hi5Tag(HI5.on ? '✋ High-5 stop timer: On' : '✋ High-5 stop timer: Off'); } catch (e) { /* ignore */ } }
+  }
   function hi5Pose(L, vw, vh) {
     const p = L.map((l) => ({ x: l.x * vw, y: l.y * vh })), size = fcD(p[0], p[9]), m = Math.min(vw, vh);
     if (size < m * 0.06 || size > m * 0.7) return false;                          // too far away / too close
@@ -5920,6 +5934,7 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
     clearTimeout(HI5.tagT); HI5.tagT = setTimeout(() => t.classList.remove('go'), 2200);
   }
   function hi5Check(hs, v) {
+    if (!HI5.on) { HI5.n = 0; return; }
     if (!state.counting || !v || !v.videoWidth || performance.now() - HI5.t0 < HI5.grace) { HI5.n = 0; return; }
     const open = hs.some((h) => hi5Pose(h, v.videoWidth, v.videoHeight));
     HI5.n = open ? HI5.n + 1 : 0;
@@ -5971,7 +5986,7 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
       if (!tr || tr.readyState === 'ended') { FC.camFix = Date.now() + 4000; startCamera(); return; }
       if (v && v.paused && v.srcObject) { FC.camFix = Date.now() + 1500; try { v.play().catch(() => {}); } catch (e) { /* ignore */ } }
     }
-    if (state.running && state.counting && FC.hands && state.camStatus === 'ready' && v && v.readyState >= 2 && !document.hidden) {    // High-5 watch: frames go to the tracker only during the countdown
+    if (HI5.on && state.running && state.counting && FC.hands && state.camStatus === 'ready' && v && v.readyState >= 2 && !document.hidden) {    // High-5 watch: frames go to the tracker only during the countdown
       if (FC.busy) { if (performance.now() - FC.busyT > 4000) { FC.busy = false; if (++FC.stall >= 2) fcResetHands(); } return; }
       const tk = ++FC.tok; FC.busy = true; FC.busyT = performance.now();
       try { await FC.hands.send({ image: v }); FC.stall = 0; } catch (e) { /* dropped frame */ } finally { if (tk === FC.tok) FC.busy = false; }
@@ -5993,6 +6008,8 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
   }
   function initFullCam() {
     try { if (localStorage.getItem('den.camview') === 'full') { FC.full = true; $('screen-capture').classList.add('cam-full'); } } catch (e) { /* ignore */ }
+    document.querySelectorAll('[data-hi5sw]').forEach((b) => b.addEventListener('click', () => hi5Set(!HI5.on, b.id === 'fvHi5')));
+    hi5Paint();
     $('fcStd').addEventListener('click', () => fcSet(false));
     $('fcFull').addEventListener('click', () => fcSet(true));
     $('fvX').addEventListener('click', () => { if (state.running) state.cancel = true; else fcSet(false); });
@@ -6040,19 +6057,21 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
   }
   /* Long-distance booth: each person is photographed for THEIR OWN half of the frame (half the width, full height), so a face and upper body fill their half instead of a thin slice of the wide frame. The two halves are then joined into the full frame. */
   const duoHalf = () => { try { return !!(window.DenBooth && DenBooth.active() && DenBooth.connected() && state.layoutId !== 'idcard'); } catch (e) { return false; } };
+  const grpCell = (w, h) => { try { return window.DenGroupCap && DenGroupCap.active() ? DenGroupCap.cell(w, h) : null; } catch (e) { return null; } };   // group booth: the size of ONE person's picture inside a frame
   function takePhoto(idx) {
     try { if (window.DenSfx && DenSfx.shutter) DenSfx.shutter(); } catch (e) { /* sound is optional */ }
     const v = video();
     const c = document.createElement('canvas');
-    const fr = slotFrame(idx), hf = duoHalf();
-    c.width = hf ? Math.max(24, Math.round(fr.w / 2)) : fr.w; c.height = fr.h;
+    const fr = slotFrame(idx), hf = duoHalf(), gcl = hf ? null : grpCell(fr.w, fr.h);
+    c.width = gcl ? gcl.w : hf ? Math.max(24, Math.round(fr.w / 2)) : fr.w; c.height = gcl ? gcl.h : fr.h;
     const ca = camArgs(v, true), mir = camMirror(), zm = state.camZoom || 1;
-    drawCover(c.getContext('2d'), ca[0], ca[1], ca[2], 0, 0, c.width, fr.h, mir, zm);
+    drawCover(c.getContext('2d'), ca[0], ca[1], ca[2], 0, 0, c.width, c.height, mir, zm);
     const wd = mkWide(ca[0], ca[1], ca[2], mir, zm);
     const f = $('flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
     setPhoto(idx, c, wd);
     try { if (window.DenAR && DenAR.composed() && state.photos[idx]) state.photos[idx].arBaked = true; } catch (e) { /* optional */ }
     try { if (window.DenBooth) DenBooth.onShot(idx, c, hf); } catch (e) { /* the online booth is optional */ }
+    try { if (window.DenGroupCap) DenGroupCap.onShot(idx, c); } catch (e) { /* the group booth is optional */ }
   }
 
   function showCount(n) {
@@ -6103,6 +6122,7 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
           const p = state.photos[idx];
           if (p && frames.length && !p.online && !(p.frames && p.frames.__duo)) p.frames = frames;
           try { if (window.DenBooth) DenBooth.frames(idx, frames); } catch (e) { /* the online booth is optional */ }
+          try { if (window.DenGroupCap) DenGroupCap.frames(idx, frames); } catch (e) { /* the group booth is optional */ }
         } else await sleep(CONFIG.camera.pauseAfterShotMs);
       }
     } finally {
@@ -6311,6 +6331,7 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
     const rt = state.retakeSlot; state.retakeSlot = -1;                          // a pending Retake only runs now, on the person's own trigger
     const todo = rt >= 0 && rt < state.photos.length ? [rt] : defaultTargets();
     try { if (window.DenBooth) DenBooth.cap(todo); } catch (e) { /* the online booth is optional */ }   // the partner's booth counts down with you
+    try { if (window.DenGroupCap) DenGroupCap.cap(todo); } catch (e) { /* the group booth is optional */ }   // so do the 3-4 friends of a group booth
     runSequence(todo);
   }
 
@@ -6322,6 +6343,7 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
     if (state.uploadMode) { pickFiles([i], false); return; }
     state.retakeSlot = i; state.activeSlot = i;
     try { if (window.DenBooth) DenBooth.redo(i); } catch (e) { /* optional */ }
+    try { if (window.DenGroupCap) DenGroupCap.redo(i); } catch (e) { /* optional */ }
     if (state.screen !== 'capture') show('capture');
     renderSlots(); updateCaptureUI(); if (typeof fcSync === 'function') fcSync();
     try { $('frame').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { /* ignore */ }
@@ -7317,17 +7339,26 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
   }
   /* Long-distance photos keep both people's own pictures (p.raws). Whatever shape a template's window has, the two people are laid out for THAT window (side by side, or stacked in a narrow one), each one cropped to its own half with the head kept in view, so the partner is never cut out. */
   function duoCanvas(p, w, h) {
-    const r = p && p.online && p.raws; if (!r || r.length !== 2 || !r[0] || !r[1] || !(w > 0) || !(h > 0)) return null;
+    const r = p && p.online && p.raws, n = r ? r.length : 0; if (!r || n < 2 || n > 4 || !r.every((q) => q) || !(w > 0) || !(h > 0)) return null;
     const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high';
-    const side = w / h >= 0.8, gap = Math.max(2, Math.round(Math.min(w, h) / 150)), a = p.mineLeft === false ? r[1] : r[0], b = p.mineLeft === false ? r[0] : r[1];
     const cv = (src, dx, dy, dw, dh) => {
       const sw = src.naturalWidth || src.width, sh = src.naturalHeight || src.height, sr = sw / sh, dr = dw / dh; let cw = sw, ch = sh, cx = 0, cy = 0;
       if (sr > dr) { cw = sh * dr; cx = (sw - cw) / 2; } else { ch = sw / dr; cy = (sh - ch) * 0.3; }
       x.drawImage(src, cx, cy, cw, ch, dx, dy, dw, dh);
     };
-    x.fillStyle = '#fff';
-    if (side) { const hw = Math.round(w / 2); cv(a, 0, 0, hw, h); cv(b, hw, 0, w - hw, h); x.fillRect(hw - gap / 2, 0, gap, h); }
-    else { const hh = Math.round(h / 2); cv(a, 0, 0, w, hh); cv(b, 0, hh, w, h - hh); x.fillRect(0, hh - gap / 2, w, gap); }
+    const gap = Math.max(2, Math.round(Math.min(w, h) / 150)); x.fillStyle = '#fff';
+    if (n === 2) {
+      const side = w / h >= 0.8, a = p.mineLeft === false ? r[1] : r[0], b = p.mineLeft === false ? r[0] : r[1];
+      if (side) { const hw = Math.round(w / 2); cv(a, 0, 0, hw, h); cv(b, hw, 0, w - hw, h); x.fillRect(hw - gap / 2, 0, gap, h); }
+      else { const hh = Math.round(h / 2); cv(a, 0, 0, w, hh); cv(b, 0, hh, w, h - hh); x.fillRect(0, hh - gap / 2, w, gap); }
+    } else if (n === 3) {                           // group booth: three people side by side (or stacked in a narrow window)
+      const side = w / h >= 0.8;
+      for (let i = 0; i < 3; i++) { if (side) { const x0 = Math.round(w * i / 3), x1 = Math.round(w * (i + 1) / 3); cv(r[i], x0, 0, x1 - x0, h); if (i) x.fillRect(x0 - gap / 2, 0, gap, h); } else { const y0 = Math.round(h * i / 3), y1 = Math.round(h * (i + 1) / 3); cv(r[i], 0, y0, w, y1 - y0); if (i) x.fillRect(0, y0 - gap / 2, w, gap); } }
+    } else {                                        // group booth: four people in a 2 x 2 grid
+      const hw = Math.round(w / 2), hh = Math.round(h / 2);
+      for (let i = 0; i < 4; i++) { const x0 = (i % 2) * hw, y0 = Math.floor(i / 2) * hh; cv(r[i], x0, y0, (i % 2 ? w - hw : hw), (i > 1 ? h - hh : hh)); }
+      x.fillRect(hw - gap / 2, 0, gap, h); x.fillRect(0, hh - gap / 2, w, gap);
+    }
     return c;
   }
   const hirCover = new Map();
@@ -8029,7 +8060,7 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
      and the SAME renderStrip draws the live preview, the saved image, the QR share image and the print sheet, so they always match.
      ====================================================================== */
   const LD_K = { x: 0.42, y: 0.07 }, LD_SX = 1 + 2 * LD_K.x, LD_SY = 1 + 2 * LD_K.y;
-  const ldBdOn = (L) => !!(L && L.onl && isOnlineBooth() && (state.ldBg || 'none') !== 'none');
+  const ldBdOn = (L) => !!(ldLay(L) && (state.ldBg || 'none') !== 'none');
   const ldRng = (s) => () => { s |= 0; s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const ldSpark = (c, x, y, r, fill, edge) => { const k = r * 0.14; c.beginPath(); c.moveTo(x, y - r); c.quadraticCurveTo(x + k, y - k, x + r, y); c.quadraticCurveTo(x + k, y + k, x, y + r); c.quadraticCurveTo(x - k, y + k, x - r, y); c.quadraticCurveTo(x - k, y - k, x, y - r); c.closePath(); c.fillStyle = fill; c.fill(); if (edge) { c.lineWidth = Math.max(1, r * 0.12); c.strokeStyle = edge; c.stroke(); } };
   const ldVig = (c, W, H, a) => { const g = c.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.32, W / 2, H / 2, Math.max(W, H) * 0.75); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,' + a + ')'); c.fillStyle = g; c.fillRect(0, 0, W, H); };
@@ -8098,7 +8129,7 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
   const __rsPlain = renderStrip;
   renderStrip = function (canvas, dpi, overrides) {
     let L = null; try { L = currentLayout(); } catch (e) { /* plain */ }
-    if (!(L && L.onl) || (overrides && overrides.tpl)) { if (canvas && canvas.id === 'stripPreview') ldSync(); return __rsPlain.apply(this, arguments); }
+    if (!ldLay(L) || (overrides && overrides.tpl)) { if (canvas && canvas.id === 'stripPreview') ldSync(); return __rsPlain.apply(this, arguments); }
     const on = ldBdOn(L); try { ldEnsureMap(on); } catch (e) { /* keep going */ }
     if (!on) { const r0 = __rsPlain.apply(this, arguments); if (canvas && canvas.id === 'stripPreview') ldSync(); return r0; }
     const isPrev = canvas.id === 'stripPreview', g = geometry(L, dpi), O = { W: Math.round(g.W * LD_SX), H: Math.round(g.H * LD_SY), ox: Math.round(g.W * LD_K.x), oy: Math.round(g.H * LD_K.y) };
@@ -8122,7 +8153,7 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
     pixel: { n: 'Pixel Nature Mix', items: [['mx-pxleaf', 3], ['mx-pxflower', 3], ['mx-pxmush', 2], ['mx-pxcloud', 3], ['mx-pxtree', 2]] },
   };
   function ldScatter(id) {
-    const pack = LDMIX[id], L = currentLayout(); if (!pack || !L || !L.onl || !isOnlineBooth()) return;
+    const pack = LDMIX[id], L = currentLayout(); if (!pack || !ldLay(L)) return;
     try { renderStrip($('stripPreview'), previewDpi()); } catch (e) { /* use the last rectangles */ }
     const R = state.frameRects || [], D = state.frameDims; if (!D) return;
     const on = ldBdOn(L), W = D.W, H = D.H, rnd = Math.random, bag = [];
@@ -8151,7 +8182,7 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
   }
   function ldSync() {
     try {
-      const L = currentLayout(), ok = !!(L && L.onl && isOnlineBooth());
+      const L = currentLayout(), ok = ldLay(L);
       ['ldBgField', 'ldMixField'].forEach((id) => { const f = $(id); if (f) f.dataset.na = ok ? '' : '1'; });
       const has = (state.stickers || []).some((s) => s.mx), cb = $('ldMixClear'); if (cb) cb.hidden = !has;
       document.querySelectorAll('input[name="ldBg"]').forEach((r) => { r.checked = r.value === (state.ldBg || 'none'); });
@@ -9348,6 +9379,7 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
     const wrap = $('tpGrid'); wrap.textContent = '';
     let items = [];
     try { items = await listCustom(acct.user.email); } catch (e) { msgEl('acMsg4', 'Template storage is not available in this browser.', true); }
+    try { const have = new Set(items.map((r) => r.id)); ctSession.forEach((r) => { if (r && r.blob && !have.has(r.id)) items.push(r); }); } catch (e) { /* ignore */ }   // same set the Templates page shows
     const layouts = CONFIG.layouts.filter((l) => !l.custom).map((l) => ({ key: tplKey(l), label: l.label })).concat(CONFIG.layouts.filter((l) => l.custom)
       .map((l) => ({ key: l.id, label: `${l.name || fmtN(l.widthIn) + 'x' + fmtN(l.heightIn) + ' in'} · ${fmtN(l.widthIn)} × ${fmtN(l.heightIn)} in` })));
     const sel = $('tpLayout'), prev = sel.value;
@@ -10013,7 +10045,7 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
     const tool = (id, title, note, body) => '<div class="own-box"><b>' + title + '</b><div class="own-note">' + note + '</div>' + body + '<div class="own-msg" id="' + id + 'Msg"></div><textarea class="own-out" id="' + id + 'Out" readonly hidden></textarea><div id="' + id + 'Act" hidden><button type="button" class="own-btn" data-cp="' + id + 'Out">Copy</button> <button type="button" class="own-btn" data-cp="' + id + 'Say">Copy message</button><textarea id="' + id + 'Say" hidden></textarea></div></div>';
     m.innerHTML = '<div class="own-s" data-ox></div><div class="own-c"><div class="own-top"><button type="button" class="own-x" id="ownBack" hidden aria-label="Back">&larr;</button><h2 id="ownT">Owner panel</h2><button type="button" class="own-x" data-ox aria-label="Close">&times;</button></div>'
       + '<p class="own-note">Only you can see this. It never shows anybody\'s photos or archive.</p><div class="own-warn" id="ownWarn" hidden>Code making is not switched on yet. Add the secret <b>DEN_SIGN_JWK</b> in Cloudflare (see OWNER-SETUP.md), then reopen this panel.</div>'
-      + '<div class="own-home" id="ownHome"><button type="button" class="own-go" data-go="visits"><b>Who visited</b><span>Names, emails and visit times</span></button><button type="button" class="own-go" data-go="key"><b>Den+ key maker</b><span>Make a Den+ key</span></button><button type="button" class="own-go" data-go="reset"><b>Password reset code</b><span>For "Forgot your password?"</span></button><button type="button" class="own-go" data-go="rec"><b>Account recovery link</b><span>No backup file needed</span></button><button type="button" class="own-go" data-go="feat"><b>DEN PICKS</b><span>Weekly picks board on the front page</span></button></div>'
+      + '<div class="own-home" id="ownHome"><button type="button" class="own-go" data-go="visits"><b>Who visited</b><span>Names, emails and visit times</span></button><button type="button" class="own-go" data-go="key"><b>Den+ key maker</b><span>Make a Den+ key</span></button><button type="button" class="own-go" data-go="reset"><b>Password reset code</b><span>For "Forgot your password?"</span></button><button type="button" class="own-go" data-go="rec"><b>Account recovery link</b><span>No backup file needed</span></button><button type="button" class="own-go" data-go="feat"><b>DEN PICKS</b><span>Weekly picks board on the front page</span></button><button type="button" class="own-go" data-go="strip"><b>Strip Messages</b><span>Delete messages on the home banner</span></button></div>'
       + '<section class="own-v" data-v="visits" hidden><div class="own-map" id="ownMap" aria-label="World map of where visitors are"></div><div class="own-note">Signed-in people: name, email, visit time and approximate place (city / region / country) only. Never photos.</div><div class="own-list" id="ownList"><div class="own-row"><span>Loading...</span></div></div><button type="button" class="own-btn" id="ownRef">Refresh</button></section>'
       + '<section class="own-v" data-v="key" hidden>' + tool('ownK', 'Den+ key maker', 'Same as your private key maker: DENPLUS..., checked on the device.', '<label for="ownKE">Account email</label><input id="ownKE" type="email" autocapitalize="none" autocomplete="off" placeholder="user@gmail.com"><label for="ownKD">Length</label><select id="ownKD"><option value="31">1 month (31 days)</option><option value="93">3 months</option><option value="186">6 months</option><option value="365">1 year</option></select><button type="button" class="own-btn p" id="ownKGo">Make Den+ key</button>')
       + '</section><section class="own-v" data-v="reset" hidden>' + tool('ownR', 'Password reset code', 'DENRESET..., one use, for the email you type.', '<label for="ownRE">Account email</label><input id="ownRE" type="email" autocapitalize="none" autocomplete="off" placeholder="user@gmail.com"><label for="ownRH">Valid for</label><select id="ownRH"><option value="24">24 hours</option><option value="48" selected>48 hours</option><option value="168">7 days</option></select><button type="button" class="own-btn p" id="ownRGo">Make reset code</button>')
@@ -10025,7 +10057,8 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
       + '<div id="ownBBox" hidden><div class="own-note" id="ownBUntil"></div><label>Recovery link</label><textarea class="own-out" id="ownBLink" readonly></textarea><button type="button" class="own-btn" data-cp="ownBLink">Copy link</button>'
       + '<label>Recovery code (paste under "Restore from link or code")</label><textarea class="own-out" id="ownBCode" readonly></textarea><button type="button" class="own-btn" data-cp="ownBCode">Copy code</button>'
       + '<label>Message to send the customer</label><textarea class="own-out" id="ownBText" readonly></textarea><button type="button" class="own-btn" data-cp="ownBText">Copy message</button></div></div></section>'
-      + '<section class="own-v" data-v="feat" hidden><div class="own-note">DEN PICKS shows on the front page for everybody. Only you can change it. Changes go live right away.</div><div class="own-box"><b>Add strips (max 6)</b><label for="ownFC">Caption (optional)</label><input id="ownFC" type="text" maxlength="80" autocomplete="off" placeholder="Week favorite"><label for="ownFU">Instagram username (optional)</label><input id="ownFU" type="text" maxlength="40" autocomplete="off" placeholder="neutralinthenines"><input id="ownFF" type="file" accept="image/*" multiple hidden><div class="own-drop" id="ownFDrop">Drag &amp; drop strips here<br><button type="button" class="own-btn p" id="ownFAdd">or choose photos</button></div><div class="own-msg" id="ownFMsg"></div></div>'
+      + '<section class="own-v" data-v="strip" hidden><div class="own-note">Everything people posted under "Message on the Strip". Delete removes it from the live banner right away. It never touches anybody\'s login.</div><div class="own-list" id="ownStripList"><div class="own-row"><span>Loading...</span></div></div><button type="button" class="own-btn" id="ownStripRef">Refresh</button><div class="own-msg" id="ownStripMsg" role="status" aria-live="polite"></div></section>'
+      + '<section class="own-v" data-v="feat" hidden><div class="own-note">DEN PICKS shows on the front page for everybody. Only you can change it. Changes go live right away.</div><div class="own-box" id="ownSubBox" hidden><div class="own-subhd"><button type="button" class="own-btn p" id="ownSubTog" aria-expanded="false" aria-controls="ownSubPane">Spotlight submissions <span class="own-subn" id="ownSubN"></span></button><button type="button" class="own-btn" id="ownSubRef">Refresh</button></div><div id="ownSubPane" hidden><div class="own-note">Photos people sent from the Get featured form. Approve to board publishes it on the public board (max 6) and clears it from the queue. Save Photo downloads it to your device, then deletes it. Remove deletes it without saving.</div><div id="ownSubList"></div></div><div class="own-msg" id="ownSubMsg"></div></div><div class="own-box"><b>Add strips (max 6)</b><label for="ownFC">Caption (optional)</label><input id="ownFC" type="text" maxlength="80" autocomplete="off" placeholder="Week favorite"><label for="ownFU">Instagram username (optional)</label><input id="ownFU" type="text" maxlength="40" autocomplete="off" placeholder="neutralinthenines"><input id="ownFF" type="file" accept="image/*" multiple hidden><div class="own-drop" id="ownFDrop">Drag &amp; drop strips here<br><button type="button" class="own-btn p" id="ownFAdd">or choose photos</button></div><div class="own-msg" id="ownFMsg"></div></div>'
       + '<div class="own-box"><b>Board &amp; arrangement</b><div class="own-note">Auto keeps the strips centered. To place them yourself, drag any strip on the board (it switches to Free). Tap a strip to tilt or resize it. Nothing is saved until you press Save arrangement.</div><div class="dp-board" id="ownBoard"><div class="dp-in" id="ownTrack"></div></div><div class="own-fb" style="margin-top:8px"><button type="button" class="own-btn" id="ownFAuto">Auto (centered)</button><button type="button" class="own-btn p" id="ownFSave" disabled>Save arrangement</button><button type="button" class="own-btn" id="ownFDisc" disabled>Discard changes</button><span class="own-note" id="ownFLay" style="align-self:center;margin:0"></span></div><label for="ownFRot">Tilt of selected strip: <b id="ownFRotv">0</b>&deg;</label><input id="ownFRot" type="range" min="-45" max="45" step="1" value="0"><label for="ownFSc">Size of selected strip: <b id="ownFScv">100</b>%</label><input id="ownFSc" type="range" min="50" max="200" step="5" value="100"></div>'
       + '<div class="own-box"><b>Texts</b><label for="ownFD">Description</label><textarea id="ownFD" class="own-sel" rows="3" maxlength="200"></textarea><label for="ownFTG">Telegram username (for the Get featured guide)</label><input id="ownFTG" type="text" maxlength="33" autocomplete="off" placeholder="denblake123" value="denblake123"><button type="button" class="own-btn p" id="ownFTx">Save texts</button></div>'
       + '<div class="own-box"><b>Board background</b><label for="ownFM">Type</label><select class="own-sel" id="ownFM"><option value="image">Picture</option><option value="gradient">Gradient</option><option value="solid">Solid color</option></select><div class="own-fb" style="margin-top:6px"><input id="ownFBgF" type="file" accept="image/*" hidden><button type="button" class="own-btn p" id="ownFBgAdd">Upload background picture</button><button type="button" class="own-btn" id="ownFBgDel">Remove picture</button></div><label for="ownFB1">Color 1</label><input id="ownFB1" type="color" value="#eaf3fb"><div id="ownFG"><label for="ownFB2">Color 2</label><input id="ownFB2" type="color" value="#f3e9d6"><label><input id="ownFT" type="checkbox" style="width:auto;min-height:0"> Add a 3rd color</label><input id="ownFB3" type="color" value="#ffffff" hidden><label for="ownFAng">Direction: <b id="ownFAngv">160</b>&deg;</label><input id="ownFAng" type="range" min="0" max="360" step="5" value="160"></div><div class="own-note" style="margin-top:6px">Presets</div><div class="own-fb" id="ownFPre"><button type="button" class="own-btn" data-pre="gradient|#eaf3fb|#f3e9d6||160">Sky &amp; beige</button><button type="button" class="own-btn" data-pre="gradient|#ffd9e6|#fff2cc||160">Peach pink</button><button type="button" class="own-btn" data-pre="gradient|#d9f2e3|#e8f1ff||160">Mint sky</button><button type="button" class="own-btn" data-pre="gradient|#e6dcff|#ffe3f1||160">Lilac</button><button type="button" class="own-btn" data-pre="gradient|#ffd1dc|#fff3b0|#c9f0ff|135">Sunrise</button><button type="button" class="own-btn" data-pre="gradient|#a8e6cf|#dcedc1|#ffd3b6|200">Meadow</button><button type="button" class="own-btn" data-pre="solid|#fffdf7|||0">Cream</button><button type="button" class="own-btn" data-pre="solid|#cfe1f3|||0">Sky blue</button></div></div>'
@@ -10073,7 +10106,7 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
     });
     return m;
   }
-  const OWN_TITLES = { visits: 'Who visited', key: 'Den+ key maker', reset: 'Password reset code', rec: 'Account recovery link', feat: 'DEN PICKS' };
+  const OWN_TITLES = { visits: 'Who visited', key: 'Den+ key maker', reset: 'Password reset code', rec: 'Account recovery link', feat: 'DEN PICKS', strip: 'Strip Messages' };
   function ownGo(v) {                                                          // '' = the four buttons; otherwise that one tool opens full screen
     const m = $('ownM'); if (!m) return;
     m.classList.toggle('full', !!v); $('ownHome').hidden = !!v; $('ownBack').hidden = !v; $('ownT').textContent = v ? OWN_TITLES[v] : 'Owner panel';
@@ -10081,6 +10114,7 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
     const c = m.querySelector('.own-c'); if (c) c.scrollTop = 0;
     if (v === 'visits') ownerVisits();
     if (v === 'feat') featOwnerLoad();
+    if (v === 'strip') ownStripLoad();
   }
   function ownCopy(text, btn) {
     const done = () => { if (btn) { const t = btn.textContent; btn.textContent = 'Copied'; setTimeout(() => { btn.textContent = t; }, 1400); } };
@@ -10200,6 +10234,27 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
   }
   function avOpen() { avBuild(); $('avM')._open(); }
   try { if (acct && acct.user) acAvatarPaint(); } catch (e) { /* painted on the next profile refresh */ }
+  /* ---- Strip Messages (owner only): list every message on the home banner, one tap to delete. The server answers 404 to anybody who is not the verified owner. ---- */
+  const ownStripIc = { note: '\u2728', birthday: '\uD83C\uDF82', love: '\uD83D\uDC8C', shout: '\uD83D\uDCE3' };
+  function ownStripPaint(items) {
+    const box = $('ownStripList'); if (!box) return; const fmt = (t) => { try { return new Date(t).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } };
+    box.innerHTML = (items || []).length ? items.map((it) => '<div class="own-row" style="display:flex;gap:8px;align-items:center;justify-content:space-between"><span style="min-width:0;overflow-wrap:anywhere"><span aria-hidden="true">' + (ownStripIc[it.cat] || ownStripIc.note) + '</span> ' + ownEsc(it.msg) + ' <i style="opacity:.7">\u2014 ' + ownEsc(it.who) + '</i> <small style="opacity:.6;display:block">' + ownEsc(fmt(it.at)) + '</small></span><button type="button" class="own-btn" data-sdel="' + ownEsc(it.id) + '" aria-label="Delete this message">Delete</button></div>').join('') : '<div class="own-row"><span>No messages yet.</span></div>';
+  }
+  async function ownStripLoad() {
+    const box = $('ownStripList'); if (!box) return;
+    if (!box._w) {
+      box._w = 1; $('ownStripRef').addEventListener('click', ownStripLoad);
+      box.addEventListener('click', async (e) => {
+        const b = e.target.closest && e.target.closest('[data-sdel]'); if (!b || b.disabled) return; b.disabled = true; const m = $('ownStripMsg'); m.textContent = 'Deleting...';
+        try {
+          const r = await fetch('/api/owner/strip-msgs/' + encodeURIComponent(b.getAttribute('data-sdel')) + '/delete', { method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: { 'X-Den-Cloud': '1' } }), j = await r.json();
+          if (!r.ok || !j.ok) throw new Error('x'); ownStripPaint(j.items); m.textContent = 'Deleted. It is gone from the banner.'; try { window.dispatchEvent(new Event('den-strip-refresh')); } catch (x) { /* ignore */ }
+        } catch (err) { b.disabled = false; m.textContent = 'Could not delete. Tap Delete again.'; }
+      });
+    }
+    try { const r = await fetch('/api/owner/strip-msgs', { credentials: 'same-origin', cache: 'no-store', headers: { 'X-Den-Cloud': '1' } }), j = await r.json(); if (!r.ok || !j.ok) throw new Error('x'); ownStripPaint(j.items); $('ownStripMsg').textContent = ''; }
+    catch (e) { box.innerHTML = '<div class="own-row"><span>Could not load. Tap Refresh.</span></div>'; }
+  }
   async function ownerVisits() {
     const box = $('ownList'); if (!box) return;
     try {
@@ -10238,6 +10293,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
   }
   const ftCopy = async (t, btn) => { try { await navigator.clipboard.writeText(t); } catch (e) { const a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); } catch (x) { /* ignore */ } a.remove(); } if (btn) { const o = btn.textContent; btn.textContent = 'Copied'; setTimeout(() => { btn.textContent = o; }, 1400); } };
   function dpGetOpen() {
+    spSubOpen(); return;
     if (dpGuideDraw()) { const g = $('spGuide'); if (g) { try { g.scrollIntoView({ behavior: 'smooth', block: 'start' }); g.focus({ preventScroll: true }); } catch (e) { /* ignore */ } return; } }
     let m = $('dpMd'); if (!m) { m = document.createElement('div'); m.className = 'dp-md'; m.id = 'dpMd'; m.hidden = true; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); document.body.appendChild(m);
       m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-x]')) { m.hidden = true; return; } const cp = e.target.closest('[data-cp]'); if (cp) ftCopy(cp.getAttribute('data-cp'), cp); });
@@ -10260,6 +10316,82 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
   }
   document.addEventListener('click', (e) => { const cp = e.target.closest && e.target.closest('#spGuideBody [data-cp]'); if (cp) ftCopy(cp.getAttribute('data-cp'), cp); });
   document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('#dpGet')) dpGetOpen(); });
+  /* ---------- "Get featured": send a photo straight from the Spotlight page (Part 3). Goes to the owner's review list; nothing is public until approved. ---------- */
+  var SUBB = null, SUBURL = '', subBusy = false, subFrom = null;
+  function subIg(v) { return String(v || '').replace(/^[@\s]+/, '').replace(/[^A-Za-z0-9._]/g, '').slice(0, 30); }
+  function spSubBuild() {
+    var m = $('spSub'); if (m) return m;
+    m = document.createElement('div'); m.id = 'spSub'; m.className = 'sp-sub'; m.hidden = true;
+    m.innerHTML = '<div class="sp-sub-card" role="dialog" aria-modal="true" aria-labelledby="spSubT"><button type="button" class="sp-sub-x" data-sx aria-label="Close">&times;</button>'
+      + '<h2 id="spSubT">Get your photo on the Spotlight wall</h2><p class="sp-sub-lede">Made a strip or a photo in Den Collective? Send it in, it takes a minute.</p>'
+      + '<div class="sp-sub-form" id="spSubForm"><p class="sp-sub-login" id="spSubLogin" hidden>Log in first (Settings) so we know who sent it. <button type="button" id="spSubLogBtn">Log in</button></p>'
+      + '<ol class="sp-sub-steps"><li><b>Send your Den Collective photo here.</b><span>Only strips and photos made on denphotobooth.online are accepted, not random photos.</span></li>'
+      + '<li><b>The best go big.</b><span>The best strips and photos get featured first on our Spotlight board and showcase, and the most memorable ones stay on the wall.</span></li></ol>'
+      + '<label class="sp-drop" id="spDrop" for="spFile"><input type="file" id="spFile" class="sp-file" accept="image/jpeg,image/png,image/webp"><span class="sp-drop-in" id="spDropIn"></span></label>'
+      + '<label class="sp-lab" for="spIg">Your Instagram <em>(so we can credit you)</em></label><input id="spIg" class="sp-in" type="text" maxlength="31" placeholder="@yourname" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="text">'
+      + '<label class="sp-lab" for="spSubTitle">Title <em>(optional)</em></label><input id="spSubTitle" class="sp-in" type="text" maxlength="60" placeholder="e.g. Date night strip" autocomplete="off">'
+      + '<label class="sp-chk" for="spOk"><input type="checkbox" id="spOk"><span>I made this in Den Collective, everyone in it is happy for it to be shared, and Den Collective may show it on the Spotlight wall and showcase at denphotobooth.online.</span></label>'
+      + '<label class="sp-chk" for="spOk2"><input type="checkbox" id="spOk2"><span>I confirm this photo does not contain private, sensitive, or unauthorized content, and I agree to Den Collective\'s community &amp; privacy protection guidelines.</span></label>'
+      + '<button type="button" class="sp-sub-go" id="spGo" disabled>Send my photo 📸</button><p class="sp-msg" id="spMsg" role="status" aria-live="polite"></p>'
+      + '<p class="sp-fine">You can ask us to take it down any time: <button type="button" id="spContact">contact us</button>.</p></div></div>';
+    document.body.appendChild(m);
+    m.addEventListener('click', function (e) { if (e.target === m || e.target.closest('[data-sx]')) spSubClose(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !m.hidden) { e.stopPropagation(); spSubClose(); } }, true);
+    $('spFile').addEventListener('change', function (e) { var f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) spSubPick(f); });
+    $('spIg').addEventListener('blur', function () { var v = subIg(this.value); this.value = v ? '@' + v : ''; });
+    $('spOk').addEventListener('change', spSubSync); $('spOk2').addEventListener('change', spSubSync);
+    $('spGo').addEventListener('click', spSubSend);
+    $('spSubLogBtn').addEventListener('click', function () { spSubClose(); try { window.__denApp.show('settings'); } catch (x) { /* ignore */ } });
+    $('spContact').addEventListener('click', function () { spSubClose(); var b = $('menuFeedback') || $('menuFeedbackGuest'); if (b) b.click(); });
+    return m;
+  }
+  function spDropDraw() {
+    var d = $('spDropIn'); if (!d) return;
+    if (SUBURL) d.innerHTML = '<img class="sp-pv" alt="Your photo preview" src="' + SUBURL + '"><span class="sp-chg">Change photo</span>';
+    else d.innerHTML = '<svg class="sp-cam" viewBox="0 0 48 40" width="44" height="36" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h8l3-5h16l3 5h8v24H5z"/><circle cx="24" cy="23" r="7.5"/></svg><b>Choose your Den Collective photo</b><small>JPG, PNG or WebP</small>';
+    $('spDrop').classList.toggle('has', !!SUBURL);
+  }
+  function spSubSync() { var g = $('spGo'); if (g) g.disabled = !(SUBB && $('spOk').checked && $('spOk2').checked) || subBusy; }
+  function spMsg(t, err) { var e = $('spMsg'); if (e) { e.textContent = t || ''; e.className = 'sp-msg' + (err ? ' err' : ''); } }
+  async function spSubPick(f) {
+    spMsg('');
+    if (!/^image\/(jpeg|png|webp)$/.test(f.type)) { spMsg('Please choose a JPG, PNG or WebP photo.', true); return; }
+    try { var b = await ftShrink(f); if (SUBURL) URL.revokeObjectURL(SUBURL); SUBB = b; SUBURL = URL.createObjectURL(b); }
+    catch (x) { spMsg('Could not read that photo. Try another one.', true); return; }
+    spDropDraw(); spSubSync();
+  }
+  function spSubOpen() {
+    var m = spSubBuild(); subFrom = document.activeElement; SUBB = null; if (SUBURL) { try { URL.revokeObjectURL(SUBURL); } catch (x) { /* ignore */ } } SUBURL = ''; subBusy = false;
+    m.querySelector('.sp-sub-card').classList.remove('done'); $('spSubForm').hidden = false; $('spSubT').textContent = 'Get your photo on the Spotlight wall'; m.querySelector('.sp-sub-lede').hidden = false;
+    $('spIg').value = ''; $('spSubTitle').value = ''; $('spOk').checked = false; $('spOk2').checked = false; spMsg(''); spDropDraw(); $('spGo').textContent = 'Send my photo 📸'; spSubSync();
+    $('spSubLogin').hidden = !!(acct && acct.user); m.hidden = false; document.body.style.overflow = 'hidden';
+    setTimeout(function () { try { m.querySelector('.sp-sub-x').focus({ preventScroll: true }); } catch (x) { /* ignore */ } }, 40);
+  }
+  function spSubClose() {
+    var m = $('spSub'); if (!m || m.hidden) return; m.hidden = true; document.body.style.overflow = '';
+    if (SUBURL) { try { URL.revokeObjectURL(SUBURL); } catch (x) { /* ignore */ } SUBURL = ''; } SUBB = null;
+    try { if (subFrom && subFrom.focus && document.contains(subFrom)) subFrom.focus({ preventScroll: true }); } catch (x) { /* ignore */ }
+  }
+  async function spSubSend() {
+    if (subBusy || !SUBB || !$('spOk').checked || !$('spOk2').checked) return;
+    if (!(acct && acct.user)) { $('spSubLogin').hidden = false; spMsg('Please log in first, then tap Get featured again.', true); return; }
+    var ig = subIg($('spIg').value); $('spIg').value = ig ? '@' + ig : '';
+    subBusy = true; $('spGo').disabled = true; $('spGo').textContent = 'Sending...'; spMsg('');
+    try {
+      var r = await fetch('/api/spotlight/submit?ig=' + encodeURIComponent(ig) + '&title=' + encodeURIComponent($('spSubTitle').value.trim()), { method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: { 'X-Den-Cloud': '1', 'Content-Type': 'image/jpeg' }, body: SUBB }), j = await r.json().catch(function () { return {}; });
+      if (r.ok && j.ok) {
+        var card = $('spSub').querySelector('.sp-sub-card'); card.classList.add('done'); $('spSubForm').hidden = true; $('spSub').querySelector('.sp-sub-lede').hidden = true;
+        $('spSubT').textContent = 'Sent! Thank you 💛';
+        var d = document.createElement('div'); d.className = 'sp-done'; d.innerHTML = '<p>We got your photo. If it is picked, it goes up on the Spotlight wall with your Instagram credit.</p><button type="button" class="sp-sub-go" data-sx>Done</button>'; var old = card.querySelector('.sp-done'); if (old) old.remove(); card.appendChild(d);
+        subBusy = false; return;
+      }
+      var E = { unauthorized: 'Please log in first, then tap Get featured again.', too_large: 'That photo is too big. Try a smaller one.', bad_type: 'Use a JPG, PNG or WebP photo.', too_many: 'You have sent a few already today. Please try again tomorrow.', busy: 'We have a lot of photos waiting right now. Please try again later.', forbidden: 'Please reload the page and try again.' };
+      spMsg(E[j.error] || 'Could not send it. Please try again.', true); if (j.error === 'unauthorized') $('spSubLogin').hidden = false;
+    } catch (x) { spMsg('No connection. Please try again.', true); }
+    subBusy = false; $('spGo').textContent = 'Send my photo 📸'; spSubSync();
+  }
+  window.__denSpSub = spSubOpen;
+
   async function featLoad() {
     try { const r = await fetch('/api/featured', { credentials: 'omit', cache: 'no-store' }), j = await r.json(); if (r.ok && j.ok) { FT.items = j.items || []; FT.cfg = j.cfg || FT.cfg; ftRender(); } } catch (e) { /* the gallery just stays as it is */ }
   }
@@ -10386,9 +10518,59 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     const b = e.target.closest('button,.btn,[role="button"],summary,a'); if (!b) return;
     setTimeout(() => { try { const a = document.activeElement; if (a && a === b && a.matches('button,[role="button"],summary,a')) a.blur(); } catch (x) { /* ignore */ } }, 350);
   }, true);
+
+  /* ---- owner: Spotlight submissions (preview, approve onto the board, remove). All calls go to the owner-only routes; the server re-checks who is asking. ---- */
+  let SUBS = [];
+  function subsDraw() {
+    const box = $('ownSubBox'), list = $('ownSubList'); if (!box || !list) return; const n = SUBS.length;
+    $('ownSubN').textContent = n ? String(n) : ''; box.hidden = !n;                                   // the whole box exists only while something is waiting
+    if (!n) { $('ownSubPane').hidden = true; $('ownSubTog').setAttribute('aria-expanded', 'false'); list.textContent = ''; return; }
+    const when = (t) => { try { return new Date(t).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }); } catch (e) { return ''; } };
+    list.innerHTML = SUBS.map((x) => '<div class="own-sub" data-id="' + ownEsc(x.id) + '"><a href="/api/owner/subs/img/' + ownEsc(x.id) + '" target="_blank" rel="noopener"><img alt="Submitted photo" loading="lazy" src="/api/owner/subs/img/' + ownEsc(x.id) + '"></a><div class="own-sub-i"><b>' + (x.handle ? '@' + ownEsc(x.handle) : '(no Instagram)') + '</b><span>' + (x.title ? ownEsc(x.title) : '(no title)') + '</span><small>' + ownEsc(x.email || 'Guest') + '</small><small>' + ownEsc(when(x.at)) + '</small><div class="own-sub-b"><button type="button" class="own-btn p" data-sa="approve">Approve to board</button><button type="button" class="own-btn" data-sa="save">Save Photo</button><button type="button" class="own-btn" data-sa="delete">Remove / Dismiss</button></div></div></div>').join('');
+  }
+  async function subsLoad() {
+    const m = $('ownSubMsg'); if (!m) return; m.className = 'own-msg';
+    try { const r = await fetch('/api/owner/subs', { credentials: 'same-origin', cache: 'no-store' }), j = await r.json().catch(() => ({})); if (r.ok && j.ok) { SUBS = j.subs || []; subsDraw(); m.textContent = ''; } else { m.textContent = 'Could not load submissions.'; m.className = 'own-msg err'; } }
+    catch (e) { m.textContent = 'No connection.'; m.className = 'own-msg err'; }
+  }
+  async function subsDel(id) {                                                                            // the owner-only delete route removes the D1 row and the R2 file together
+    try {
+      const r = await fetch('/api/owner/subs/' + id + '/delete', { method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: { 'X-Den-Cloud': '1' } }), j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.ok) return j.error === 'not_found' ? (await subsLoad(), true) : false;
+      SUBS = j.subs || []; subsDraw(); return true;
+    } catch (e) { return false; }
+  }
+  async function subsAct(id, a, btn) {
+    const m = $('ownSubMsg'); m.className = 'own-msg err'; if (btn) btn.disabled = true;
+    if (a === 'approve') {                                                                                // copies it onto the public DEN PICKS board and clears it from the queue (server does both)
+      m.className = 'own-msg'; m.textContent = 'Publishing...';
+      try {
+        const r = await fetch('/api/owner/subs/' + id + '/approve', { method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: { 'X-Den-Cloud': '1' } }), j = await r.json().catch(() => ({}));
+        if (!r.ok || !j.ok) { const E = { full: 'The board is full (6 strips). Delete one first.', done: 'Already published.', not_found: 'That one is gone.' }; m.textContent = E[j.error] || 'Could not publish. Try again.'; m.className = 'own-msg err'; if (btn) btn.disabled = false; return; }
+        SUBS = j.subs || []; if (j.items) { const old = FT.items; FT.items = j.items; if (j.cfg) FT.cfg = j.cfg; ftKeepDraft(old); ftRender(); featOwnerDraw(); }
+        subsDraw(); m.textContent = 'Published on the Spotlight board. Live now.';
+      } catch (e) { m.textContent = 'No connection. Try again.'; m.className = 'own-msg err'; if (btn) btn.disabled = false; }
+      return;
+    }
+    if (a === 'delete') { m.className = 'own-msg'; m.textContent = 'Removing...'; if (await subsDel(id)) { m.textContent = 'Removed.'; return; } m.textContent = 'Could not remove it. Try again.'; m.className = 'own-msg err'; if (btn) btn.disabled = false; return; }
+    m.className = 'own-msg'; m.textContent = 'Saving...';
+    let blob;
+    try { const r = await fetch('/api/owner/subs/img/' + id, { credentials: 'same-origin', cache: 'no-store' }); if (!r.ok) throw new Error('x'); blob = await r.blob(); if (!blob.size || !/^image\//.test(blob.type)) throw new Error('x'); }
+    catch (e) { m.textContent = 'Could not get the photo. Nothing was removed.'; m.className = 'own-msg err'; if (btn) btn.disabled = false; return; }
+    const row = SUBS.find((x) => x.id === id) || {}, ext = blob.type === 'image/png' ? 'png' : blob.type === 'image/webp' ? 'webp' : 'jpg', who = String(row.handle || 'photo').replace(/[^A-Za-z0-9._]/g, '').slice(0, 30) || 'photo';
+    const url = URL.createObjectURL(blob), link = document.createElement('a'); link.href = url; link.download = 'den-spotlight-' + who + '-' + id.slice(0, 6) + '.' + ext; link.style.display = 'none'; document.body.appendChild(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+    if (await subsDel(id)) { m.className = 'own-msg'; m.textContent = 'Saved to your device and removed from the queue.'; }
+    else { m.textContent = 'Saved, but it could not be removed from the queue. Tap Remove / Dismiss.'; m.className = 'own-msg err'; if (btn) btn.disabled = false; }
+  }
+  document.addEventListener('click', (e) => {
+    const t = e.target.closest && e.target.closest('#ownSubTog'); if (t) { const p = $('ownSubPane'), open = p.hidden; p.hidden = !open; t.setAttribute('aria-expanded', String(open)); return; }
+    const rf = e.target.closest && e.target.closest('#ownSubRef'); if (rf) { subsLoad(); return; }
+    const b = e.target.closest && e.target.closest('#ownSubList [data-sa]'); if (!b || b.disabled) return; const id = b.closest('.own-sub').getAttribute('data-id'), a = b.getAttribute('data-sa');
+    if (a === 'delete' && !confirm('Remove this submission without saving it?')) return; subsAct(id, a, b);
+  });
   function openOwner() {
     if (!ownerIs()) return openDenPlus();
-    const m = ownerBuild(); featOwnerWire(); m.hidden = false; document.body.style.overflow = 'hidden'; $('ownWarn').hidden = OWN.signing; ownGo('');
+    const m = ownerBuild(); featOwnerWire(); subsLoad(); m.hidden = false; document.body.style.overflow = 'hidden'; $('ownWarn').hidden = OWN.signing; ownGo('');
     try { setAcctOpen(false); } catch (e) { /* ignore */ }
     setTimeout(() => { try { m.querySelector('.own-x').focus({ preventScroll: true }); } catch (e) { /* ignore */ } }, 50);
   }
@@ -10450,7 +10632,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
      ====================================================================== */
   const BK = { used: 'den.restoreUsed', notice: 'den.restoreNotice',
     /* the user's own preferences (theme, look, logo, event / welcome screen, print setup, camera view, sound, motion, flash, secret theme). Never a login, token or cookie. */
-    settings: ['den.event.v1', 'den.print.v1', 'den.theme', 'den.look', 'den.logo', 'den.camview', 'den.sound', 'den.motion', 'den.flash', 'den.circus', 'den.cal.v1'] };
+    settings: ['den.event.v1', 'den.print.v1', 'den.theme', 'den.look', 'den.logo', 'den.camview', 'den.hi5', 'den.sound', 'den.motion', 'den.flash', 'den.circus', 'den.cal.v1'] };
   const BK_BIG = { 'den.event.v1': 7e6, 'den.cal.v1': 2e6 };           // welcome screens carry their pictures inline, so they may be larger than a plain preference
   function bkSettings() { const o = {}; BK.settings.forEach((k) => { try { const v = localStorage.getItem(k); if (v !== null) o[k] = v; } catch (e) { /* skip */ } }); return o; }
   const blobB64 = (b) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => { const u = String(r.result); res(u.slice(u.indexOf(',') + 1)); }; r.onerror = () => rej(r.error); r.readAsDataURL(b); });
@@ -10466,7 +10648,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     if (v && typeof v === 'object') { if (typeof v.$blob === 'string' && typeof v.d === 'string') return b64Blob(v.d, v.$blob); const o = {}; Object.keys(v).forEach((k) => { o[k] = bkDeser(v[k]); }); return o; }
     return v;
   }
-  const listLayoutRecs = (owner) => tx('readonly', (st) => st.index('owner').getAll(owner), 'layouts').then((a) => (a || []).sort((x, y) => x.ts - y.ts));
+  const listLayoutRecs = (owner) => tx('readonly', (st) => st.getAll(), 'layouts').then((a) => { const me = String(owner || '').trim().toLowerCase(); return (a || []).filter((r) => r && String(r.owner || '').trim().toLowerCase() === me).sort((x, y) => (x.ts || 0) - (y.ts || 0)); });   // owner compared trimmed + lower-case, same as templates
   function calParse(t) { let d = null; try { d = JSON.parse(t || 'null'); } catch (e) { d = null; } return d && typeof d === 'object' ? { notes: (d.notes && typeof d.notes === 'object') ? d.notes : {}, events: Array.isArray(d.events) ? d.events : [] } : { notes: {}, events: [] }; }
   const calEventCount = (t) => calParse(t).events.length;
   /** Scheduled events from a backup are MERGED into this device's calendar (matched by id): nothing already here is replaced or lost. Returns the merged text and how many events were new. */
@@ -10974,10 +11156,20 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     if (pos >= slots.length) ctx.drawImage(timg, pr.x, pr.y, pr.w, pr.h);
   }
 
-  const listCustom = (owner) => tx('readonly', (s) => s.index('owner').getAll(owner), 'templates').then(async (a) => {
-    a = a || [];
-    for (const r of a) { const k = normTplKey(r); if (r.layoutKey !== k) { r.layoutKey = k; try { await tx('readwrite', (s) => s.put(r), 'templates'); } catch (e) { /* kept in memory */ } } }   // one-time move off the old shared '2x6' key
-    return a.sort((x, y) => x.ts - y.ts);
+  /* Every saved template of this person, from the one store both views use. The owner is compared trimmed + lower-case (a differently cased e-mail used to hide templates), records with missing optional fields are repaired instead of dropped, and a record with no picture is the only thing skipped. */
+  const listCustom = (owner) => tx('readonly', (s) => s.getAll(), 'templates').then(async (all) => {
+    const me = String(owner || '').trim().toLowerCase(), a = [], seen = new Set();
+    for (const r of (all || [])) {
+      if (!r || !r.id || !r.blob || String(r.owner || '').trim().toLowerCase() !== me || seen.has(r.id)) continue;
+      seen.add(r.id); let fix = false;
+      const k = normTplKey(r); if (r.layoutKey !== k) { r.layoutKey = k; fix = true; }
+      if (r.owner !== String(owner || '')) { r.owner = String(owner || ''); fix = true; }
+      if (!r.name || !String(r.name).trim()) { r.name = 'Template'; fix = true; }
+      if (!r.ts) { r.ts = 0; fix = true; }
+      if (fix) { try { await tx('readwrite', (st) => st.put(r), 'templates'); } catch (e) { /* kept in memory */ } }
+      a.push(r);
+    }
+    return a.sort((x, y) => (x.ts || 0) - (y.ts || 0));
   });
 
   /** Rebuild the custom entries in CONFIG.templates: Plain first, then the user's templates, then the defaults. */
@@ -10985,9 +11177,14 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     const token = ++ctToken, keep = state.templateId, made = [];
     {
       try {
-        for (const rec of (acct.user ? await listCustom(acct.user.email) : []).concat(ctSession)) {
+        const recs = (acct.user ? await listCustom(acct.user.email) : []).concat(ctSession);
+        const seenIds = new Set();
+        for (const rec of recs) {
+          if (!rec || seenIds.has(rec.id)) continue; seenIds.add(rec.id);
+          try {   /* one unreadable picture must never hide the others */
           const img = await createImageBitmap(rec.blob), a = tplAnalysis.get(rec.id) || analyzeTemplate(img); tplAnalysis.set(rec.id, a);
-          made.push({ id: rec.id, label: rec.name, custom: true, layoutKey: normTplKey(rec), art: true, lockBg: true, noHeader: true, noFooter: true, bg: '#FBF7EE', frame: null, accent: 'ink', img, iw: img.width, ih: img.height, bands: a.bands, hole: a.hole, win: a.win, fp: rec.fp || null, tr: rec.tr || null, fr: rec.fr || null, frAbove: rec.frAbove != null ? !!rec.frAbove : null });
+          made.push({ id: rec.id, label: rec.name || 'Template', custom: true, layoutKey: normTplKey(rec), art: true, lockBg: true, noHeader: true, noFooter: true, bg: '#FBF7EE', frame: null, accent: 'ink', img, iw: img.width, ih: img.height, bands: a.bands, hole: a.hole, win: a.win, fp: rec.fp || null, tr: rec.tr || null, fr: rec.fr || null, frAbove: rec.frAbove != null ? !!rec.frAbove : null });
+          } catch (e) { /* skip only this one */ }
         }
       } catch (e) { /* storage unavailable: no custom templates */ }
     }
@@ -10997,6 +11194,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     try { buildLayoutChoices(); } catch (e) { /* setup not ready yet */ }                       // previews pick up the user's templates
     if (!CONFIG.templates.some((t) => t.id === keep)) { state.templateId = 'plain'; state.frameColor = null; }
     rebuildTemplateGrid(); updateTplBadge();
+    try { window.dispatchEvent(new Event('den-tpl-sync')); } catch (e) { /* ignore */ }
     if ($('templatesView') && !$('templatesView').hidden && acct.user) renderTemplates();
     if (state.screen === 'edit') { filterTemplatesForLayout(); syncEditControls(); renderTemplateMinis(); schedulePreview(); }
   }
@@ -11127,7 +11325,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
   }
   async function syncCustomLayouts() {
     let recs = [];
-    if (acct.user) { try { recs = (await tx('readonly', (s) => s.index('owner').getAll(acct.user.email), 'layouts')) || []; } catch (e) { /* storage unavailable */ } }
+    if (acct.user) { try { recs = await listLayoutRecs(acct.user.email); } catch (e) { /* storage unavailable */ } }
     recs.sort((a, b) => a.ts - b.ts);
     const inUse = CONFIG.layouts.find((l) => l.custom && l.id === state.layoutId);
     CONFIG.layouts = CONFIG.layouts.filter((l) => !l.custom)
@@ -12081,7 +12279,16 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
   }
   /* Templates page (Part 1 of the new navigation): list a layout's templates, draw a thumbnail for any layout, and start the camera with a template waiting for the editing page. */
   function tplList(lid) { const L = CONFIG.layouts.find((l) => l.id === lid); if (!L) return []; return tplOrder(CONFIG.templates).filter((t) => templateFits(t, L)).map((t) => ({ id: t.id, label: t.label })); }
+  /* extra groups for the Templates page: every other layout that has the person's own templates, plus templates whose layout no longer exists, so nothing saved is ever left out */
+  function tplGroups() {
+    const fixed = ['two', 'three', 'four', 'six'], extra = [];
+    CONFIG.layouts.forEach((l) => { if (l.onl || fixed.indexOf(l.id) >= 0) return; if (CONFIG.templates.some((t) => t.custom && templateFits(t, l))) extra.push({ id: l.id, title: (l.name || l.label || l.id) + (l.widthIn ? ' · ' + fmtN(l.widthIn) + ' × ' + fmtN(l.heightIn) + ' in' : '') }); });
+    const known = new Set(CONFIG.layouts.filter((l) => !l.onl).map(tplKey));
+    return { extra, orphans: CONFIG.templates.filter((t) => t.custom && !known.has(t.layoutKey)).map((t) => ({ id: t.id, label: t.label })) };
+  }
+  function tplSig() { return CONFIG.layouts.map((l) => l.id).join(',') + '|' + CONFIG.templates.map((t) => t.id + (t.custom ? '*' : '')).join(','); }
   function tplThumb(c, lid, tid) {
+    if (lid === '__orphan') { const t = CONFIG.templates.find((x) => x.id === tid); if (t && t.img) { const w = 160, h = Math.round(w * t.ih / t.iw); c.width = w; c.height = h; c.getContext('2d').drawImage(t.img, 0, 0, w, h); c.style.setProperty('--ar', (w / h).toFixed(4)); } return; }
     const keep = state.layoutId;
     try { state.layoutId = lid; const t = getTemplate(tid); renderStrip(c, 48, { tpl: t.id, color: t.bg || CONFIG.strip.defaultColor, frame: t.frame || null, bg: null, photos: [], stickers: [], strokes: [], showDate: false, text: '' }); }
     finally { state.layoutId = keep; }
@@ -12092,7 +12299,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     state.layoutId = L.id; state.photos = new Array(currentLayout().count).fill(null); state.tplFlow = { layout: L.id, tpl: tid };
     syncSetupForm(); state.capFrom = 'templates'; enterCapture(); return true;
   }
-  window.__denApp = { state, show, toast, runSequence, enterEdit, swapPhoto, redo, schedulePreview, syncStickerUI, tplList, tplThumb, tplStart };   // the only door between the booth and the online-booth module
+  window.__denApp = { state, show, toast, runSequence, enterEdit, swapPhoto, redo, schedulePreview, syncStickerUI, tplList, tplThumb, tplStart, tplGroups, tplSig };   // the only door between the booth and the online-booth module
 
   function initExtras() {
     const step = (fn) => { try { fn(); } catch (e) { try { console.error('[Den start-up]', e); } catch (e2) { /* ignore */ } } };
@@ -12190,7 +12397,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     $('captureBtn').addEventListener('click', onCapture);
     $('cancelBtn').addEventListener('click', () => { state.cancel = true; });
     $('captureBack').addEventListener('click', () => { stopCamera(true); show(state.capFrom === 'templates' ? 'tpl' : 'setup'); });
-    $('toEditBtn').addEventListener('click', () => { try { if (window.DenBooth) DenBooth.nav(); } catch (e) { /* optional */ } state.apSig = ''; enterEdit(); });
+    $('toEditBtn').addEventListener('click', () => { try { if (window.DenBooth) DenBooth.nav(); } catch (e) { /* optional */ } try { if (window.DenGroupCap) DenGroupCap.nav(); } catch (e) { /* optional */ } state.apSig = ''; enterEdit(); });
     $('fileInput').addEventListener('change', onFilesChosen);
     $('uploadBtn').addEventListener('click', onUploadClick);
     $('camRetry').addEventListener('click', () => { state.uploadMode = false; startCamera(); });
@@ -14871,8 +15078,13 @@ html.reduce-motion .dm.dm-on .dm-eq i { animation: none; height: 6px; }
     lastKey = key;
   }
   function mount() {
-    ['dmSlotUser', 'dmSlotGuest'].forEach(function (id) { var s = document.getElementById(id); if (s && !s.firstChild) build(s); });
+    ['dmSlotUser'].forEach(function (id) { var s = document.getElementById(id); if (s && !s.firstChild) build(s); });
     paint();
+    /* the player belongs to signed-in accounts only: when the signed-out panel shows, pause it (UI preference only, no session data touched) */
+    try {
+      var au = document.getElementById('acctUser');
+      if (au && !au.__dmWatch) { au.__dmWatch = 1; new MutationObserver(function () { if (au.hidden && S.playing) stop(); }).observe(au, { attributes: true, attributeFilter: ['hidden'] }); }
+    } catch (e) { /* ignore */ }
   }
   mkTracks([]);
   function boot() {
@@ -15839,8 +16051,14 @@ html body.has-nav #screen-landing .wh-left{margin-top:0}
   'use strict';
   var $ = function (id) { return document.getElementById(id); }, A = function () { return window.__denApp; };
   var nav = document.createElement('nav'); nav.id = 'denNav'; nav.className = 'den-nav'; nav.setAttribute('aria-label', 'Main');
-  nav.innerHTML = '<div class="nv"><button type="button" data-nav="home">Home</button><button type="button" data-nav="ldr"><span class="nv-f">Long-distance booth</span><span class="nv-s">Long-distance</span></button>' +
-    '<button type="button" data-nav="tpl"><span class="nv-f">Templates / layouts</span><span class="nv-s">Templates</span></button><button type="button" data-nav="spot">Spotlight</button><button type="button" data-nav="set" aria-haspopup="true">Settings</button></div>';
+  nav.innerHTML = '<div class="nv"><button type="button" class="nv-brand" data-nav="home" aria-label="Den Collective, go to Home"><span class="nv-logo" aria-hidden="true"></span></button>' +
+    '<div class="nv-links"><button type="button" data-nav="ldr"><span class="nv-f">Long-distance booth</span><span class="nv-s">Long-distance</span></button>' +
+    '<button type="button" data-nav="tpl"><span class="nv-f">Templates / layouts</span><span class="nv-s">Templates</span></button><button type="button" data-nav="spot">Spotlight</button></div>' +
+    '<button type="button" class="nv-cta" data-nav="set">Settings</button></div>';
+  (function () {                                                                  // scrapbook-cutout lettering: every letter is its own little paper tile (built once, no images, no requests)
+    var lg = nav.querySelector('.nv-logo'), words = ['Den', 'Collective'], n = 0;
+    words.forEach(function (w, wi) { var ws = document.createElement('span'); ws.className = 'nv-w nv-w' + wi; w.split('').forEach(function (ch) { var l = document.createElement('i'); l.textContent = ch; l.className = 'k' + (n++ % 7); ws.appendChild(l); }); lg.appendChild(ws); });
+  })();
   document.body.appendChild(nav);
   var SHOW = { landing: 1, ldr: 1, tpl: 1, spot: 1, set: 1 };
   function sync() {
@@ -15861,6 +16079,8 @@ html body.has-nav #screen-landing .wh-left{margin-top:0}
     else if (k === 'set') A().show('set');
   });
 
+  var hero = $('heroEnter');                                                      // the hero button simply presses the booth's own Enter button, so the zoom, sounds, PIN gate and Den+ checks all stay exactly as they were
+  if (hero) hero.addEventListener('click', function () { var e = $('enterBtn'); if (e) e.click(); });
   /* ---- Spotlight page: the DEN PICKS board (moved here from the front page, same elements) + the Get featured button + the guide underneath ---- */
   var wf = $('whFeat'), bh = $('spBoardHost'); if (wf && bh) bh.appendChild(wf);
   /* On Home the page scrolls inside #screen-landing, so the nav lives inside it there: it scrolls away with the page instead of following. */
@@ -15883,12 +16103,12 @@ html body.has-nav #screen-landing .wh-left{margin-top:0}
   if (wf && hm) { var mt = 0; new MutationObserver(function () { clearTimeout(mt); mt = setTimeout(mirror, 60); }).observe(wf, { childList: true, subtree: true, attributes: true, characterData: true }); mirror(); }
   if (hm) hm.addEventListener('click', function (e) {
     if (!e.target.closest('.dp-home-go') || !A()) return; A().show('spot');
-    setTimeout(function () { var g = $('spGuide'); if (g) { try { g.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (x) { /* ignore */ } } }, 150);
+    setTimeout(function () { if (window.__denSpSub) window.__denSpSub(); }, 200);
   });
   /* the "no picks" block exists only while the board really is empty: no rendered strip, no visible board */
   function spEmpty() { var e = $('spEmpty'); if (!e || !wf) return; var has = !wf.hidden || !!wf.querySelector('#ftTrack img, #dpPills .dp-pill'); e.hidden = has; }
   if (wf) { var st = 0; new MutationObserver(function () { clearTimeout(st); st = setTimeout(spEmpty, 30); }).observe(wf, { attributes: true, attributeFilter: ['hidden'], childList: true, subtree: true }); spEmpty(); setTimeout(spEmpty, 1500); }
-  function toGuide() { var g = $('spGuide'); if (g) { g.scrollIntoView({ behavior: 'smooth', block: 'start' }); try { g.focus({ preventScroll: true }); } catch (e) { /* ignore */ } } }
+  function toGuide() { if (window.__denSpSub) window.__denSpSub(); }
   var g2 = $('spGet2'); if (g2) g2.addEventListener('click', toGuide);
 
   /* ---- Settings page: the former menu sheet now lives here as a normal scrolling page (same elements, same code behind them) ---- */
@@ -15923,9 +16143,13 @@ html body.has-nav #screen-landing .wh-left{margin-top:0}
     b.setAttribute('data-l', l); b.setAttribute('data-t', t); b.setAttribute('data-n', label); b.setAttribute('data-g', g);
     b.appendChild(canvas); var go = document.createElement('span'); go.className = 'tp-go'; go.setAttribute('role', 'button'); go.textContent = 'Start'; b.appendChild(go); var sp = document.createElement('span'); sp.textContent = label; b.appendChild(sp); return b;
   }
-  function buildTpl() {
-    if (built || !A() || !A().tplList) return; built = true; var body = $('tplPgBody'); body.textContent = ''; var redo = [];
-    GROUPS.forEach(function (g) {
+  var lastSig = '', redoT = [];
+  function buildTpl(force) {
+    if (!A() || !A().tplList) return; var sig = A().tplSig ? A().tplSig() : '';
+    if (built && !force && sig === lastSig) return; built = true; lastSig = sig; redoT.forEach(clearTimeout); redoT = [];
+    var keepSel = sel ? sel.layout + '|' + sel.tpl : '', body = $('tplPgBody'); body.textContent = ''; var redo = [];
+    var X = A().tplGroups ? A().tplGroups() : { extra: [], orphans: [] };
+    GROUPS.concat(X.extra).forEach(function (g) {
       var sec = document.createElement('section'); sec.className = 'tp-sec'; sec.setAttribute('aria-label', g.title);
       var h = document.createElement('h2'); h.textContent = g.title; sec.appendChild(h); var grid = document.createElement('div'); grid.className = 'tp-grid';
       if (g.id === 'idcard') {
@@ -15936,12 +16160,21 @@ html body.has-nav #screen-landing .wh-left{margin-top:0}
       }
       var sub = document.createElement('p'); sub.className = 'tp-sub'; sub.textContent = grid.children.length + (grid.children.length === 1 ? ' template' : ' templates'); sec.appendChild(sub); sec.appendChild(grid); body.appendChild(sec);
     });
-    [700, 2200].forEach(function (ms) { setTimeout(function () { redo.forEach(function (r) { try { A().tplThumb(r[0], r[1], r[2]); } catch (e) { /* ignore */ } }); }, ms); });   // artwork that loads late
+    if (X.orphans.length) {   /* saved templates whose layout was deleted or renamed: still listed, never lost */
+      var os = document.createElement('section'); os.className = 'tp-sec'; os.setAttribute('aria-label', 'Other layouts'); var oh = document.createElement('h2'); oh.textContent = 'Other layouts'; os.appendChild(oh);
+      var og = document.createElement('div'); og.className = 'tp-grid';
+      X.orphans.forEach(function (t) { var c = document.createElement('canvas'); c.setAttribute('aria-hidden', 'true'); try { A().tplThumb(c, '__orphan', t.id); } catch (e) { /* optional */ } og.appendChild(card('Other layouts', '__orphan', t.id, t.label, c, false)); redo.push([c, '__orphan', t.id]); });
+      var os2 = document.createElement('p'); os2.className = 'tp-sub'; os2.textContent = og.children.length + (og.children.length === 1 ? ' template' : ' templates'); os.appendChild(os2); os.appendChild(og); body.appendChild(os);
+    }
+    if (keepSel) { var again = body.querySelector('.tp-card[data-l="' + keepSel.split('|')[0] + '"][data-t="' + keepSel.split('|')[1] + '"]'); if (again) pick(again); else { sel = null; $('tpStart').hidden = true; } }
+    [700, 2200].forEach(function (ms) { redoT.push(setTimeout(function () { redo.forEach(function (r) { try { A().tplThumb(r[0], r[1], r[2]); } catch (e) { /* ignore */ } }); }, ms)); });   // artwork that loads late
   }
+  window.addEventListener('den-tpl-sync', function () { var sc = $('screen-tpl'); if (built && sc && !sc.hidden) buildTpl(); });
   $('tplPgBody').addEventListener('click', function (e) { var c = e.target.closest && e.target.closest('.tp-card'); if (!c) return; pick(c); if (e.target.closest('.tp-go') && c.getAttribute('aria-pressed') === 'true') $('tpStartBtn').click(); });
   $('tpStartBtn').addEventListener('click', function () {
     if (!sel || !A()) return;
     if (window.DenBooth && DenBooth.active && DenBooth.active()) { toast('Leave your online booth first to use the Templates page.'); return; }
+    if (sel.layout === '__orphan') { toast("This template's layout was deleted. Add that layout again, or re-upload the template in Settings > Templates."); return; }
     if (sel.layout === 'idcard') { var i = parseInt(sel.tpl.slice(3), 10); try { DenIdCard.open(i); } catch (e) { toast('Could not open the ID card.'); } return; }
     if (!A().tplStart(sel.layout, sel.tpl)) toast('Could not start with that template.');
   });
@@ -21430,4 +21663,872 @@ html body #acctPanel .acct-top>#menuOwner:not([hidden]){order:1!important}
 html body #acctPanel .acct-top>#menuFeedback{order:2!important}
 @media (max-width:339px){html body #acctPanel .acct-top>.acct-item{flex-basis:100%!important}}
 </style>
+<style id="den-cap-fs">
+/* Full-screen Capture: Back stays on top, split stays inside a safe region between the top controls and the capture bar */
+#screen-capture.cam-full{--fv-t:calc(env(safe-area-inset-top,0px) + 70px);--fv-b:calc(env(safe-area-inset-bottom,0px) + 150px);--fv-h:calc(100dvh - var(--fv-t) - var(--fv-b))}
+#screen-capture.cam-full #captureBack{position:fixed!important;z-index:80!important;top:calc(env(safe-area-inset-top,0px) + 12px);right:12px;left:auto;bottom:auto;display:inline-flex!important;align-items:center;justify-content:center;visibility:visible!important;opacity:1!important;min-width:44px;min-height:44px;pointer-events:auto!important;touch-action:manipulation}
+#screen-capture.cam-full #captureBack *{pointer-events:none}
+#screen-capture.cam-full .fv-ui{z-index:70}
+#screen-capture.cam-full #viewfinder.db-split{overflow:hidden}
+#screen-capture.cam-full #viewfinder.db-split #video,#screen-capture.cam-full #viewfinder.db-split .bg-view,#screen-capture.cam-full #viewfinder.db-split .ar-view,#screen-capture.cam-full #viewfinder.db-split .db-tile{position:absolute!important;inset:auto!important;z-index:2}
+#screen-capture.cam-full #viewfinder.db-split .db-tile{z-index:3}
+#screen-capture.cam-full #viewfinder.db-split[data-axis="h"] #video,#screen-capture.cam-full #viewfinder.db-split[data-axis="h"] .bg-view,#screen-capture.cam-full #viewfinder.db-split[data-axis="h"] .ar-view,#screen-capture.cam-full #viewfinder.db-split[data-axis="h"] .db-tile{top:var(--fv-t)!important;height:var(--fv-h)!important;width:50%!important}
+#screen-capture.cam-full #viewfinder.db-split[data-axis="h"].db-first #video,#screen-capture.cam-full #viewfinder.db-split[data-axis="h"].db-first .bg-view,#screen-capture.cam-full #viewfinder.db-split[data-axis="h"].db-first .ar-view,#screen-capture.cam-full #viewfinder.db-split[data-axis="h"].db-second .db-tile{left:0!important}
+#screen-capture.cam-full #viewfinder.db-split[data-axis="h"].db-first .db-tile,#screen-capture.cam-full #viewfinder.db-split[data-axis="h"].db-second #video,#screen-capture.cam-full #viewfinder.db-split[data-axis="h"].db-second .bg-view,#screen-capture.cam-full #viewfinder.db-split[data-axis="h"].db-second .ar-view{left:50%!important}
+#screen-capture.cam-full #viewfinder.db-split[data-axis="v"] #video,#screen-capture.cam-full #viewfinder.db-split[data-axis="v"] .bg-view,#screen-capture.cam-full #viewfinder.db-split[data-axis="v"] .ar-view,#screen-capture.cam-full #viewfinder.db-split[data-axis="v"] .db-tile{left:0!important;width:100%!important;height:calc(var(--fv-h)/2)!important}
+#screen-capture.cam-full #viewfinder.db-split[data-axis="v"].db-first #video,#screen-capture.cam-full #viewfinder.db-split[data-axis="v"].db-first .bg-view,#screen-capture.cam-full #viewfinder.db-split[data-axis="v"].db-first .ar-view,#screen-capture.cam-full #viewfinder.db-split[data-axis="v"].db-second .db-tile{top:var(--fv-t)!important}
+#screen-capture.cam-full #viewfinder.db-split[data-axis="v"].db-first .db-tile,#screen-capture.cam-full #viewfinder.db-split[data-axis="v"].db-second #video,#screen-capture.cam-full #viewfinder.db-split[data-axis="v"].db-second .bg-view,#screen-capture.cam-full #viewfinder.db-split[data-axis="v"].db-second .ar-view{top:calc(var(--fv-t) + var(--fv-h)/2)!important}
+@media (max-height:520px){#screen-capture.cam-full{--fv-t:calc(env(safe-area-inset-top,0px) + 60px);--fv-b:calc(env(safe-area-inset-bottom,0px) + 96px)}}
+</style>
+<style id="den-hi5-sw">
+.hi5-sw{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:6px 8px 6px 12px;border:2px solid var(--ink,#4b3a2c);border-radius:999px;background:var(--paper,#fffaf0);color:var(--ink,#4b3a2c);font:inherit;font-size:13px;font-weight:700;cursor:pointer;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.hi5-sw svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.hi5-sw span{pointer-events:none}
+.hi5-sw .hi5-st{min-width:38px;padding:4px 8px;border-radius:999px;text-align:center;background:#7fa66a;color:#fff;font-size:12px}
+.hi5-sw[aria-checked="false"] .hi5-st{background:#b9ad9c;color:#4b3a2c}
+.hi5-sw:active{transform:scale(.97)}
+#fcSeg{flex-wrap:wrap;gap:6px 10px}
+.fc-seg .hi5-sw{min-height:44px;padding:6px 8px 6px 12px;border:2px solid var(--ink,#4b3a2c);background:var(--paper,#fffaf0);font-size:13px}
+.fc-seg .hi5-sw[aria-checked="false"] .hi5-st{background:#b9ad9c;color:#4b3a2c}
+html[data-navy] .fc-seg .hi5-sw{background:rgba(6,43,77,.78);border-color:rgba(226,232,240,.35)}
+.fv-hi5{position:absolute;right:12px;top:calc(env(safe-area-inset-top,0px) + 62px);z-index:7;min-height:44px;padding:4px 6px 4px 10px;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.fv-hi5 .hi5-l{display:none}
+#screen-capture:not(.cam-full) .fv-hi5{display:none}
+#screen-capture.cam-full #fcHi5{display:none}
+html[data-navy] .hi5-sw{background:rgba(6,43,77,.78);border-color:rgba(226,232,240,.35);color:#E2E8F0}
+html[data-navy] .hi5-sw .hi5-st{background:#38bdf8;color:#062B4D}
+html[data-navy] .hi5-sw[aria-checked="false"] .hi5-st{background:rgba(226,232,240,.2);color:#E2E8F0}
+</style>
+<style id="den-set-solid">
+/* Settings: solid, full-height background so no whimsical sky / pixel ground peeks through; player only for signed-in accounts */
+#dmSlotGuest{display:none!important}
+html:has(body[data-screen="set"]),body[data-screen="set"]{background:var(--paper,#fbf7ee)!important}
+body[data-screen="set"] #whPx,body[data-screen="set"] #whimBg,body[data-screen="set"] #circusBg,body[data-screen="set"] .wh-deco{display:none!important}
+html body #screen-set{position:relative;z-index:3;width:100%;min-height:100dvh;background:var(--paper,#fbf7ee)}
+html body #screen-set .pg-wrap{min-height:100dvh;background:var(--paper,#fbf7ee)}
+html[data-navy]:has(body[data-screen="set"]),html[data-navy] body[data-screen="set"],html[data-navy] body #screen-set,html[data-navy] body #screen-set .pg-wrap{background:#062B4D!important}
+</style>
+<style id="den-sub-css">
+/* Get featured submission modal (Part 3). Uses the theme variables, so Whimsical, Modern and Deep Navy (#062B4D) all match. */
+.sp-sub{position:fixed;inset:0;z-index:10060;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(20,28,40,.55);-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px)}
+.sp-sub[hidden]{display:none}
+.sp-sub-card{position:relative;width:min(500px,100%);max-height:calc(100dvh - 28px);overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box;padding:26px 20px 18px;background:var(--paper,#fffdf7);color:var(--ink,#3b2f2f);border:2px solid var(--ink,#3b2f2f);border-radius:24px;box-shadow:5px 7px 0 rgba(0,0,0,.22);-webkit-overflow-scrolling:touch}
+html[data-navy] .sp-sub-card{border:1px solid rgba(255,255,255,.22);box-shadow:0 18px 50px rgba(0,0,0,.5)}
+.sp-sub-x{position:absolute;top:8px;right:8px;min-width:44px;min-height:44px;width:44px;height:44px;display:grid;place-items:center;padding:0;border:1.5px solid var(--ink,#3b2f2f);border-radius:50%;background:var(--paper,#fffdf7);color:var(--ink,#3b2f2f);font-size:1.7rem;line-height:1;cursor:pointer;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent;z-index:3}
+.sp-sub-card h2{margin:0 52px 6px 0;font-family:var(--font-display,Georgia,serif);font-weight:500;font-size:clamp(1.55rem,5.6vw,2rem);line-height:1.08}
+.sp-sub-lede{margin:0 0 14px;font-size:.95rem;opacity:.85}
+.sp-sub-steps{list-style:none;margin:0 0 14px;padding:0;display:flex;flex-direction:column;gap:10px;counter-reset:ss}
+.sp-sub-steps li{position:relative;display:flex;flex-direction:column;gap:1px;padding-left:38px;counter-increment:ss}
+.sp-sub-steps li::before{content:counter(ss);position:absolute;left:0;top:1px;width:26px;height:26px;display:grid;place-items:center;border:1.5px solid var(--ink,#3b2f2f);border-radius:50%;font-weight:800;font-size:.85rem}
+.sp-sub-steps b{font-size:.98rem}.sp-sub-steps span{font-size:.86rem;opacity:.82}
+.sp-drop{display:block;position:relative;cursor:pointer;pointer-events:auto;touch-action:manipulation;border:2px dashed var(--ink,#3b2f2f);border-radius:18px;background:rgba(127,160,200,.12);margin:4px 0 12px;-webkit-tap-highlight-color:transparent}
+.sp-drop.has{border-style:solid}
+.sp-file{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0}
+.sp-drop-in{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:150px;padding:16px;text-align:center}
+.sp-drop-in b{font-size:1rem}.sp-drop-in small{opacity:.7;font-size:.8rem}
+.sp-pv{display:block;max-width:100%;max-height:300px;object-fit:contain;border-radius:8px;box-shadow:0 3px 10px rgba(0,0,0,.28)}
+.sp-chg{font-size:.82rem;font-weight:700;text-decoration:underline}
+.sp-lab{display:block;margin:10px 0 5px;font-weight:700;font-size:.92rem}.sp-lab em{font-style:normal;font-weight:500;opacity:.65}
+.sp-in{width:100%;box-sizing:border-box;min-height:46px;padding:10px 16px;font:inherit;font-size:1rem;color:var(--ink,#3b2f2f);background:var(--paper-2,#fff);border:1.5px solid var(--ink,#3b2f2f);border-radius:9999px;outline:none}
+.sp-in:focus-visible{outline:3px dashed var(--blue-deep,#2f82de);outline-offset:2px}
+.sp-chk{display:flex;gap:10px;align-items:flex-start;margin:14px 0 14px;font-size:.84rem;line-height:1.35;cursor:pointer;touch-action:manipulation}
+.sp-chk input{flex:0 0 auto;width:22px;height:22px;margin:1px 0 0;accent-color:var(--ink,#3b2f2f)}
+.sp-sub-go{display:block;width:100%;min-height:52px;padding:12px 22px;font:inherit;font-weight:800;font-size:1.05rem;border:2px solid var(--ink,#3b2f2f);border-radius:9999px;background:var(--ink,#3b2f2f);color:var(--paper,#fffdf7);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:opacity .2s}
+.sp-sub-go:disabled{opacity:.4;cursor:not-allowed}
+html[data-navy] .sp-sub-go{background:#eef3f8;color:#062B4D;border-color:#eef3f8}
+.sp-msg{min-height:1.2em;margin:8px 0 0;text-align:center;font-size:.86rem;font-weight:600}.sp-msg.err{color:#c0392b}
+html[data-navy] .sp-msg.err{color:#ff9d92}
+.sp-fine{margin:6px 0 0;text-align:center;font-size:.8rem;opacity:.8}
+.sp-fine button,.sp-sub-login button{font:inherit;font-weight:700;color:inherit;background:none;border:0;padding:6px 2px;text-decoration:underline;cursor:pointer;touch-action:manipulation;min-height:32px}
+.sp-sub-login{margin:0 0 12px;padding:9px 12px;border:1.5px dashed var(--ink,#3b2f2f);border-radius:12px;font-size:.85rem}
+.sp-done{display:flex;flex-direction:column;gap:14px;padding:6px 0 4px}.sp-done p{margin:0;font-size:.98rem}
+.own-sub{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid rgba(127,127,127,.3)}
+.own-sub img{display:block;width:72px;height:108px;object-fit:cover;border-radius:6px;background:#ccc}
+.own-sub-i{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}.own-sub-i small{opacity:.7;overflow-wrap:anywhere}
+.own-sub-b{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap}
+.sp-chk+.sp-chk{margin-top:-4px}
+.sp-chk,.sp-chk input,.sp-sub-go,.sp-sub-x,.sp-drop,#ownSubBox button,.own-sub-b .own-btn{pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#ownSubBox[hidden]{display:none!important}
+.own-subhd{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.own-subhd .own-btn{margin-top:0;min-height:44px}
+.own-subn{display:inline-block;min-width:1.5em;padding:0 7px;margin-left:4px;border-radius:99px;background:var(--ink,#3b2f2f);color:var(--paper,#fffdf7);font-size:.8rem;line-height:1.5;text-align:center}
+.own-sub-b .own-btn{min-height:44px;margin-top:0}
+@media (prefers-reduced-motion:no-preference){.sp-sub-card{animation:spSubIn .22s ease-out}@keyframes spSubIn{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}}
+</style>
+<style id="den-hero-pill">
+/* ===== Pill navigation + centered hero (Whimsical and Deep Navy). Presentation only: no storage, cookies, tokens or requests. ===== */
+html body .den-nav{--np-bg:rgba(255,250,238,.94);--np-line:rgba(58,42,28,.38);--np-ink:#3a2a1c;--np-hover:rgba(58,42,28,.08);--np-cta-bg:#2b2118;--np-cta-ink:#fffaf0;--np-cta-line:#2b2118;
+  position:absolute;left:0;right:0;top:max(12px,env(safe-area-inset-top,0px));width:100%;margin:0;padding:0 clamp(10px,3vw,32px);box-sizing:border-box;display:flex;justify-content:center;align-items:center;pointer-events:none}
+html[data-navy] body .den-nav{--np-bg:rgba(255,255,255,.07);--np-line:rgba(238,243,248,.3);--np-ink:#eef3f8;--np-hover:rgba(238,243,248,.1);--np-cta-bg:#cfe6fa;--np-cta-ink:#062B4D;--np-cta-line:#cfe6fa}
+html body .den-nav .nv{pointer-events:auto;display:flex;align-items:center;gap:6px;width:min(100%,1000px);max-width:none;margin:0 auto;padding:6px 7px 6px 16px;box-sizing:border-box;overflow:visible;flex-wrap:nowrap;justify-content:space-between;
+  background:var(--np-bg)!important;border:1px solid var(--np-line)!important;border-radius:9999px!important;box-shadow:0 6px 22px rgba(30,20,10,.12)!important;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+html[data-navy] body .den-nav .nv{box-shadow:0 8px 26px rgba(0,8,24,.35)!important}
+html body .den-nav .nv-links{display:flex;align-items:center;justify-content:center;gap:2px;flex:1 1 auto;min-width:0}
+html body .den-nav button{pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:pointer;position:relative;z-index:1;flex:0 0 auto;min-height:40px;margin:0;padding:8px clamp(8px,1.5vw,16px);border:0!important;border-radius:9999px!important;background:transparent!important;box-shadow:none!important;color:var(--np-ink)!important;
+  font:inherit;font-weight:600;font-size:clamp(.82rem,1.1vw + .4rem,1rem);line-height:1.1;letter-spacing:.005em;text-shadow:none!important;opacity:1;white-space:nowrap}
+html body .den-nav .nv-links button[aria-current="page"]{background:var(--np-hover)!important;font-weight:800}
+@media (hover:hover) and (pointer:fine){html body .den-nav .nv-links button:hover,html body .den-nav .nv-brand:hover{background:var(--np-hover)!important}}
+html body .den-nav button:focus-visible{outline:3px dashed var(--np-ink);outline-offset:2px}
+html body .den-nav .nv-cta{background:var(--np-cta-bg)!important;color:var(--np-cta-ink)!important;border:1px solid var(--np-cta-line)!important;font-weight:700;padding:8px clamp(14px,2vw,22px)}
+html body .den-nav .nv-cta[aria-current="page"]{box-shadow:0 0 0 3px var(--np-line)!important}
+@media (hover:hover) and (pointer:fine){html body .den-nav .nv-cta:hover{background:var(--np-cta-bg)!important;filter:brightness(1.12)}}
+html body .den-nav .nv-brand{padding:2px 6px;min-width:44px;background:transparent!important}
+.nv-logo{display:inline-flex;align-items:center;gap:7px;pointer-events:none}
+.nv-w{display:inline-flex;align-items:center}
+.nv-logo i{display:inline-block;font-style:normal;line-height:1;padding:3px 3px 2px;margin:0 -.5px;font-size:clamp(.92rem,1.3vw + .45rem,1.18rem);box-shadow:0 1px 2px rgba(0,0,0,.28);border-radius:2px}
+.nv-logo i.k0{font-family:Georgia,"Times New Roman",serif;font-weight:900;background:#f7e6c0;color:#b5301f;transform:rotate(-5deg) translateY(1px)}
+.nv-logo i.k1{font-family:"Courier New",ui-monospace,monospace;font-weight:700;background:#1f3a5f;color:#fff;transform:rotate(3deg)}
+.nv-logo i.k2{font-family:Georgia,serif;font-style:italic;font-weight:700;background:#fff;color:#1d1d1d;transform:rotate(-2deg) translateY(-1px)}
+.nv-logo i.k3{font-family:Impact,"Arial Black",sans-serif;font-weight:900;background:#e9b949;color:#2b2118;transform:rotate(4deg)}
+.nv-logo i.k4{font-family:"Brush Script MT","Segoe Script",cursive;font-weight:700;background:#cfe6d0;color:#2d5a3a;transform:rotate(-4deg) translateY(1px)}
+.nv-logo i.k5{font-family:Georgia,serif;font-weight:700;background:#c4452e;color:#fff;transform:rotate(2deg) translateY(-1px)}
+.nv-logo i.k6{font-family:system-ui,"Helvetica Neue",Arial,sans-serif;font-weight:800;background:#a9c6e8;color:#12304f;transform:rotate(-3deg)}
+@media (max-width:640px){html body .den-nav .nv-f{display:none}html body .den-nav .nv-s{display:inline}}
+@media (min-width:641px){html body .den-nav .nv-s{display:none}}
+@media (max-width:560px){html body .den-nav{padding:0 8px}html body .den-nav .nv{padding:4px 5px 4px 8px;gap:2px}html body .den-nav button{font-size:.72rem;padding:8px 6px;min-height:42px}html body .den-nav .nv-cta{padding:8px 10px}.nv-w1{display:none}.nv-logo i{font-size:.95rem}}
+@media (max-width:370px){html body .den-nav button{font-size:.66rem;padding:8px 4px}}
+body.has-nav #screen-landing,html body.has-nav #screen-landing{padding-top:calc(var(--nav-h,64px) + clamp(26px,5vh,52px))}
+body.intro-on .den-nav,body.booth-entering .den-nav,body.ev-live .den-nav{opacity:0;pointer-events:none}
+
+/* ---- hero: one centered column: eyebrow, title, tagline, description, CTA, then the booth ---- */
+.hero-eyebrow{margin:0 0 2px;font-family:"Caveat","Patrick Hand","Segoe Print","Bradley Hand",cursive;font-size:clamp(1.25rem,2.4vw,1.7rem);font-weight:600;color:#b4532a;letter-spacing:.03em;transform:rotate(-3deg);text-align:center}
+.hero-eyebrow span{display:inline-block;margin-left:.2em;transform:translateY(-.08em) rotate(8deg)}
+.hero-cta{display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:56px;padding:12px 30px;border-radius:9999px;border:2px solid #7d3515;background:linear-gradient(180deg,#c9622b,#b04a1c);color:#fff8ef;font:inherit;font-weight:700;font-size:clamp(1.02rem,1.6vw + .5rem,1.25rem);letter-spacing:.01em;cursor:pointer;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent;box-shadow:0 8px 20px rgba(176,74,28,.35),0 2px 0 #7d3515;transition:transform .15s ease,box-shadow .15s ease,filter .15s ease;white-space:nowrap;max-width:100%}
+.hero-cta svg{flex:none}
+@media (hover:hover) and (pointer:fine){.hero-cta:hover{filter:brightness(1.08);transform:translateY(-2px)}}
+.hero-cta:active{transform:translateY(1px);box-shadow:0 3px 8px rgba(176,74,28,.3),0 1px 0 #7d3515}
+.hero-cta:focus-visible{outline:3px dashed #7d3515;outline-offset:3px}
+html[data-navy] .hero-eyebrow{color:#9cc3e6}
+html[data-navy] .hero-cta{background:linear-gradient(180deg,#d9ecfb,#a9cdee);color:#062B4D;border:1px solid #d9ecfb;box-shadow:0 10px 28px rgba(0,10,30,.45)}
+html[data-navy] .hero-cta:focus-visible{outline-color:#cfe6fa}
+.hero-eyebrow,.hero-cta{display:none}
+html[data-look="whimsical"] body:not(.ev-live) #screen-landing .hero-eyebrow,html[data-navy] body:not(.ev-live) #screen-landing .hero-eyebrow{display:block}
+html[data-look="whimsical"] body:not(.ev-live) #screen-landing .hero-cta,html[data-navy] body:not(.ev-live) #screen-landing .hero-cta{display:inline-flex}
+
+/* Whimsical */
+html[data-look="whimsical"] body:not(.ev-live) #screen-landing:not([hidden]){grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-auto-rows:auto;align-content:start;justify-items:center;row-gap:8px;perspective-origin:50% 60%;padding-inline:clamp(14px,5vw,64px)}
+html[data-look="whimsical"] body:not(.ev-live) #screen-landing:not([hidden]) .wh-left{display:contents}
+html[data-look="whimsical"] body:not(.ev-live) #screen-landing:not([hidden]) .wh-deco{grid-column:1/-1;grid-row:1;justify-self:center;margin:0}
+html[data-look="whimsical"] body:not(.ev-live) #screen-landing:not([hidden]) .hero-eyebrow{grid-column:1/-1;grid-row:2;justify-self:center;position:relative;z-index:2}
+html[data-look="whimsical"] body:not(.ev-live) #screen-landing:not([hidden]) .wh-title{grid-column:1/-1;grid-row:3;justify-self:center;text-align:center;margin:0;font-size:clamp(3rem,9vw,6rem);position:relative;z-index:2}
+html[data-look="whimsical"] body:not(.ev-live) #screen-landing:not([hidden]) .wh-title span{padding-left:0;text-align:center}
+html[data-look="whimsical"] body:not(.ev-live) #screen-landing:not([hidden]) .wh-tag{grid-column:1/-1;grid-row:4;justify-self:center;text-align:center;max-width:30em;position:relative;z-index:2}
+html[data-look="whimsical"] body:not(.ev-live) #screen-landing:not([hidden]) .wh-p{grid-column:1/-1;grid-row:5;justify-self:center;text-align:center;max-width:36em;position:relative;z-index:2}
+html[data-look="whimsical"] body:not(.ev-live) #screen-landing:not([hidden]) .hero-cta{grid-column:1/-1;grid-row:6;justify-self:center;margin:10px 0 0;position:relative;z-index:3}
+html[data-look="whimsical"] body:not(.ev-live) #screen-landing:not([hidden]) .booth{grid-column:1/-1;grid-row:7;justify-self:center;align-self:start;width:min(88vw,420px);max-width:100%;max-height:none;min-width:0;margin:clamp(22px,4vh,36px) auto 14px}
+html[data-look="whimsical"] body:not(.ev-live) #screen-landing:not([hidden]) .wh-feat{grid-column:1/-1;grid-row:8;justify-content:center;align-self:start;margin-top:6px;position:relative;z-index:2}
+html[data-look="whimsical"] body:not(.ev-live) #screen-landing:not([hidden]) .wh-sections{grid-column:1/-1;grid-row:9;margin-top:clamp(32px,5vh,56px)}
+html[data-look="whimsical"] #screen-landing.wh-opening :is(.hero-eyebrow,.hero-cta){animation:wh-in-up .7s ease-out .95s both}
+html[data-look="whimsical"] #screen-landing.is-entering :is(.hero-eyebrow,.hero-cta),html[data-navy] #screen-landing.is-entering :is(.hero-eyebrow,.hero-cta){visibility:hidden!important;transition:none!important}
+html[data-look="whimsical"] #screen-landing.wh-intro-away :is(.hero-eyebrow,.hero-cta){opacity:0!important;visibility:hidden;pointer-events:none!important}
+
+/* Deep Navy */
+html[data-navy] body:not(.ev-live) #screen-landing:not([hidden]){grid-template-columns:minmax(0,1fr)!important;grid-template-rows:none!important;grid-auto-rows:auto;justify-items:center!important;text-align:center;row-gap:8px}
+html[data-navy] body:not(.ev-live) #screen-landing:not([hidden]) .wh-left{display:contents!important}
+html[data-navy] body:not(.ev-live) #screen-landing:not([hidden]) .hero-eyebrow{grid-column:1/-1;grid-row:2;justify-self:center;margin-top:clamp(8px,3vh,28px)}
+html[data-navy] body:not(.ev-live) #screen-landing:not([hidden]) .wh-title{grid-column:1/-1!important;grid-row:3!important;justify-self:center;text-align:center!important;font-family:var(--font-display-serif,"Cormorant Garamond","Iowan Old Style","Palatino Linotype",Georgia,serif)!important;font-weight:500!important;font-size:clamp(3rem,9vw,6.2rem)!important;line-height:1!important;letter-spacing:-.02em!important;margin:0!important;color:#f4f8fc!important}
+html[data-navy] body:not(.ev-live) #screen-landing:not([hidden]) .wh-title span{display:block!important;text-align:center!important;margin:.9rem 0 0!important;color:#9cc3e6!important;font-family:var(--font-body,"Inter",system-ui,sans-serif)!important;font-size:clamp(.72rem,1.5vw,.88rem)!important;letter-spacing:.34em!important;text-transform:uppercase!important;padding:0 0 0 .34em!important}
+html[data-navy] body:not(.ev-live) #screen-landing:not([hidden]) .wh-tag{grid-column:1/-1!important;grid-row:4!important;justify-self:center;text-align:center!important;max-width:30em;margin:clamp(14px,2.5vh,26px) 0 0!important}
+html[data-navy] body:not(.ev-live) #screen-landing:not([hidden]) .wh-p{grid-column:1/-1!important;grid-row:5!important;justify-self:center;text-align:center!important;max-width:34em;margin:6px 0 0!important}
+html[data-navy] body:not(.ev-live) #screen-landing:not([hidden]) .hero-cta{grid-column:1/-1;grid-row:6;justify-self:center;margin:clamp(14px,3vh,26px) 0 0}
+html[data-navy] body:not(.ev-live) #screen-landing:not([hidden]) .booth>.enter-btn{display:none!important}
+html[data-navy] body:not(.ev-live) #screen-landing:not([hidden]) .booth>.join-btn{grid-column:1/-1!important;grid-row:7;justify-self:center;margin-top:6px}
+html[data-navy] body:not(.ev-live) #screen-landing:not([hidden]) .wh-feat{grid-column:1/-1!important;grid-row:8!important;justify-content:center!important;margin:26px 0 0!important}
+html[data-navy] body:not(.ev-live) #screen-landing:not([hidden]) .wh-sections{grid-column:1/-1!important;grid-row:9!important;justify-self:stretch;max-width:1080px!important;margin-inline:auto!important}
+html[data-navy] body .den-nav .nv button{opacity:1!important;color:#eef3f8!important}
+html[data-navy] body .den-nav .nv button.nv-cta{color:#062B4D!important;background:#cfe6fa!important;border:1px solid #cfe6fa!important;font-weight:700}
+html[data-navy] body .den-nav .nv .nv-links button[aria-current="page"]{border-bottom:0!important}
+html[data-look="whimsical"] body:not(.ev-live) #screen-landing:not([hidden]) .hero-eyebrow{margin-top:10px}
+
+/* ===== Landscape / iPad landscape / desktop: words on the LEFT (left-aligned), booth on the RIGHT. Portrait and phones keep the centered stack above. ===== */
+@media (min-width:768px) and (orientation:landscape){
+html[data-look="whimsical"] body:not(.ev-live) #screen-landing:not([hidden]){grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);align-content:start;justify-items:start;column-gap:clamp(16px,4vw,64px)}
+html[data-look="whimsical"] body:not(.ev-live) #screen-landing:not([hidden]) :is(.wh-deco,.hero-eyebrow,.wh-title,.wh-tag,.wh-p,.hero-cta,.wh-feat){grid-column:1;justify-self:start;text-align:left;align-self:start}
+html[data-look="whimsical"] body:not(.ev-live) #screen-landing:not([hidden]) .wh-deco{margin:0 0 2px 4px}
+html[data-look="whimsical"] body:not(.ev-live) #screen-landing:not([hidden]) .wh-title span{text-align:left;padding-left:.5em}
+html[data-look="whimsical"] body:not(.ev-live) #screen-landing:not([hidden]) .wh-p{max-width:34em} html[data-look="whimsical"] body:not(.ev-live) #screen-landing:not([hidden]) .wh-tag{max-width:26em}
+html[data-look="whimsical"] body:not(.ev-live) #screen-landing:not([hidden]) .wh-feat{justify-content:flex-start}
+html[data-look="whimsical"] body:not(.ev-live) #screen-landing:not([hidden]) .booth{grid-column:2;grid-row:1 / span 8;justify-self:end;align-self:center;width:min(100%,400px,calc((100dvh - 120px) * .8));margin:0}
+html[data-look="whimsical"] body:not(.ev-live) #screen-landing:not([hidden]) .wh-sections{grid-column:1 / -1;grid-row:9;justify-self:center}
+html[data-navy] body:not(.ev-live) #screen-landing:not([hidden]){justify-items:start!important;text-align:left;align-content:start}
+html[data-navy] body:not(.ev-live) #screen-landing:not([hidden]) :is(.hero-eyebrow,.hero-cta){justify-self:start;text-align:left}
+html[data-navy] body:not(.ev-live) #screen-landing:not([hidden]) :is(.wh-title,.wh-tag,.wh-p){justify-self:start!important;text-align:left!important}
+html[data-navy] body:not(.ev-live) #screen-landing:not([hidden]) .wh-title span{text-align:left!important;padding:0!important}
+html[data-navy] body:not(.ev-live) #screen-landing:not([hidden]) .wh-tag{max-width:26em} html[data-navy] body:not(.ev-live) #screen-landing:not([hidden]) .wh-p{max-width:32em}
+html[data-navy] body:not(.ev-live) #screen-landing:not([hidden]) .booth>.join-btn{justify-self:start}
+html[data-navy] body:not(.ev-live) #screen-landing:not([hidden]) .wh-feat{justify-content:flex-start!important}
+html[data-navy] body:not(.ev-live) #screen-landing:not([hidden]) .wh-sections{justify-self:stretch}
+}
+</style>
+<style id="den-group-css">
+/* ===== Group booth (3-4 people): the "Shoot together" lobby ===== */
+.ldr-group small{display:block;font-size:.72em;font-weight:600;opacity:.75;line-height:1.1}
+.ldr-group{flex-direction:column;gap:0;line-height:1.15}
+.gb-m{position:fixed;inset:0;z-index:9300;display:grid;place-items:center;padding:max(14px,env(safe-area-inset-top,0px)) 14px max(14px,env(safe-area-inset-bottom,0px));box-sizing:border-box;overflow:auto;background:#1b1f27}
+.gb-m[hidden]{display:none}
+.gb-bg{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1) scale(1.08);filter:blur(16px) brightness(.55) saturate(1.05);z-index:0;pointer-events:none;background:#1b1f27}
+.gb-m.gb-nocam .gb-bg{display:none}
+.gb-m.gb-nocam{background:radial-gradient(900px 600px at 20% 10%,#3a4a63,transparent 60%),radial-gradient(800px 600px at 90% 90%,#5a3b4d,transparent 60%),#1b1f27}
+.gb-dim{position:fixed;inset:0;z-index:1;background:rgba(14,18,26,.42);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);pointer-events:none}
+.gb-card{position:relative;z-index:2;width:min(440px,100%);box-sizing:border-box;margin:auto;padding:22px 20px 18px;background:var(--paper,#fbf7ee);color:var(--ink,#3a3f4a);border:2px solid var(--ink,#3a3f4a);border-radius:28px;box-shadow:0 18px 50px rgba(0,0,0,.45),4px 6px 0 rgba(0,0,0,.18);display:flex;flex-direction:column;gap:12px}
+.gb-eyebrow{margin:0;text-align:center;font-family:var(--font-display,Georgia,serif);font-style:italic;font-size:1.02rem;letter-spacing:.01em;color:var(--blue-deep,#b5568a);opacity:.95}
+.gb-lobby{display:flex;flex-direction:column;gap:12px}
+.gb-h{color:inherit;margin:0;text-align:center;font-family:var(--font-display,Georgia,serif);font-weight:600;font-size:clamp(1.9rem,7vw,2.3rem);line-height:1.05}
+.gb-sub{margin:0 auto;max-width:25em;text-align:center;font-size:.95rem;line-height:1.45;opacity:.85}
+.gb-link{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 12px;background:rgba(0,0,0,.05);border:2px solid var(--ink,#3a3f4a);border-radius:999px}
+.gb-link input{flex:1 1 auto;min-width:0;width:100%;padding:8px 2px;border:0;outline:0;background:transparent;color:inherit;font:inherit;font-size:.85rem;text-overflow:ellipsis}
+.gb-link input:focus-visible{outline:2px dashed var(--blue-deep,#2f82de);outline-offset:2px;border-radius:6px}
+.gb-pill{min-height:44px;padding:8px 18px;font:inherit;font-weight:700;font-size:.92rem;color:var(--ink,#3a3f4a);background:var(--paper-2,#f6ecd6);border:2px solid var(--ink,#3a3f4a);border-radius:999px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;white-space:nowrap}
+.gb-pill:active{transform:translateY(1px)}
+.gb-pill:disabled{opacity:.5;cursor:not-allowed}
+.gb-pill:focus-visible{outline:3px dashed var(--blue-deep,#2f82de);outline-offset:2px}
+.gb-link .gb-pill{min-height:38px;padding:6px 14px}
+.gb-pri{background:var(--blue-deep,#2f82de);color:#fff;border-color:var(--ink,#3a3f4a)}
+.gb-slots{list-style:none;margin:2px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.gb-slot{display:flex;align-items:center;gap:10px;min-height:46px;padding:8px 14px;background:rgba(0,0,0,.04);border:2px solid rgba(58,63,74,.28);border-radius:16px;font-weight:700}
+.gb-slot.is-on{border-color:var(--ink,#3a3f4a);background:rgba(255,255,255,.55)}
+.gb-slot.is-wait{font-weight:500;opacity:.7}
+.gb-dot{flex:0 0 auto;width:11px;height:11px;border-radius:50%;background:#9aa3b0;box-shadow:0 0 0 2px rgba(0,0,0,.08)}
+.gb-slot.is-on .gb-dot{background:#3fbf6a;box-shadow:0 0 0 3px rgba(63,191,106,.28)}
+.gb-nm{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gb-badge{flex:0 0 auto;padding:2px 10px;font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.07em;border:1.5px solid currentColor;border-radius:999px;opacity:.8}
+.gb-msg{margin:0;min-height:1.1em;text-align:center;font-size:.85rem;font-weight:600}
+.gb-msg.is-bad{color:#c0392b}
+.gb-msg:empty{display:none}
+.gb-acts{display:flex;gap:10px;margin-top:2px}
+.gb-acts .gb-pill{flex:1 1 0;min-width:0;white-space:normal;line-height:1.15}
+.gb-name{display:flex;flex-direction:column;gap:10px}
+.gb-name input{padding:12px 16px;font:inherit;font-size:1rem;color:inherit;background:rgba(255,255,255,.6);border:2px solid var(--ink,#3a3f4a);border-radius:999px}
+.gb-name label{font-size:.8rem;font-weight:700;opacity:.75;padding-left:6px}
+.gb-m[data-view="name"] .gb-lobby,.gb-m[data-view="lobby"] .gb-name{display:none}
+.gb-m[data-guest="1"] .gb-link{display:none}
+@media (prefers-reduced-motion:no-preference){.gb-card{animation:gbIn .28s ease-out}@keyframes gbIn{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}}
+/* Deep Navy (#062B4D) */
+html[data-navy] .gb-card{background:#062B4D;color:#eef3f8;border-color:#9cc3e6;box-shadow:0 18px 50px rgba(0,0,0,.55)}
+html[data-navy] .gb-eyebrow{color:#9cc3e6}
+html[data-navy] .gb-link{background:rgba(255,255,255,.07);border-color:#6f94b8}
+html[data-navy] .gb-pill{background:#0d3a63 !important;color:#eef3f8 !important;border-color:#6f94b8 !important;box-shadow:none !important}
+html[data-navy] .gb-pri{background:#eef3f8 !important;color:#062B4D !important;border-color:#eef3f8 !important}
+html[data-navy] .gb-pill:disabled{opacity:.45}
+html[data-navy] .gb-h{color:#eef3f8 !important}
+html[data-navy] .gb-slot{background:rgba(255,255,255,.05);border-color:rgba(156,195,230,.28)}
+html[data-navy] .gb-slot.is-on{background:rgba(255,255,255,.1);border-color:#9cc3e6}
+html[data-navy] .gb-name input{background:rgba(255,255,255,.08);color:#eef3f8;border-color:#6f94b8}
+html[data-navy] .gb-msg.is-bad{color:#ff9d8f}
+</style>
+<script id="den-group-js">
+/* Group booth (3-4 people), the "Shoot together" lobby. It only shows who is in the room (names + a green dot), through the worker's /api/booth/group/ routes.
+   It never reads or changes a cookie, token or login (requests are sent with credentials omitted), and it stops the camera preview the moment the lobby closes. */
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); }, A = function () { return window.__denApp; };
+  var G = null, camStream = null, pollT = 0, copyT = 0;
+  var esc = function (t) { return String(t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var lsGet = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, lsSet = function (k, v) { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } };
+  var toast = function (m) { try { A().toast(m); } catch (e) { /* ignore */ } };
+  var ERR = { too_many: 'Too many tries. Please wait a little and try again.', full: 'This booth already has four people.', no_room: 'This booth was closed or the link is old. Ask for a new one.', started: 'This group already started shooting.', net: 'No connection. Check your internet and try again.', group_unavailable: 'Group booth is not available right now. Try again soon.', not_configured: 'Group booth is not available right now. Try again soon.', nobody: 'Wait for at least one friend to join first.' };
+  function api(path, body, method) {
+    var m = method || 'POST';
+    return fetch(path, { method: m, credentials: 'omit', cache: 'no-store', keepalive: path.indexOf('/leave') > 0, headers: { 'X-Den-Cloud': '1', 'Content-Type': 'application/json' }, body: m === 'POST' ? JSON.stringify(body || {}) : undefined })
+      .then(function (r) { return r.json().catch(function () { return { ok: false, error: 'net' }; }).then(function (j) { j._s = r.status; return j; }); })
+      .catch(function () { return { ok: false, error: 'net' }; });
+  }
+  var myName = function () { return (lsGet('den.booth.name') || '').trim().slice(0, 16); };
+  function build() {
+    if ($('gbModal')) return;
+    var m = document.createElement('div'); m.className = 'gb-m'; m.id = 'gbModal'; m.hidden = true; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-labelledby', 'gbTitle');
+    m.innerHTML = '<video class="gb-bg" id="gbBg" autoplay playsinline muted aria-hidden="true"></video><div class="gb-dim" aria-hidden="true"></div>' +
+      '<div class="gb-card">' +
+      '<p class="gb-eyebrow">Group booth &middot; 3&ndash;4 people</p><h2 class="gb-h" id="gbTitle">Shoot together</h2>' +
+      '<p class="gb-sub" id="gbSub">Send this link to up to three friends. When they open it, you will see them here.</p>' +
+      '<div class="gb-name"><label for="gbNameIn">Your name or nickname</label><input id="gbNameIn" type="text" maxlength="16" autocomplete="nickname" placeholder="Your name"><div class="gb-acts"><button type="button" class="gb-pill" id="gbNmBack">Back</button><button type="button" class="gb-pill gb-pri" id="gbNmGo">Join</button></div></div>' +
+      '<div class="gb-lobby">' +
+      '<div class="gb-link"><input id="gbLink" type="text" readonly value="" aria-label="Invite link" spellcheck="false"><button type="button" class="gb-pill" id="gbCopy">Copy</button><button type="button" class="gb-pill" id="gbShare">Share</button></div>' +
+      '<ul class="gb-slots" id="gbSlots" aria-label="People in this booth"></ul>' +
+      '<p class="gb-msg" id="gbMsg" role="status" aria-live="polite"></p>' +
+      '<div class="gb-acts"><button type="button" class="gb-pill" id="gbSolo">Shoot solo instead</button><button type="button" class="gb-pill gb-pri" id="gbStart" disabled>Start shooting</button></div>' +
+      '</div></div>';
+    document.body.appendChild(m);
+    $('gbCopy').addEventListener('click', copyLink); $('gbShare').addEventListener('click', shareLink);
+    $('gbSolo').addEventListener('click', function () { if (G && G.role === 'guest') leave('Left the group booth.'); else solo(); });
+    $('gbStart').addEventListener('click', startShoot);
+    $('gbNmBack').addEventListener('click', function () { leave(); });
+    $('gbNmGo').addEventListener('click', joinWithName);
+    $('gbNameIn').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); joinWithName(); } });
+    $('gbLink').addEventListener('focus', function () { this.select(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !m.hidden) leave(); });
+  }
+  function setMsg(t, bad) { var e = $('gbMsg'); if (!e) return; e.textContent = t || ''; e.classList.toggle('is-bad', !!bad); }
+  function camStart() {
+    var m = $('gbModal'), v = $('gbBg'); m.classList.remove('gb-nocam');
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { m.classList.add('gb-nocam'); return; }
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false }).then(function (s) {
+      if (!G) { s.getTracks().forEach(function (t) { t.stop(); }); return; }
+      camStream = s; v.srcObject = s; v.play().catch(function () { /* ignore */ });
+    }).catch(function () { m.classList.add('gb-nocam'); });                  // no camera or not allowed: the soft gradient stays behind the card
+  }
+  function camStop() { if (camStream) { camStream.getTracks().forEach(function (t) { t.stop(); }); camStream = null; } var v = $('gbBg'); if (v) v.srcObject = null; }
+  function show(view, guest) { build(); var m = $('gbModal'); m.hidden = false; m.setAttribute('data-view', view); m.setAttribute('data-guest', guest ? '1' : '0'); document.body.classList.add('gb-open'); }
+  function hide() { var m = $('gbModal'); if (m) m.hidden = true; document.body.classList.remove('gb-open'); camStop(); clearTimeout(pollT); pollT = 0; }
+  function inviteUrl() { return location.origin + '/?group=' + (G ? G.code : ''); }
+  function render() {
+    if (!G) return; var host = G.role === 'host', ms = G.members || [], me = G.mid, rows = [];
+    var hostM = ms.filter(function (x) { return x.mid === 0; })[0], others = ms.filter(function (x) { return x.mid !== 0; }).sort(function (a, b) { return a.mid - b.mid; });
+    rows.push(hostM ? { on: true, name: host ? 'You' : hostM.name, badge: 'host' } : { on: false, name: 'The host is not here', badge: 'host' });
+    for (var i = 0; i < 3; i++) { var o = others[i]; rows.push(o ? { on: true, name: o.mid === me ? 'You' : o.name } : { on: false, wait: true, name: 'Waiting for a friend...' }); }
+    $('gbSlots').innerHTML = rows.map(function (r) { return '<li class="gb-slot ' + (r.on ? 'is-on' : 'is-wait') + '"><span class="gb-dot" aria-hidden="true"></span><span class="gb-nm">' + esc(r.name) + '</span>' + (r.badge ? '<span class="gb-badge">' + r.badge + '</span>' : '') + '<span class="sr-only" style="position:absolute;left:-9999px">' + (r.on ? ' is here' : '') + '</span></li>'; }).join('');
+    var friends = others.length, st = $('gbStart');
+    if (host) { st.disabled = !friends || G.busy || G.started; st.textContent = 'Start shooting'; }
+    else { st.disabled = true; st.textContent = G.started ? 'Starting...' : 'Waiting for host'; }
+    $('gbSolo').textContent = host ? 'Shoot solo instead' : 'Leave';
+    var sub = $('gbSub');
+    if (G.started) sub.textContent = 'Everyone is in! ' + (host ? 'Your group session has started.' : 'The host started the group session.');
+    else if (!host) sub.textContent = friends >= 1 ? 'You are in! Waiting for the host to start shooting.' : 'Connecting...';
+    else sub.textContent = 'Send this link to up to three friends. When they open it, you will see them here.';
+  }
+  function poll() {
+    clearTimeout(pollT); pollT = 0; if (!G) return; var g = G;
+    api('/api/booth/group/poll?code=' + encodeURIComponent(g.code) + '&token=' + encodeURIComponent(g.token), null, 'GET').then(function (j) {
+      if (G !== g) return;
+      if (j && j.ok) { g.members = j.members || []; g.mid = j.you; var was = g.started; g.started = !!j.started; g.fail = 0; render(); if (g.started && !was) onStarted(); }
+      else if (j && (j.error === 'no_room' || j._s === 404 || j.error === 'bad_token')) { setMsg(g.role === 'host' ? 'This booth closed.' : 'The host closed this booth.', true); teardown(); return; }
+      else if (++g.fail > 4) setMsg('Connection is slow. Still trying...', true);
+      if (!g.handed) pollT = setTimeout(poll, document.hidden ? 6000 : 2500);
+    });
+  }
+  function teardown() { var g = G; G = null; clearTimeout(pollT); pollT = 0; if (g) { var s = $('gbStart'); if (s) s.disabled = true; } }
+  function leave(msg) {
+    var g = G; G = null; hide();
+    if (g && g.token) api('/api/booth/group/leave', { code: g.code, token: g.token });
+    if (msg) toast(msg);
+    var sc = document.body.dataset.screen; if (sc === 'landing' && A() && false) A().show('ldr');
+  }
+  function solo() {
+    leave();                                                              // closes the lobby, frees the room, stops the camera preview
+    try { if (A()) A().show('setup'); } catch (e) { /* ignore */ }         // the normal solo flow: pick a layout, then shoot
+  }
+  function copyText(t) {
+    if (navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext) return navigator.clipboard.writeText(t);
+    return new Promise(function (res, rej) { var a = $('gbLink'); try { a.focus(); a.select(); a.setSelectionRange(0, 999); var ok = document.execCommand('copy'); ok ? res() : rej(); } catch (e) { rej(e); } });
+  }
+  function flash(b, txt) { var o = b.getAttribute('data-o') || b.textContent; b.setAttribute('data-o', o); b.textContent = txt; clearTimeout(copyT); copyT = setTimeout(function () { b.textContent = b.getAttribute('data-o'); }, 1500); }
+  function copyLink() { if (!G) return; var b = $('gbCopy'); copyText(inviteUrl()).then(function () { flash(b, 'Copied!'); }, function () { setMsg('Could not copy. Press and hold the link to copy it.', true); }); }
+  function shareLink() {
+    if (!G) return; var url = inviteUrl(), b = $('gbShare');
+    if (navigator.share) { navigator.share({ title: 'Shoot together at Den Collective', text: 'Join my group booth at Den Collective Photobooth.', url: url }).catch(function (e) { if (e && e.name === 'AbortError') return; copyText(url).then(function () { flash($('gbCopy'), 'Copied!'); }, function () { /* ignore */ }); }); return; }
+    copyText(url).then(function () { flash($('gbCopy'), 'Copied!'); setMsg('Link copied. Paste it in your chat.'); }, function () { setMsg('Could not share. Copy the link instead.', true); });
+  }
+  function startShoot() {
+    if (!G || G.role !== 'host' || G.busy) return; var g = G; g.busy = true; render(); setMsg('Starting...');
+    api('/api/booth/group/start', { code: g.code, token: g.token }).then(function (j) {
+      g.busy = false; if (G !== g) return;
+      if (j && j.ok) { g.started = true; setMsg(''); render(); onStarted(); } else { setMsg(ERR[j && j.error] || 'Could not start. Try again.', true); render(); }
+    });
+  }
+  function onStarted() {                                                   // everybody is in: tell the rest of the app (the shared capture builds on this)
+    if (!G) return; setMsg(''); try { window.dispatchEvent(new CustomEvent('den-group-start', { detail: { code: G.code, role: G.role, mid: G.mid, members: (G.members || []).map(function (m) { return { mid: m.mid, name: m.name }; }) } })); } catch (e) { /* ignore */ }
+  }
+  /* host: tap "Group booth" */
+  function openHost() {
+    try { if (window.DenBooth && DenBooth.active && DenBooth.active()) { toast('Leave your online booth first to start a group booth.'); return; } } catch (e) { /* ignore */ }
+    if (G) { show('lobby', G.role === 'guest'); return; }
+    build(); show('lobby', false); camStart(); setMsg('Creating your invite...'); $('gbLink').value = ''; $('gbStart').disabled = true; $('gbSlots').innerHTML = '';
+    var g = G = { role: 'host', code: '', token: '', mid: 0, members: [], started: false, busy: false, fail: 0, pending: true };
+    api('/api/booth/group/create', { name: myName() || 'Host' }).then(function (j) {
+      if (G !== g) { if (j && j.ok) api('/api/booth/group/leave', { code: j.code, token: j.token }); return; }
+      if (!j || !j.ok) { setMsg(ERR[j && j.error] || 'Could not create the group booth. Try again.', true); G = null; $('gbSolo').textContent = 'Close'; return; }
+      g.code = j.code; g.token = j.token; g.mid = 0; g.pending = false; g.members = [{ mid: 0, name: myName() || 'Host', on: true }]; $('gbLink').value = inviteUrl(); setMsg(''); render(); poll();
+    });
+  }
+  /* friend: opened the invite link */
+  function openGuest(code) {
+    build(); var g = G = { role: 'guest', code: code, token: '', mid: -1, members: [], started: false, fail: 0 };
+    show('name', true); $('gbSub').textContent = 'You were invited to shoot together. Add your name to join.'; $('gbNameIn').value = myName(); camStart(); setMsg('');
+    $('gbSlots').innerHTML = ''; setTimeout(function () { try { $('gbNameIn').focus(); } catch (e) { /* ignore */ } }, 80);
+  }
+  function joinWithName() {
+    if (!G || G.role !== 'guest') return; var g = G, nm = ($('gbNameIn').value || '').trim().slice(0, 16);
+    if (!nm) { setMsg('Please type your name or nickname.', true); return; } lsSet('den.booth.name', nm); $('gbNmGo').disabled = true; setMsg('Joining...');
+    api('/api/booth/group/join', { code: g.code, name: nm }).then(function (j) {
+      $('gbNmGo').disabled = false; if (G !== g) { if (j && j.ok) api('/api/booth/group/leave', { code: j.code, token: j.token }); return; }
+      if (!j || !j.ok) { setMsg(ERR[j && j.error] || 'Could not join. Try again.', true); return; }
+      g.token = j.token; g.mid = j.mid; setMsg(''); show('lobby', true); render(); poll();
+    });
+  }
+  window.addEventListener('pagehide', function () { if (G && G.token) { try { api('/api/booth/group/leave', { code: G.code, token: G.token }); } catch (e) { /* ignore */ } } });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && G && G.token) poll(); });
+  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('#ldrGroup')) openHost(); });
+  /* invite link: /?group=CODE opens the join card once the opening reveal is over */
+  (function () {
+    var code = ''; try { var u = new URL(location.href); code = (u.searchParams.get('group') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8); if (u.searchParams.has('group')) { u.searchParams.delete('group'); history.replaceState(null, '', u.pathname + (u.search || '') + u.hash); } } catch (e) { /* ignore */ }
+    if (code.length < 4) return; var tries = 0, t = setInterval(function () {
+      if (++tries > 80) { clearInterval(t); return; }
+      if (!A() || document.body.classList.contains('intro-on') || document.documentElement.classList.contains('den-wait')) return;
+      clearInterval(t); openGuest(code);
+    }, 400);
+  })();
+  /* Part 2: once everybody is in, the shared capture takes over (it keeps the same seat token for the room's direct links) */
+  function handoff() { var m = $('gbModal'); if (m) m.hidden = true; document.body.classList.remove('gb-open'); camStop(); clearTimeout(pollT); pollT = 0; if (G) G.handed = true; }
+  function session() { return G && G.token ? { code: G.code, token: G.token, mid: G.mid, role: G.role, members: (G.members || []).map(function (m) { return { mid: m.mid, name: m.name }; }) } : null; }
+  window.DenGroup = { open: openHost, active: function () { return !!G; }, handoff: handoff, session: session, leave: function () { leave(); } };
+})();
+</script>
+<style id="den-group-cap-css">
+/* Group booth capture grid: sits INSIDE the camera viewport, under the countdown / flash / camera buttons, and never over the capture bar or Back. Presentation only. */
+.gc-grid{display:none;position:absolute;left:0;right:0;top:0;bottom:0;z-index:3;gap:3px;padding:3px;box-sizing:border-box;background:#14110f;border-radius:inherit;overflow:hidden;pointer-events:none;touch-action:manipulation}
+html.gc-on body[data-screen="capture"] .gc-grid{display:grid}
+.gc-grid[data-n="2"]{grid-template-columns:1fr 1fr;grid-template-rows:1fr}
+.gc-grid[data-n="2"][data-axis="v"]{grid-template-columns:1fr;grid-template-rows:1fr 1fr}
+.gc-grid[data-n="3"]{grid-template-columns:1fr 1fr 1fr;grid-template-rows:1fr}
+.gc-grid[data-n="3"][data-axis="v"]{grid-template-columns:1fr;grid-template-rows:1fr 1fr 1fr}
+.gc-grid[data-n="4"]{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
+.gc-tile{position:relative;min-width:0;min-height:0;overflow:hidden;border-radius:10px;background:#2a2622}
+.gc-tile video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;background:#2a2622}
+.gc-tag{position:absolute;left:50%;transform:translateX(-50%);bottom:46px;max-width:calc(100% - 12px);display:inline-flex;align-items:center;gap:5px;padding:2px 8px 2px 6px;border-radius:99px;background:rgba(20,17,15,.62);color:#fff;font:700 .72rem/1.3 var(--font-body,system-ui,sans-serif);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gc-tag b{font-weight:700;overflow:hidden;text-overflow:ellipsis}
+.gc-dot{width:8px;height:8px;border-radius:50%;background:#c9a24a;flex:0 0 auto}
+.gc-tile.is-up .gc-dot{background:#57d27a}
+.gc-wait{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:8px;color:#e9e2d6;font:600 .8rem/1.3 var(--font-body,system-ui,sans-serif);background:rgba(20,17,15,.55)}
+.gc-wait[hidden]{display:none}
+.gc-bar{position:absolute;top:6px;left:50%;transform:translateX(-50%);z-index:2;display:inline-flex;align-items:center;gap:8px;padding:3px 4px 3px 12px;border-radius:99px;background:rgba(251,247,238,.92);color:#2b2118;font:700 .74rem/1.2 var(--font-body,system-ui,sans-serif);pointer-events:none;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.gc-leave,.gc-chip button{pointer-events:auto;touch-action:manipulation;font:inherit;font-weight:700;border:0;border-radius:99px;padding:6px 12px;min-height:30px;background:#2b2118;color:#fbf7ee;cursor:pointer}
+/* the camera's own buttons, the countdown and the flash stay above the grid */
+html.gc-on #viewfinder .cam-tools,html.gc-on #viewfinder .cam-flash,html.gc-on #viewfinder .cam-zoom,html.gc-on #viewfinder .live-badge{z-index:6}
+html.gc-on #viewfinder .count{z-index:7}
+html.gc-on #viewfinder .flash{z-index:8}
+html.gc-on #viewfinder .cam-msg{z-index:6}
+/* full-screen camera: the grid stays between the top controls and the capture bar, Back (z 80) and the capture buttons (z 70) stay on top and tappable */
+#screen-capture.cam-full .gc-tag{bottom:8px}
+#screen-capture.cam-full .gc-grid{top:var(--fv-t);bottom:var(--fv-b);height:auto;border-radius:12px}
+#screen-capture.cam-full #captureBack{z-index:90!important;pointer-events:auto!important;touch-action:manipulation}
+#screen-capture.cam-full .fv-ui{z-index:70}
+#screen-capture.cam-full .fv-ui button{pointer-events:auto;touch-action:manipulation}
+/* single tap everywhere: no 300 ms double-tap wait, nothing in the grid blocks a tap */
+html.gc-on #screen-capture button,html.gc-on #screen-edit button,html.gc-on #screen-result button,html.gc-on #screen-setup button{touch-action:manipulation;pointer-events:auto}
+html.gc-on #screen-capture .gc-tile,html.gc-on #screen-capture .gc-tile *{pointer-events:none}
+/* setup / editing / final page: one small status pill, tucked under the top navigation */
+.gc-chip{position:fixed;z-index:58;left:max(8px,env(safe-area-inset-left,0px));top:calc(max(var(--nav-h,46px),env(safe-area-inset-top,0px) + 40px) + 8px);display:none;align-items:center;gap:8px;padding:3px 4px 3px 12px;border-radius:99px;background:rgba(251,247,238,.94);color:#2b2118;border:1.5px solid #2b2118;font:700 .74rem/1.2 var(--font-body,system-ui,sans-serif)}
+html.gc-on body[data-screen="setup"] .gc-chip,html.gc-on body[data-screen="edit"] .gc-chip,html.gc-on body[data-screen="result"] .gc-chip{display:inline-flex}
+@media (max-width:640px){.gc-chip{top:calc(max(var(--nav-h,46px),env(safe-area-inset-top,0px) + 40px) + 4px);font-size:.68rem}}
+</style>
+<script id="den-group-cap">
+/* Group booth, Part 2 (3-4 people): the shared capture. Everybody's camera reaches everybody else straight (WebRTC mesh, one link per pair). The Worker only passes the short
+   "here is how to reach me" notes (/api/booth/group/sig). The countdown, the shots and the live clips go over the same direct links, and every device builds the SAME strip:
+   each frame holds all of the people (two = halves, three = thirds, four = a 2 x 2 grid). This file never reads, writes or clears a cookie, token or login: requests are sent without credentials,
+   and it only uses the short room seat token the lobby already holds. */
+(function () {
+  'use strict';
+  var A = null, S = null, $ = function (id) { return document.getElementById(id); };
+  var ICE = { iceServers: [{ urls: 'stun:stun.cloudflare.com:3478' }, { urls: 'stun:stun.l.google.com:19302' }] };
+  var STD = { two: 1, three: 1, four: 1 };                                   // the 2x6 strips (2, 3 or 4 photos)
+  var esc = function (t) { return String(t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var toast = function (m) { try { A.toast(m); } catch (e) { /* ignore */ } };
+  function api(path, body, method) {
+    var m = method || (body ? 'POST' : 'GET');
+    return fetch(path, { method: m, credentials: 'omit', cache: 'no-store', headers: { 'X-Den-Cloud': '1', 'Content-Type': 'application/json' }, body: m === 'POST' ? JSON.stringify(body || {}) : undefined })
+      .then(function (r) { return r.json().catch(function () { return { ok: false, error: 'net' }; }).then(function (j) { j._s = r.status; return j; }); })
+      .catch(function () { return { ok: false, error: 'net' }; });
+  }
+  var active = function () { return !!(S && S.started); };
+  var stdLayout = function () { return !!(A && STD[A.state.layoutId]); };
+
+  /* ---------- the picture of the group: how many people, and where each one sits inside a frame ---------- */
+  function cols(n) { return n === 4 ? 2 : n; }
+  function rows(n) { return n === 4 ? 2 : 1; }
+  /** The size of ONE person's picture inside a frame of fw x fh (null = not a group shot). */
+  function cell(fw, fh) {
+    if (!active() || !stdLayout() || S.N < 2) return null;
+    return { w: Math.max(24, Math.round(fw / cols(S.N))), h: Math.max(24, Math.round(fh / rows(S.N))) };
+  }
+  function putCell(x, src, i, W, H, N) {                                     // draw picture i (cover) into its seat
+    var c = cols(N), r = rows(N), cw = W / c, ch = H / r, dx = (i % c) * cw, dy = Math.floor(i / c) * ch;
+    var sw = src.naturalWidth || src.width, sh = src.naturalHeight || src.height; if (!sw || !sh) return;
+    var sr = sw / sh, dr = cw / ch, w = sw, h = sh, sx = 0, sy = 0;
+    if (sr > dr) { w = sh * dr; sx = (sw - w) / 2; } else { h = sw / dr; sy = (sh - h) * 0.3; }
+    x.drawImage(src, sx, sy, w, h, Math.round(dx), Math.round(dy), Math.round(cw) + (i % c === c - 1 ? 0 : 1), Math.round(ch) + (Math.floor(i / c) === r - 1 ? 0 : 1));
+  }
+  function mixCells(list, W, H) {                                             // list = pictures in seat order
+    var N = list.length, c = document.createElement('canvas'); c.width = W; c.height = H; var x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.fillStyle = '#d9d5c9'; x.fillRect(0, 0, W, H);
+    for (var i = 0; i < N; i++) if (list[i]) putCell(x, list[i], i, W, H, N);
+    x.fillStyle = 'rgba(255,255,255,.9)'; var g = Math.max(2, Math.round(Math.min(W, H) / 300));
+    for (var a = 1; a < cols(N); a++) x.fillRect(Math.round(W * a / cols(N) - g / 2), 0, g, H);
+    if (rows(N) === 2) x.fillRect(0, Math.round(H / 2 - g / 2), W, g);
+    return c;
+  }
+
+  /* ---------- start / end ---------- */
+  function onStart(e) {
+    if (S) return; A = window.__denApp; var D = window.DenGroup, ses = D && D.session && D.session(); if (!A || !ses || !RTCPeerConnection) { return; }
+    var ms = (e.detail && e.detail.members || ses.members || []).map(function (m) { return { mid: m.mid, name: String(m.name || '').slice(0, 16) }; }).sort(function (a, b) { return a.mid - b.mid; }).slice(0, 4);
+    if (ms.length < 2) return;
+    S = { code: ses.code, token: ses.token, mid: ses.mid, role: ses.mid === 0 ? 'host' : 'guest', members: ms, N: ms.length, started: true, peers: {}, after: 0, fail: 0, run: '', mine: {}, got: {}, bufs: {}, myFr: {}, frGot: {}, following: false, applying: false, pt: 0, warnAt: 0 };
+    try { D.handoff(); } catch (x) { /* ignore */ }
+    ms.forEach(function (m) { if (m.mid !== S.mid) mkPeer(m); });
+    document.documentElement.classList.add('gc-on'); buildUI(); sigPoll(); S.iv = setInterval(tick, 700);
+    try { A.show('setup'); } catch (x) { /* ignore */ }
+    toast(S.role === 'host' ? 'Group booth started. Pick a 2x6 strip, then Proceed.' : 'You are in! Your host will pick the strip.');
+  }
+  window.addEventListener('den-group-start', onStart);
+  function end(msg, silent) {
+    var s = S; if (!s) return; S = null; clearTimeout(s.pt); clearInterval(s.iv); document.documentElement.classList.remove('gc-on');
+    Object.keys(s.peers).forEach(function (k) { var p = s.peers[k]; try { p.dc && p.dc.close(); } catch (x) { /* ignore */ } try { p.pc.close(); } catch (x) { /* ignore */ } });
+    var g = $('gcGrid'); if (g) g.remove(); var c = $('gcChip'); if (c) c.remove();
+    try { if (window.DenGroup && DenGroup.leave && !silent) DenGroup.leave(); } catch (x) { /* ignore */ }
+    if (msg) { try { A.toast(msg); } catch (x) { /* ignore */ } }
+  }
+
+  /* ---------- one link per pair ---------- */
+  function mkPeer(m) {
+    var P = { mid: m.mid, name: m.name || 'Friend', init: S.mid < m.mid, pend: [], remote: false, stream: null, mir: false, up: false, offT: 0, lastOk: Date.now() };
+    var pc = P.pc = new RTCPeerConnection(ICE); S.peers[m.mid] = P;
+    P.dc = pc.createDataChannel('gc', { negotiated: true, id: 1, ordered: true });
+    P.dc.onopen = function () { P.up = true; dsend(P, { t: 'hello', name: myName(), mir: myMirror() }); paint(); };
+    P.dc.onclose = function () { P.up = false; paint(); };
+    P.dc.onmessage = function (ev) { var o; try { o = JSON.parse(ev.data); } catch (x) { return; } onMsg(P, o); };
+    if (P.init) P.tr = pc.addTransceiver('video', { direction: 'sendrecv' });
+    pc.ontrack = function (ev) { P.stream = (ev.streams && ev.streams[0]) || P.stream || new MediaStream(); if (!ev.streams || !ev.streams[0]) P.stream.addTrack(ev.track); bindTile(P); };
+    pc.onicecandidate = function (ev) { if (ev.candidate) sig(P.mid, { k: 'ice', c: ev.candidate }); };
+    pc.onconnectionstatechange = function () {
+      var st = pc.connectionState; if (st === 'connected') { P.lastOk = Date.now(); trim(P); }
+      if ((st === 'failed' || st === 'disconnected') && P.init) { clearTimeout(P.offT); P.offT = setTimeout(function () { if (S && S.peers[P.mid] === P && pc.connectionState !== 'connected') offer(P, true); }, st === 'failed' ? 300 : 4000); }
+      paint();
+    };
+    if (P.init) offer(P, false);
+    return P;
+  }
+  function offer(P, restart) {
+    P.pc.createOffer(restart ? { iceRestart: true } : undefined).then(function (o) { return P.pc.setLocalDescription(o).then(function () { sig(P.mid, { k: 'offer', sdp: P.pc.localDescription.sdp }); }); }).catch(function () { /* the next try recovers */ });
+  }
+  function sig(to, obj) { if (!S) return; api('/api/booth/group/sig', { code: S.code, token: S.token, to: to, msg: JSON.stringify(obj) }); }
+  function handleSig(from, o) {
+    var P = S.peers[from]; if (!P || !o) return; var pc = P.pc;
+    if (o.k === 'offer' && !P.init) {
+      pc.setRemoteDescription({ type: 'offer', sdp: o.sdp }).then(function () {
+        P.remote = true; if (!P.tr) { P.tr = pc.getTransceivers().filter(function (t) { return t.receiver && t.receiver.track && t.receiver.track.kind === 'video'; })[0]; if (P.tr) P.tr.direction = 'sendrecv'; }
+        return pc.createAnswer();
+      }).then(function (a) { return pc.setLocalDescription(a); }).then(function () { sig(P.mid, { k: 'answer', sdp: pc.localDescription.sdp }); flush(P); }).catch(function () { /* ignore */ });
+    } else if (o.k === 'answer' && P.init) {
+      pc.setRemoteDescription({ type: 'answer', sdp: o.sdp }).then(function () { P.remote = true; flush(P); }).catch(function () { /* ignore */ });
+    } else if (o.k === 'ice' && o.c) { if (P.remote) pc.addIceCandidate(o.c).catch(function () { /* ignore */ }); else P.pend.push(o.c); }
+  }
+  function flush(P) { var l = P.pend; P.pend = []; l.forEach(function (c) { P.pc.addIceCandidate(c).catch(function () { /* ignore */ }); }); }
+  function trim(P) { try { var s = P.tr && P.tr.sender; if (!s || !s.getParameters) return; var p = s.getParameters(); if (!p.encodings || !p.encodings.length) p.encodings = [{}]; p.encodings[0].maxBitrate = 450000; s.setParameters(p).catch(function () { /* optional */ }); } catch (x) { /* optional */ } }
+  function sigPoll() {
+    clearTimeout(S && S.pt); if (!S) return; var s = S;
+    api('/api/booth/group/sig?code=' + encodeURIComponent(s.code) + '&token=' + encodeURIComponent(s.token) + '&after=' + s.after, null, 'GET').then(function (j) {
+      if (S !== s) return;
+      if (j && j.ok) { s.fail = 0; s.here = j.here || []; (j.msgs || []).forEach(function (m) { s.after = Math.max(s.after, m.id); var o; try { o = JSON.parse(m.msg); } catch (x) { return; } handleSig(m.from, o); }); }
+      else if (j && (j.error === 'no_room' || j.error === 'bad_token' || j._s === 404)) { end(s.role === 'host' ? 'The group booth closed.' : 'The host closed the group booth.', true); return; }
+      else s.fail++;
+      var all = Object.keys(s.peers).every(function (k) { return s.peers[k].pc.connectionState === 'connected'; });
+      s.pt = setTimeout(sigPoll, document.hidden ? 5000 : all ? 3500 : 900);
+    });
+  }
+
+  /* ---------- messages over the direct links ---------- */
+  function dsend(P, o) { try { if (P.dc && P.dc.readyState === 'open') P.dc.send(JSON.stringify(o)); } catch (x) { /* ignore */ } }
+  function bcast(o) { if (!S) return; Object.keys(S.peers).forEach(function (k) { dsend(S.peers[k], o); }); }
+  function myName() { try { return (localStorage.getItem('den.booth.name') || '').slice(0, 16); } catch (e) { return ''; } }
+  function myMirror() { try { var v = $('video'); var t = v && getComputedStyle(v).transform; return !!(t && t !== 'none' && /^matrix\(-/.test(t)); } catch (e) { return false; } }
+  var connected = function () { return S ? Object.keys(S.peers).filter(function (k) { return S.peers[k].up; }).length : 0; };
+  function onMsg(P, m) {
+    if (!S) return;
+    switch (m.t) {
+      case 'hello': if (m.name) P.name = String(m.name).slice(0, 16); P.mir = !!m.mir; paint(); break;
+      case 'setup': if (S.role === 'guest') followSetup(m); break;
+      case 'cap': if (A.state.screen === 'capture' && !A.state.running && Array.isArray(m.idx)) { S.run = String(m.run || ''); A.runSequence(m.idx.filter(function (i) { return i >= 0 && i < A.state.photos.length; })); } break;
+      case 'img': gotChunk(P, m, 'img'); break;
+      case 'fr': gotChunk(P, m, 'fr'); break;
+      case 'nav': if (m.to === 'edit' && A.state.screen === 'capture' && A.state.photos.length && A.state.photos.every(Boolean) && !A.state.running) { S.applying = true; try { A.enterEdit(); } finally { S.applying = false; } } break;
+      case 'redo': if (!A.state.running && typeof m.i === 'number') { S.applying = true; try { A.redo(m.i); } finally { S.applying = false; } } break;
+      default: break;
+    }
+  }
+  function followSetup(m) {
+    var lay = document.querySelector('input[name="layout"][value="' + m.layout + '"]'), del = document.querySelector('input[name="delay"][value="' + m.delay + '"]');
+    if (!lay || !STD[m.layout]) return; lay.checked = true; if (del) del.checked = true;
+    if (m.go) { S.following = true; try { $('setupForm').dispatchEvent(new Event('submit', { cancelable: true, bubbles: true })); } finally { S.following = false; } }
+  }
+
+  /* ---------- hooks called by the booth ---------- */
+  function setupGate() {                                                      // false = stop this Proceed
+    if (!active()) return true;
+    var lay = (document.querySelector('input[name="layout"]:checked') || {}).value;
+    if (!STD[lay]) { toast('The group booth shoots on the 2x6 strips. Pick 2, 3 or 4 photos.'); return false; }
+    if (S.role === 'guest' && !S.following) { toast('Your host starts the group booth. Hang tight!'); return false; }
+    if (S.role === 'host') {
+      var c = connected(), need = S.N - 1;
+      if (c < need) {
+        var again = Date.now() - S.warnAt < 8000; S.warnAt = Date.now();
+        if (!c) { toast('Waiting for your friends to connect...'); return false; }
+        if (!again) { toast(c + ' of ' + need + ' friends connected. Tap Proceed again to start anyway.'); return false; }
+      }
+    }
+    return true;
+  }
+  function setupDone() { if (active() && S.role === 'host' && stdLayout()) bcast({ t: 'setup', layout: A.state.layoutId, delay: A.state.delay, go: true }); }
+  function onCap(idx) { if (!active() || !stdLayout()) return; S.run = Date.now().toString(36) + S.mid; bcast({ t: 'cap', idx: idx, run: S.run }); }
+  function onNav() { if (active() && !S.applying) bcast({ t: 'nav', to: 'edit' }); }
+  function onRedo(i) { if (active() && !S.applying) bcast({ t: 'redo', i: i }); }
+
+  /* ---------- everyone's picture of a shot becomes ONE picture ---------- */
+  function jpegOf(c, q) { var k = Math.min(1, 900 / Math.max(c.width, c.height)), t = document.createElement('canvas'); t.width = Math.max(2, Math.round(c.width * k)); t.height = Math.max(2, Math.round(c.height * k)); t.getContext('2d').drawImage(c, 0, 0, t.width, t.height); return t.toDataURL('image/jpeg', q || 0.82); }
+  function chunkSend(kind, key, extra, d) { var n = Math.ceil(d.length / 12000); for (var i = 0; i < n; i++) bcast(Object.assign({ t: kind, key: key, m: S.mid, i: i, n: n, d: d.slice(i * 12000, (i + 1) * 12000) }, extra || {})); }
+  function gotChunk(P, m, kind) {
+    var id = kind + m.key + '|' + P.mid + '|' + (m.f == null ? '' : m.f), b = S.bufs[id] = S.bufs[id] || { n: m.n, parts: [], got: 0 };
+    if (b.parts[m.i] == null) { b.parts[m.i] = m.d; b.got++; } if (b.got < b.n) return; delete S.bufs[id];
+    var im = new Image(); im.onload = function () {
+      if (!S) return;
+      if (kind === 'img') { (S.got[m.key] = S.got[m.key] || {})[P.mid] = im; tryCompose(m.key); }
+      else { var g = (S.frGot[m.key] = S.frGot[m.key] || {}); (g[P.mid] = g[P.mid] || { n: m.fn, imgs: [], got: 0 }); var e = g[P.mid]; e.imgs[m.f] = im; e.got++; tryFrames(m.key); }
+    }; im.src = b.parts.join('');
+  }
+  function remoteGrab(P, w, h) {                                              // the partner's picture never arrived: use what their video showed
+    var v = P.tile && P.tile.querySelector('video'); if (!v || !v.videoWidth) return null;
+    var c = document.createElement('canvas'); c.width = w; c.height = h; var x = c.getContext('2d'), sr = v.videoWidth / v.videoHeight, dr = w / h, sw = v.videoWidth, sh = v.videoHeight, sx = 0, sy = 0;
+    if (sr > dr) { sw = sh * dr; sx = (v.videoWidth - sw) / 2; } else { sh = sw / dr; sy = (v.videoHeight - sh) / 2; }
+    try { if (P.mir) { x.translate(w, 0); x.scale(-1, 1); } x.drawImage(v, sx, sy, sw, sh, 0, 0, w, h); } catch (e) { return null; } return c;
+  }
+  function onShot(idx, c) {
+    if (!active() || !stdLayout()) return; var key = idx + ':' + (S.run || '0'), photo = A.state.photos[idx];
+    S.mine[key] = { c: c, id: photo && photo.id, idx: idx };
+    chunkSend('img', key, null, jpegOf(c));
+    setTimeout(function () { if (S) tryCompose(key, true); }, 7000);
+    tryCompose(key);
+  }
+  function tryCompose(key, late) {
+    var mine = S && S.mine[key]; if (!mine) return; var got = S.got[key] || {}, list = [], cw = mine.c.width, ch = mine.c.height;
+    for (var i = 0; i < S.members.length; i++) {
+      var mid = S.members[i].mid; if (mid === S.mid) { list.push(mine.c); continue; }
+      var im = got[mid]; if (!im && late) im = remoteGrab(S.peers[mid], cw, ch); if (!im && !late) return; list.push(im || null);
+    }
+    delete S.mine[key]; delete S.got[key];
+    var cur = A.state.photos[mine.idx]; if (!cur || cur.id !== mine.id) return;                   // retaken meanwhile
+    var N = list.length, W = cw * cols(N), H = ch * rows(N), raws = list.map(function (x) { if (!x) return null; var r = document.createElement('canvas'); r.width = x.naturalWidth || x.width; r.height = x.naturalHeight || x.height; r.getContext('2d').drawImage(x, 0, 0); return r; });
+    A.swapPhoto(mine.idx, mixCells(list, W, H), raws, true);
+  }
+  function onFrames(idx, frames) {
+    if (!active() || !stdLayout() || !frames || frames.length < 2) return; var key = idx + ':' + (S.run || '0'), photo = A.state.photos[idx];
+    S.myFr[key] = { frames: frames.slice(), id: photo && photo.id, idx: idx };
+    frames.forEach(function (f, i) { chunkSend('fr', key, { f: i, fn: frames.length }, jpegOf(f, 0.6)); });
+    setTimeout(function () { if (S) tryFrames(key, true); }, 9000); tryFrames(key);
+  }
+  function tryFrames(key, late) {
+    var mine = S && S.myFr[key]; if (!mine) return; var g = S.frGot[key] || {}, n = mine.frames.length, lists = [];
+    for (var i = 0; i < S.members.length; i++) {
+      var mid = S.members[i].mid; if (mid === S.mid) { lists.push(mine.frames); continue; }
+      var e = g[mid]; if (e && e.got >= e.n) { lists.push(e.imgs); n = Math.min(n, e.n); } else if (late) lists.push(null); else return;
+    }
+    delete S.myFr[key]; delete S.frGot[key];
+    var photo = A.state.photos[mine.idx]; if (!photo || photo.id !== mine.id) return;
+    var c0 = mine.frames[0], N = lists.length, W = c0.width * cols(N), H = c0.height * rows(N), out = [];
+    for (var f = 0; f < n; f++) { out.push(mixCells(lists.map(function (l) { return l ? l[f] : null; }), W, H)); }
+    out.__duo = true; photo.frames = out;
+  }
+
+  /* ---------- the picture grid on the Capture screen ---------- */
+  function buildUI() {
+    var vf = $('viewfinder'); if (!vf || $('gcGrid')) return;
+    var g = document.createElement('div'); g.id = 'gcGrid'; g.className = 'gc-grid'; g.setAttribute('data-n', String(S.N)); g.setAttribute('role', 'group'); g.setAttribute('aria-label', 'Everyone in your group booth');
+    S.members.forEach(function (m) {
+      var t = document.createElement('div'); t.className = 'gc-tile' + (m.mid === S.mid ? ' is-me' : ''); t.setAttribute('data-mid', String(m.mid));
+      t.innerHTML = '<video playsinline autoplay muted></video><span class="gc-tag"><i class="gc-dot"></i><b></b></span><span class="gc-wait">Connecting...</span>';
+      g.appendChild(t); if (m.mid === S.mid) S.meTile = t; else S.peers[m.mid].tile = t;
+    });
+    var bar = document.createElement('div'); bar.className = 'gc-bar'; bar.innerHTML = '<span class="gc-cnt" id="gcCnt"></span><button type="button" class="gc-leave" id="gcLeave">Leave</button>'; g.appendChild(bar);
+    vf.appendChild(g); $('gcLeave').addEventListener('click', function (e) { e.stopPropagation(); if (confirm('Leave the group booth?')) end('You left the group booth.'); });
+    var chip = document.createElement('div'); chip.id = 'gcChip'; chip.className = 'gc-chip'; chip.innerHTML = '<span id="gcChipTxt"></span><button type="button" id="gcChipLeave">Leave</button>'; document.body.appendChild(chip);
+    $('gcChipLeave').addEventListener('click', function () { if (confirm('Leave the group booth?')) end('You left the group booth.'); });
+    if (window.ResizeObserver) new ResizeObserver(axis).observe(vf); window.addEventListener('resize', axis); axis(); paint();
+  }
+  function axis() { var g = $('gcGrid'), v = $('viewfinder'); if (g && v) g.setAttribute('data-axis', v.clientWidth >= v.clientHeight ? 'h' : 'v'); }
+  function bindTile(P) { var v = P.tile && P.tile.querySelector('video'); if (v && P.stream && v.srcObject !== P.stream) { v.srcObject = P.stream; v.play().catch(function () { /* ignore */ }); } }
+  function tick() {
+    if (!S) return; var g = $('gcGrid'); if (!g) return;
+    if (S.meTile) { var mv = S.meTile.querySelector('video'), st = A.state.stream; if (st && mv.srcObject !== st) { mv.srcObject = st; mv.play().catch(function () { /* ignore */ }); } mv.style.transform = myMirror() ? 'scaleX(-1)' : ''; }
+    Object.keys(S.peers).forEach(function (k) { var P = S.peers[k]; bindTile(P); var v = P.tile && P.tile.querySelector('video'); if (v) v.style.transform = P.mir ? 'scaleX(-1)' : ''; });
+    ensureSend(); paint();
+    var sc = document.body.dataset.screen; if (sc === 'landing' && Date.now() - (S.t0 || (S.t0 = Date.now())) > 4000) end('Group booth ended.');
+    if (sc !== 'landing') S.t0 = 0;
+  }
+  function ensureSend() {                                                    // give every link the camera the booth is using (and follow it when the camera restarts)
+    var st = A.state.stream, tr = st && st.getVideoTracks()[0]; if (!tr || tr.readyState !== 'live') return;
+    Object.keys(S.peers).forEach(function (k) { var P = S.peers[k], s = P.tr && P.tr.sender; if (s && s.track !== tr) s.replaceTrack(tr).then(function () { trim(P); }).catch(function () { /* ignore */ }); });
+  }
+  function paint() {
+    if (!S) return; var on = connected(), need = S.N - 1;
+    var cnt = $('gcCnt'); if (cnt) cnt.textContent = 'Group · ' + (on + 1) + ' of ' + S.N;
+    var chip = $('gcChipTxt'); if (chip) chip.textContent = 'Group booth · ' + (on + 1) + ' of ' + S.N + ' connected';
+    S.members.forEach(function (m) {
+      var t = m.mid === S.mid ? S.meTile : S.peers[m.mid].tile; if (!t) return; var P = S.peers[m.mid], nm = m.mid === S.mid ? 'You' : (P && P.name) || m.name, up = m.mid === S.mid || (P && P.up);
+      t.querySelector('b').textContent = nm; t.classList.toggle('is-up', !!up);
+      var v = t.querySelector('video'), has = v && v.videoWidth > 0 && !v.paused; var w = t.querySelector('.gc-wait'); if (w) { w.hidden = !!has; w.textContent = m.mid === S.mid ? 'Starting camera...' : up ? 'Waiting for video...' : 'Connecting...'; }
+    });
+  }
+  window.DenGroupCap = { active: active, cell: cell, setupGate: setupGate, setupDone: setupDone, cap: onCap, nav: onNav, redo: onRedo, onShot: onShot, frames: onFrames, end: function () { end(); } };
+})();
+</script>
+<style id="den-strip-css">
+/* "Message on the Strip": a slim ticker under DEN PICKS on the home page + the posting window. Colours come from the look's own variables, so it fits Whimsical and Deep Navy (#062B4D). */
+.sm-wrap{position:relative;margin:clamp(20px,3.5vh,34px) auto clamp(18px,3vh,28px);width:100%;max-width:1080px;box-sizing:border-box}
+.sm-bar{position:relative;display:flex;align-items:center;min-height:46px;border-radius:999px;overflow:hidden;background:var(--paper,#fffaf0);color:var(--ink,#3a3f4a);border:2px solid var(--ink,#3a3f4a);box-shadow:0 3px 0 var(--blue,#cfe8f8)}
+.sm-vp{flex:1 1 auto;min-width:0;overflow:hidden;padding-right:104px;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 22px,#000 calc(100% - 118px),transparent calc(100% - 100px));mask-image:linear-gradient(90deg,transparent 0,#000 22px,#000 calc(100% - 118px),transparent calc(100% - 100px))}
+.sm-track{display:flex;width:max-content;animation:sm-run var(--sm-dur,40s) linear infinite;will-change:transform}
+.sm-g{display:flex;flex:0 0 auto}
+@keyframes sm-run{from{transform:translate3d(0,0,0)}to{transform:translate3d(-50%,0,0)}}
+.sm-it{display:inline-flex;align-items:center;gap:7px;padding:0 8px 0 18px;font-size:14px;line-height:1;white-space:nowrap}
+.sm-it::after{content:"";width:4px;height:4px;border-radius:50%;background:currentColor;opacity:.35;margin-left:12px}
+.sm-ic{font-size:15px;line-height:1}
+.sm-by{opacity:.72;font-style:italic}
+.sm-add{position:absolute;right:7px;top:50%;transform:translateY(-50%);font:inherit;font-size:11.5px;font-weight:700;line-height:1;letter-spacing:.01em;white-space:nowrap;padding:7px 11px;min-height:30px;border-radius:999px;border:1.5px solid var(--ink,#3a3f4a);background:var(--ink,#3a3f4a);color:var(--paper,#fffaf0);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.sm-add:focus-visible,.sm-pill:focus-visible,.sm-x:focus-visible,.sm-go:focus-visible{outline:3px dashed var(--blue-deep,#2f82de);outline-offset:2px}
+@media (hover:hover) and (pointer:fine){.sm-add:hover{filter:brightness(1.12)}}
+@media (prefers-reduced-motion:reduce){.sm-track{animation:none}.sm-vp{overflow-x:auto;-webkit-mask-image:none;mask-image:none}.sm-g+.sm-g{display:none}}
+html.reduce-motion .sm-track{animation:none}html.reduce-motion .sm-vp{overflow-x:auto}html.reduce-motion .sm-g+.sm-g{display:none}
+.sm-md{position:fixed;inset:0;z-index:10040;display:grid;place-items:center;padding:16px;background:rgba(18,16,14,.52);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+.sm-md[hidden]{display:none}
+.sm-card{position:relative;width:min(440px,100%);max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow:auto;box-sizing:border-box;background:var(--paper,#fffaf0);color:var(--ink,#3a3f4a);border:2px solid var(--ink,#3a3f4a);border-radius:26px;padding:28px 22px 18px;box-shadow:0 18px 50px rgba(0,0,0,.38)}
+.sm-x{position:absolute;top:6px;right:6px;min-width:44px;min-height:44px;display:grid;place-items:center;border:0;background:transparent;color:inherit;font-size:28px;line-height:1;cursor:pointer;border-radius:50%;touch-action:manipulation}
+.sm-card h2{margin:0 44px 4px 0;font-size:1.35rem;line-height:1.2}
+.sm-sub{margin:0 0 14px;font-size:.92rem;opacity:.8;line-height:1.35}
+.sm-pills{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.sm-pill{font:inherit;font-size:.86rem;font-weight:700;padding:8px 12px;min-height:38px;border-radius:999px;border:1.5px solid var(--ink,#3a3f4a);background:transparent;color:inherit;cursor:pointer;touch-action:manipulation}
+.sm-pill[aria-checked="true"]{background:var(--ink,#3a3f4a);color:var(--paper,#fffaf0)}
+.sm-lb{display:flex;justify-content:space-between;gap:8px;font-size:.86rem;font-weight:700;margin:0 0 5px}
+.sm-lb small{font-weight:600;opacity:.7}
+.sm-in{display:block;width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:11px 14px;min-height:46px;border-radius:14px;border:1.5px solid var(--ink,#3a3f4a);background:var(--paper-2,#fff);color:inherit;margin:0 0 12px}
+.sm-msg{min-height:1.2em;margin:-4px 0 8px;font-size:.84rem;font-weight:700}
+.sm-msg.err{color:#b3261e}
+.sm-go{display:block;width:100%;font:inherit;font-weight:800;font-size:1rem;padding:13px 18px;min-height:50px;border-radius:999px;border:2px solid var(--ink,#3a3f4a);background:var(--ink,#3a3f4a);color:var(--paper,#fffaf0);cursor:pointer;touch-action:manipulation}
+.sm-go:disabled{opacity:.55;cursor:not-allowed}
+.sm-note{margin:10px 0 0;text-align:center;font-size:.78rem;opacity:.7}
+html[data-navy] .sm-bar{background:rgba(238,243,248,.06);color:#eef3f8;border:1px solid rgba(238,243,248,.24);box-shadow:none}
+html[data-navy] .sm-add{background:#eef3f8;color:#062B4D;border-color:#eef3f8}
+html[data-navy] .sm-card{background:#0a3560;color:#eef3f8;border:1px solid rgba(238,243,248,.24);box-shadow:0 24px 60px rgba(0,8,24,.55)}
+html[data-navy] .sm-pill{border-color:rgba(238,243,248,.4)}html[data-navy] .sm-pill[aria-checked="true"]{background:#eef3f8;color:#062B4D;border-color:#eef3f8}
+html[data-navy] .sm-in{background:#062B4D;color:#eef3f8;border-color:rgba(238,243,248,.35)}
+html[data-navy] .sm-go{background:#eef3f8;color:#062B4D;border-color:#eef3f8}
+html[data-navy] .sm-msg.err{color:#ffb4ab}
+@media print{.sm-wrap,.sm-md{display:none!important}}
+</style>
+<script id="den-strip-js">
+/* Message on the Strip. Reads and posts only through /api/strip-msgs (no cookies sent, nothing about the login is read or written). Every message is put on the page as plain text. */
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var CATS = [['note', '\u2728', 'Just a note'], ['birthday', '\uD83C\uDF82', 'Birthday wish'], ['love', '\uD83D\uDC8C', 'Love note'], ['shout', '\uD83D\uDCE3', 'Shout-out']];
+  var ICON = {}; CATS.forEach(function (c) { ICON[c[0]] = c[1]; });
+  var STARTERS = [
+    { cat: 'note', msg: 'Smile big, this one is a keeper', who: 'Den Collective' },
+    { cat: 'birthday', msg: 'Happy birthday to everyone celebrating today', who: 'Den Collective' },
+    { cat: 'love', msg: 'Thank you for stopping by the booth', who: 'Den Collective' },
+    { cat: 'shout', msg: 'Shout-out to everyone who made a strip this week', who: 'Den Collective' },
+    { cat: 'note', msg: 'Strike a pose, we will wait', who: 'Den Collective' },
+    { cat: 'love', msg: 'Good friends make the best strips', who: 'Den Collective' }
+  ];
+  var live = [], pickCat = 'note', rt = 0, lastFocus = null;
+  var reduced = function () { return document.documentElement.classList.contains('reduce-motion') || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); };
+
+  function mount() {
+    if ($('stripMsg')) return true;
+    var host = $('whSections'), feat = $('whFeatHome') || $('whFeat'); if (!host) return false;       // DEN PICKS on the home page (its mirror), banner directly under it
+    var w = document.createElement('section'); w.className = 'sm-wrap'; w.id = 'stripMsg'; w.setAttribute('aria-label', 'Messages on the strip');
+    w.innerHTML = '<div class="sm-bar"><div class="sm-vp" id="smVp"><div class="sm-track" id="smTrack"></div></div><button type="button" class="sm-add" id="smAdd" aria-haspopup="dialog">+ Add yours</button></div>';
+    if (feat && feat.parentNode === host) feat.insertAdjacentElement('afterend', w); else host.insertBefore(w, host.firstChild);
+    $('smAdd').addEventListener('click', openModal);
+    try { new ResizeObserver(function () { clearTimeout(rt); rt = setTimeout(render, 120); }).observe($('smVp')); } catch (e) { window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(render, 150); }); }
+    return true;
+  }
+  function item(it) {
+    var s = document.createElement('span'); s.className = 'sm-it';
+    var ic = document.createElement('span'); ic.className = 'sm-ic'; ic.setAttribute('aria-hidden', 'true'); ic.textContent = ICON[it.cat] || ICON.note;
+    var tx = document.createElement('span'); tx.className = 'sm-tx'; tx.textContent = it.msg;
+    var by = document.createElement('span'); by.className = 'sm-by'; by.textContent = '\u2014 ' + (it.who || 'Anonymous');
+    s.appendChild(ic); s.appendChild(tx); s.appendChild(by); return s;
+  }
+  function render() {
+    var tr = $('smTrack'), vp = $('smVp'); if (!tr || !vp) return;
+    var list = live.length >= 10 ? live : live.concat(STARTERS);
+    var g = document.createElement('div'); g.className = 'sm-g'; tr.textContent = ''; tr.appendChild(g);
+    var vw = vp.clientWidth || 600, guard = 0;
+    do { list.forEach(function (it) { g.appendChild(item(it)); }); guard++; } while (g.offsetWidth < vw + 60 && guard < 8 && g.offsetWidth > 0);   // long enough that the loop has no gap
+    var g2 = g.cloneNode(true); g2.setAttribute('aria-hidden', 'true'); tr.appendChild(g2);
+    tr.style.setProperty('--sm-dur', Math.max(20, Math.round((g.offsetWidth || 800) / 52)) + 's');
+  }
+  function load() {
+    try {
+      fetch('/api/strip-msgs', { credentials: 'omit', cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+        if (j && j.ok && Array.isArray(j.items)) { live = j.items.filter(function (x) { return x && typeof x.msg === 'string'; }); render(); }
+      }).catch(function () { /* offline: the starter messages keep running */ });
+    } catch (e) { /* ignore */ }
+  }
+
+  /* ---- posting window ---- */
+  var md = null;
+  function build() {
+    md = document.createElement('div'); md.className = 'sm-md'; md.id = 'smMd'; md.hidden = true;
+    md.innerHTML = '<div class="sm-card" role="dialog" aria-modal="true" aria-labelledby="smT"><button type="button" class="sm-x" id="smX" aria-label="Close">&times;</button>'
+      + '<h2 id="smT">Put a message on the strip</h2><p class="sm-sub">A birthday wish, a shout-out, a little note \u2014 share it on the strip.</p>'
+      + '<div class="sm-pills" role="radiogroup" aria-label="Category">' + CATS.map(function (c, i) { return '<button type="button" class="sm-pill" role="radio" aria-checked="' + (i === 0) + '" data-c="' + c[0] + '">' + c[1] + ' ' + c[2] + '</button>'; }).join('') + '</div>'
+      + '<label class="sm-lb" for="smMsg"><span>Your message</span><small id="smCnt">0 / 90</small></label>'
+      + '<input class="sm-in" id="smMsg" type="text" maxlength="90" autocomplete="off" autocapitalize="sentences" placeholder="e.g. happy birthday maya \uD83C\uDF82">'
+      + '<label class="sm-lb" for="smWho"><span>From (optional, a first name or @handle)</span></label>'
+      + '<input class="sm-in" id="smWho" type="text" maxlength="24" autocomplete="off" autocapitalize="none" placeholder="e.g. sam or @yourname">'
+      + '<p class="sm-msg" id="smSay" role="status" aria-live="polite"></p>'
+      + '<button type="button" class="sm-go" id="smGo">Post on the strip \u2728</button><p class="sm-note">No links, please. Kind words only.</p></div>';
+    document.body.appendChild(md);
+    md.addEventListener('click', function (e) { if (e.target === md) closeModal(); });
+    $('smX').addEventListener('click', closeModal);
+    md.querySelector('.sm-pills').addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('.sm-pill'); if (!b) return; pickCat = b.getAttribute('data-c');
+      md.querySelectorAll('.sm-pill').forEach(function (p) { p.setAttribute('aria-checked', String(p === b)); });
+    });
+    $('smMsg').addEventListener('input', function () {
+      var v = this.value, c = v.replace(/(?:https?:\/\/|ftp:\/\/|www\.)\S*/gi, '');         // links are removed as they are typed or pasted
+      if (c !== v) { this.value = c; say('No links, please.', true); } else say('');
+      $('smCnt').textContent = this.value.length + ' / 90';
+    });
+    $('smGo').addEventListener('click', post);
+    $('smMsg').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); post(); } });
+    document.addEventListener('keydown', function (e) {
+      if (md.hidden) return;
+      if (e.key === 'Escape') { closeModal(); return; }
+      if (e.key === 'Tab') { var f = [].slice.call(md.querySelectorAll('button,input')).filter(function (x) { return !x.disabled && x.offsetParent !== null; }); if (!f.length) return; var a = f[0], z = f[f.length - 1]; if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } }
+    });
+  }
+  function say(t, err) { var m = $('smSay'); if (!m) return; m.textContent = t || ''; m.classList.toggle('err', !!err); }
+  function openModal() {
+    if (!md) build(); lastFocus = document.activeElement; say(''); $('smGo').disabled = false;
+    md.hidden = false; document.documentElement.style.overflow = 'hidden'; setTimeout(function () { try { $('smMsg').focus({ preventScroll: true }); } catch (e) { /* ignore */ } }, 40);
+  }
+  function closeModal() { if (!md) return; md.hidden = true; document.documentElement.style.overflow = ''; try { if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
+  function post() {
+    var msg = $('smMsg').value.replace(/\s+/g, ' ').trim(), who = $('smWho').value.replace(/\s+/g, ' ').trim();
+    if (!msg) { say('Type a message first.', true); $('smMsg').focus(); return; }
+    if (/(?:https?:|www\.)/i.test(msg + ' ' + who) || /\b[a-z0-9-]+\.(com|net|org|ph|ly|gg|xyz|app|link|site|online|info|tv|ai|dev|cc|shop|club)\b/i.test(msg + ' ' + who)) { say('No links, please.', true); return; }
+    var btn = $('smGo'); btn.disabled = true; say('Posting...');
+    fetch('/api/strip-msgs', { method: 'POST', credentials: 'omit', cache: 'no-store', headers: { 'Content-Type': 'application/json', 'X-Den-Cloud': '1' }, body: JSON.stringify({ cat: pickCat, msg: msg, who: who }) })
+      .then(function (r) { return r.json().then(function (j) { return { r: r, j: j }; }); })
+      .then(function (x) {
+        if (x.r.ok && x.j && x.j.ok && x.j.item) {
+          live.unshift(x.j.item); render(); $('smMsg').value = ''; $('smWho').value = ''; $('smCnt').textContent = '0 / 90';
+          try { if (window.__denApp && window.__denApp.toast) window.__denApp.toast('Posted on the strip \u2728'); } catch (e) { /* ignore */ }
+          closeModal(); load();
+        } else {
+          var e = x.j && x.j.error; btn.disabled = false;
+          say(e === 'no_links' ? 'No links, please.' : e === 'too_many' ? 'You have posted a few already. Try again a little later.' : e === 'empty' ? 'Type a message first.' : 'Could not post right now. Please try again.', true);
+        }
+      }).catch(function () { btn.disabled = false; say('No connection. Please try again.', true); });
+  }
+
+  function start() {
+    if (!mount()) { setTimeout(start, 500); return; }
+    render(); load();
+    setInterval(function () { if (!document.hidden) load(); }, 60000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) load(); });
+    window.addEventListener('den-strip-refresh', load);
+    try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(render); } catch (e) { /* ignore */ }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+</script>
 </body></html>
