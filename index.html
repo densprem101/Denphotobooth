@@ -2687,7 +2687,7 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
       <p class="wh-title" role="heading" aria-level="2">Den Collective <span>Photobooth</span></p>
       <p class="wh-tag">A tiny, cozy corner of the internet where every snap becomes a keepsake.</p>
       <p class="wh-p">Step in, strike a pose, and watch your photo strip print itself, right in your browser. Pick a layout, dress it up with frames and stickers, then save it, share it or print it instantly.</p>
-      <button type="button" class="hero-cta" id="heroEnter" aria-label="Step into the booth"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.500a2 2 0 0 1 2-2h2.200l1.300-2h7l1.300 2H19a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.600"/></svg><span>Step into the booth</span><span class="hero-arr" aria-hidden="true">&rarr;</span></button>
+      <div class="hero-btns"><button type="button" class="hero-cta" id="heroEnter" aria-label="Step into the booth"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.500a2 2 0 0 1 2-2h2.200l1.300-2h7l1.300 2H19a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.600"/></svg><span>Step into the booth</span><span class="hero-arr" aria-hidden="true">&rarr;</span></button><button type="button" class="hero-join" id="heroJoin" aria-haspopup="dialog">Join a Booth</button></div>
       <ul class="wh-feat"><li><button type="button" class="wh-pill" data-feat="strips" aria-haspopup="dialog" title="Open the guide: Photo strips and Student ID cards">Photo strips &amp; Student ID cards</button></li><li><button type="button" class="wh-pill" data-feat="gesture" aria-haspopup="dialog" title="Open the guide: Hand-gesture countdown">Hand-gesture countdown</button></li><li><button type="button" class="wh-pill" data-feat="hi5" aria-haspopup="dialog" title="Open the guide: High-5 stops the timer">High-5 stops the timer</button></li><li><button type="button" class="wh-pill" data-feat="stickers" aria-haspopup="dialog" title="Open the guide: Stickers and templates">Stickers &amp; templates</button></li><li><button type="button" class="wh-pill" data-feat="live" aria-haspopup="dialog" title="Open the guide: Live GIFs">Live GIFs</button></li><li><button type="button" class="wh-pill" data-feat="far" aria-haspopup="dialog" title="Open the guide: Booths with friends far away">Booths with friends far away</button></li><li><button type="button" class="wh-pill" data-feat="qr" aria-haspopup="dialog" title="Open the guide: QR share and cloud sync">QR share &amp; cloud sync</button></li></ul>
     </div>
     <div class="wh-sections" id="whSections">
@@ -12792,7 +12792,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     if (!ev.layers.length) defaults();
     HIST.s = []; HIST.i = -1; HIST.k = ''; merge = false; $('wsEd').hidden = false; $('evScrim').hidden = true; sel = null; $('wsEd').classList.remove('ws-min'); $('wsMin').textContent = 'Hide tools'; render();
   }
-  function closeEditor() { exitFs(); $('wsEd').hidden = true; sel = null; liveSync(); }
+  function closeEditor() { $('wsEd').hidden = true; sel = null; try { exitFs(); } catch (e) { /* the screen is already closed */ } try { liveSync(); } catch (e) { /* ignore */ } }   // hide FIRST: a failing helper must never leave Back dead
 
   /* image / video loading */
   function readImg(f) {
@@ -12938,9 +12938,9 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     if (document.documentElement.getAttribute('data-auth') !== 'in') return;     // signed-in only (reads the shared login flag, so it works from every part of the app)
     closeMenu(); $('evName').value = ev.name; $('evMsg').textContent = ''; $('evMsg').className = 'ev-msg';
     $('evEnd').hidden = !ev.launched; $('evSyncOn').checked = !!ev.sync.on; syncMsg(); pinShow();
-    calOpen(); $('evScrim').hidden = false; $('evModal').hidden = false; setTimeout(() => $('evName').focus({ preventScroll: true }), 30);
+    calOpen(); $('evScrim').hidden = false; $('evModal').hidden = false; setTimeout(() => { try { if (!(window.matchMedia && matchMedia('(pointer:coarse)').matches)) $('evName').focus({ preventScroll: true }); } catch (e) { /* ignore */ } }, 30);   // no auto-keyboard on touch screens: it shifted the layout under the finger and swallowed the first tap on X
   }
-  function closeEvent() { if (!$('evModal').hidden && ev.date) { savedTouch(); save(); } tipHide(); $('evModal').hidden = true; $('evScrim').hidden = true; }
+  function closeEvent() { const wasOpen = !$('evModal').hidden; $('evModal').hidden = true; $('evScrim').hidden = true; try { if (wasOpen && ev.date) { savedTouch(); save(); } tipHide(); } catch (e) { /* the modal is already closed */ } }   // hide FIRST: a failing save/tip helper must never leave X dead
   function setName() {
     const n = $('evName').value.trim().slice(0, 60);
     ev.layers.forEach((l) => { if (l.type === 'text' && l.auto) l.text = n || 'Welcome'; });
@@ -13139,14 +13139,19 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     FONTS.forEach((f, i) => { const o = document.createElement('option'); o.value = i; o.textContent = f[0]; $('wsFont').appendChild(o); });
     ['menuEventName', 'menuEventNameGuest'].forEach((id) => $(id) && $(id).addEventListener('click', openEvent));
     ['menuWelcome', 'menuWelcomeGuest'].forEach((id) => $(id) && $(id).addEventListener('click', openEditor));
-    $('evX').onclick = closeEvent; $('evScrim').onclick = closeEvent;
+    /* single-tap close/back: act on touchend (its target is where the finger started, so a keyboard / layout shift cannot swallow it), cancel the follow-up click so it cannot fall through to the Settings row underneath; click stays for mouse + keyboard */
+    const tapBind = (el, fn) => {
+      if (!el) return; let t = 0;
+      el.onclick = (e) => { e.stopPropagation(); if (performance.now() - t < 800) return; fn(); };
+      el.addEventListener('touchend', (e) => { if (e.changedTouches && e.changedTouches.length > 1) return; e.preventDefault(); e.stopPropagation(); t = performance.now(); fn(); }, { passive: false });
+    };
+    tapBind($('evX'), closeEvent); tapBind($('wsClose'), closeEditor); $('evScrim').onclick = closeEvent;
     $('evCustom').onclick = () => { setName(); openEditor(); };
     $('evClear').onclick = clearEvent; $('evLaunch').onclick = launch; $('wsLaunch').onclick = launch; $('evEnd').onclick = endEvent;
     $('evName').addEventListener('keydown', (e) => { if (e.key === 'Enter') launch(); });
     calInit();
     $('evSyncOn').onchange = () => { ev.sync.on = $('evSyncOn').checked; save(); syncMsg(); };
     $('evSyncNow').onclick = () => { if (!$('evSyncOn').checked) { $('evSyncOn').checked = ev.sync.on = true; } setName(); ev.sync.at = Date.now(); save(); syncMsg(); toast('Event settings synced.'); };
-    $('wsClose').onclick = closeEditor;
     $('wsUndo').onclick = () => gotoHist(HIST.i - 1); $('wsRedo').onclick = () => gotoHist(HIST.i + 1);
     $('wsFull').onclick = () => { const L = cur(); if (!L || L.type === 'text') return; L.cx = 50; L.cy = 50; L.w = 100; L.h = 100; L.rot = 0; render(); };
     $('wsMin').onclick = () => { const m = $('wsEd').classList.toggle('ws-min'); $('wsMin').textContent = m ? 'Show tools' : 'Hide tools'; };
@@ -16087,8 +16092,7 @@ html body.has-nav #screen-landing .wh-left{margin-top:0}
   var navEl = $('denNav'), landEl = $('screen-landing');
   function placeNav() {
     if (!navEl || !landEl) return; var home = document.body.dataset.screen === 'landing';
-    if (home && navEl.parentNode !== landEl) landEl.insertBefore(navEl, landEl.firstChild);
-    else if (!home && navEl.parentNode !== document.body) document.body.appendChild(navEl);
+    if (navEl.parentNode !== document.body) document.body.appendChild(navEl);       // the nav now floats (fixed) on every page, so it always lives on <body> (the Home scroller has perspective, which would turn 'fixed' into 'scrolls away')
   }
   new MutationObserver(placeNav).observe(document.body, { attributes: true, attributeFilter: ['data-screen'] }); placeNav();
   /* Home page copy of DEN PICKS (read-only mirror of the Spotlight board, shown above How it works) */
@@ -21839,8 +21843,8 @@ html[data-navy] body .den-nav .nv button.nv-cta{color:#062B4D!important;backgrou
 html[data-navy] body .den-nav .nv .nv-links button[aria-current="page"]{border-bottom:0!important}
 html[data-look="whimsical"] body:not(.ev-live) #screen-landing:not([hidden]) .hero-eyebrow{margin-top:10px}
 
-/* ===== Landscape / iPad landscape / desktop: words on the LEFT (left-aligned), booth on the RIGHT. Portrait and phones keep the centered stack above. ===== */
-@media (min-width:768px) and (orientation:landscape){
+/* ===== iPad (portrait AND landscape, >=744px) / desktop: words on the LEFT (left-aligned), booth on the RIGHT. Portrait and phones keep the centered stack above. ===== */
+@media (min-width:744px){
 html[data-look="whimsical"] body:not(.ev-live) #screen-landing:not([hidden]){grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);align-content:start;justify-items:start;column-gap:clamp(16px,4vw,64px)}
 html[data-look="whimsical"] body:not(.ev-live) #screen-landing:not([hidden]) :is(.wh-deco,.hero-eyebrow,.wh-title,.wh-tag,.wh-p,.hero-cta,.wh-feat){grid-column:1;justify-self:start;text-align:left;align-self:start}
 html[data-look="whimsical"] body:not(.ev-live) #screen-landing:not([hidden]) .wh-deco{margin:0 0 2px 4px}
@@ -22531,4 +22535,136 @@ html[data-navy] .sm-msg.err{color:#ffb4ab}
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
 </script>
+<style id="den-home-fix">
+/* 1) pixel decorations sit lower, under the nav; the nav pill is compact */
+html body.has-nav #screen-landing .wh-deco{position:relative;z-index:1;margin-top:clamp(14px,2.4vh,24px)!important}
+html body .den-nav .nv{width:min(100%,800px)!important;padding:5px 8px 5px 14px!important;gap:4px!important}
+html body .den-nav .nv-links{flex:0 1 auto!important;gap:0!important;margin-inline:auto}
+html body .den-nav button{padding:8px clamp(6px,1.1vw,12px)!important}
+/* 2) two columns from 744px up (iPad portrait too); the words stay left-aligned */
+@media (min-width:744px){
+  html body:not(.ev-live) #screen-landing:not([hidden]) .wh-title{font-size:clamp(2.7rem,6.2vw,6rem)!important}
+  html[data-navy] body:not(.ev-live) #screen-landing:not([hidden]){grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr)!important;column-gap:clamp(16px,4vw,64px)}
+  html[data-navy] body:not(.ev-live) #screen-landing:not([hidden]) :is(.hero-eyebrow,.wh-title,.wh-tag,.wh-p,.hero-cta,.wh-feat){grid-column:1!important}
+  html[data-navy] body:not(.ev-live) #screen-landing:not([hidden]) .booth{grid-column:2;grid-row:1 / span 8;justify-self:end;align-self:center;width:min(100%,400px,calc((100dvh - 120px) * .8));margin:0}
+  html[data-navy] body:not(.ev-live) #screen-landing:not([hidden]) .wh-sections{grid-column:1 / -1!important}
+}
+/* 3) Step into the booth: theme-matched colours */
+html[data-look="whimsical"] .hero-cta{background:linear-gradient(180deg,#566b59,#4E6151);color:#FAF6EC;border:2px solid #3E5242;box-shadow:0 6px 14px rgba(62,82,66,.32),0 2px 0 #3E5242}
+html[data-look="whimsical"] .hero-cta:active{box-shadow:0 3px 8px rgba(62,82,66,.3),0 1px 0 #3E5242}
+html[data-look="whimsical"] .hero-cta:focus-visible{outline-color:#3E5242}
+html[data-navy] .hero-cta{background:#D8EAFA!important;color:#062B4D!important;border:1px solid #D8EAFA!important;font-weight:800;box-shadow:0 10px 28px rgba(0,10,30,.45)}
+</style>
+<style id="den-nav-fix2">
+/* nav: plain text links, highlight ONLY the active tab; compact fit-content pill */
+html body .den-nav .nv{width:fit-content!important;max-width:95vw!important;margin:0 auto!important;padding:8px 20px!important;gap:18px!important;justify-content:center!important}
+html body .den-nav .nv-links{flex:0 1 auto!important;gap:4px!important;margin:0!important}
+html body .den-nav button{padding:8px clamp(8px,1.2vw,14px)!important}
+html body .den-nav .nv-brand{padding:2px 4px!important}
+html body .den-nav .nv-cta,html[data-navy] body .den-nav .nv button.nv-cta{background:transparent!important;color:var(--np-ink)!important;border:0!important;font-weight:600!important;filter:none!important}
+html body .den-nav .nv-brand[aria-current="page"]{background:transparent!important}
+html body .den-nav .nv-links button[aria-current="page"],html body .den-nav .nv-cta[aria-current="page"],html[data-navy] body .den-nav .nv button.nv-cta[aria-current="page"]{background:var(--np-hover)!important;box-shadow:inset 0 0 0 1.5px var(--np-line)!important;font-weight:800!important}
+@media (hover:hover) and (pointer:fine){html body .den-nav .nv-cta:hover{background:var(--np-hover)!important;filter:none}}
+@media (max-width:560px){html body .den-nav .nv{padding:6px 10px!important;gap:6px!important}html body .den-nav .nv-links{gap:0!important}}
+/* more room above the hero so the pixel icons never touch the nav / logo */
+html body.has-nav #screen-landing{padding-top:calc(var(--nav-h,64px) + clamp(34px,6vh,64px))!important}
+html body.has-nav #screen-landing .wh-deco{margin-top:clamp(10px,2vh,22px)!important}
+/* hero buttons row */
+.hero-btns{display:contents}
+.hero-join{display:none}
+html[data-navy] body:not(.ev-live) #screen-landing .hero-btns{display:flex;flex-wrap:wrap;align-items:center;gap:12px;grid-column:1/-1;grid-row:6;justify-self:center;justify-content:center;margin:clamp(14px,3vh,26px) 0 0}
+html[data-navy] body:not(.ev-live) #screen-landing .hero-btns .hero-cta{margin:0}
+html[data-navy] body:not(.ev-live) #screen-landing .hero-join{display:inline-flex;align-items:center;justify-content:center;min-height:56px;padding:12px 26px;border-radius:9999px;border:1.5px solid rgba(216,234,250,.55);background:transparent;color:#D8EAFA;font:inherit;font-weight:700;font-size:clamp(1rem,1.4vw + .5rem,1.15rem);cursor:pointer;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+html[data-navy] body:not(.ev-live) #screen-landing .hero-join:active{transform:translateY(1px)}
+@media (hover:hover) and (pointer:fine){html[data-navy] body:not(.ev-live) #screen-landing .hero-join:hover{background:rgba(216,234,250,.12)}}
+html[data-navy] body:not(.ev-live) #screen-landing:not([hidden]) .booth>.join-btn{display:none!important}
+html[data-navy] #screen-landing.is-entering .hero-btns,html[data-navy] #screen-landing.wh-intro-away .hero-btns{visibility:hidden!important}
+@media (min-width:744px){
+  html[data-navy] body:not(.ev-live) #screen-landing:not([hidden]) .hero-btns{grid-column:1!important;justify-self:start;justify-content:flex-start}
+}
+</style>
+<script id="den-hero-join">
+(function(){ var h=document.getElementById('heroJoin'); if(!h) return;
+  h.addEventListener('click',function(){ var b=document.getElementById('joinBoothBtn'); if(b) b.click(); });
+})();
+</script>
+<style id="den-ev-ws-close">
+/* Event name / Welcome screen: Back and X always above the title, scrim and editor chrome */
+#evX,#wsClose{position:relative;z-index:50;pointer-events:auto;touch-action:manipulation;min-width:44px;min-height:44px;-webkit-tap-highlight-color:transparent}
+#evX svg,#wsClose svg,#evX span,#wsClose span{pointer-events:none}
+#evModal .ev-h{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:8px}
+#evModal .ev-h h2,#wsEd .wsed-top strong{pointer-events:none}
+#wsEd .wsed-top{position:relative;z-index:10}
+</style>
+<style id="den-sm-full">
+/* Message on the strip: full edge-to-edge band (breaks out of the padded container), top/bottom borders only */
+#screen-landing{overflow-x:clip}
+.sm-wrap{width:100vw!important;max-width:none!important;margin-left:calc(50% - 50vw)!important;margin-right:0!important}
+.sm-bar{border-radius:0!important;border-left:0!important;border-right:0!important;box-shadow:none!important;width:100%;overflow:hidden}
+.sm-vp{overflow:hidden}
+.sm-add{right:max(10px,env(safe-area-inset-right,0px))!important;pointer-events:auto;touch-action:manipulation;z-index:2}
+html[data-navy] .sm-bar{background:rgba(255,255,255,.06)!important;color:#eef3f8!important;border-top-color:rgba(216,234,250,.28)!important;border-bottom-color:rgba(216,234,250,.28)!important}
+html[data-navy] .sm-add{background:#D8EAFA!important;color:#062B4D!important;border-color:#D8EAFA!important}
+</style>
+<style id="den-nav-sticky">
+/* floating pill nav: follows the scroll, shrinks very slightly once scrolled, returns at the top */
+html body .den-nav{position:fixed!important;top:max(12px,env(safe-area-inset-top,0px))!important;left:0;right:0;z-index:40;pointer-events:none!important}
+html body .den-nav .nv,html body .den-nav button{pointer-events:auto!important;touch-action:manipulation}
+html body .den-nav .nv span,html body .den-nav .nv i{pointer-events:none}
+html body .den-nav .nv{transform-origin:50% 0;transition:all .25s ease}
+html body .den-nav .nv-links,html body .den-nav button,html body .den-nav .nv-logo{transition:all .25s ease}
+html body .den-nav.is-scrolled .nv{padding:6px 16px!important;gap:12px!important;transform:scale(.95);-webkit-backdrop-filter:blur(14px) saturate(1.2)!important;backdrop-filter:blur(14px) saturate(1.2)!important;box-shadow:0 10px 28px rgba(30,20,10,.2)!important}
+html[data-navy] body .den-nav.is-scrolled .nv{box-shadow:0 12px 30px rgba(0,8,24,.5)!important}
+html body .den-nav.is-scrolled .nv-links{gap:2px!important}
+html body .den-nav.is-scrolled button{padding-top:6px!important;padding-bottom:6px!important;min-height:40px}
+@media (max-width:560px){html body .den-nav.is-scrolled .nv{padding:5px 8px!important;gap:4px!important}}
+html.reduce-motion .den-nav .nv,html.reduce-motion .den-nav button{transition:none}
+</style>
+<script id="den-nav-sticky-js">
+(function(){
+  var nav=document.getElementById('denNav'); if(!nav) return; var raf=0;
+  function top(t){ try{ if(t&&t.nodeType===1&&t!==document.documentElement&&t!==document.body&&t.id!=='denNav'&&!nav.contains(t)) return t.scrollTop; }catch(e){} return window.scrollY||document.documentElement.scrollTop||0; }
+  var cur={};
+  function apply(){ raf=0; var on=false; for(var k in cur){ if(cur[k]>24){ on=true; break; } } nav.classList.toggle('is-scrolled',on); }
+  document.addEventListener('scroll',function(e){ var t=e.target===document?document.documentElement:e.target; var id=(t&&t.id)||'win'; cur[id]=top(t===document.documentElement?null:t); if(!raf) raf=requestAnimationFrame(apply); },{passive:true,capture:true});
+  new MutationObserver(function(){ cur={}; nav.classList.remove('is-scrolled'); }).observe(document.body,{attributes:true,attributeFilter:['data-screen']});
+})();
+</script>
+<style id="den-sm-color">
+/* Message on the strip: rich, high-contrast bands per theme */
+html:not([data-navy]) .sm-bar{background:#3A4D3E!important;color:#FAF6EC!important;border-top:2px solid #2b3a2f!important;border-bottom:2px solid #2b3a2f!important;box-shadow:0 4px 14px rgba(43,58,47,.28)!important}
+html:not([data-navy]) .sm-it{color:#FAF6EC}
+html:not([data-navy]) .sm-ic{color:#F2E6B3}
+html:not([data-navy]) .sm-it::after{background:#F2E6B3;opacity:.7}
+html:not([data-navy]) .sm-by{color:#F2E6B3;opacity:.9}
+html:not([data-navy]) .sm-add{background:#F2E6B3!important;color:#3A4D3E!important;border:1.5px solid #F2E6B3!important;font-weight:800;pointer-events:auto;touch-action:manipulation}
+html[data-navy] .sm-bar{background:#0E4478!important;color:#F4F8FD!important;border-top:1px solid rgba(216,234,250,.35)!important;border-bottom:1px solid rgba(216,234,250,.35)!important;box-shadow:0 6px 18px rgba(0,10,30,.35)!important}
+html[data-navy] .sm-it{color:#F4F8FD}
+html[data-navy] .sm-ic{color:#9FD0FF}
+html[data-navy] .sm-it::after{background:#9FD0FF;opacity:.7}
+html[data-navy] .sm-by{color:#9FD0FF;opacity:.95}
+html[data-navy] .sm-add{background:#D8EAFA!important;color:#062B4D!important;border:1.5px solid #D8EAFA!important;font-weight:800;pointer-events:auto;touch-action:manipulation}
+</style>
+<style id="den-nav-glass">
+/* Liquid Glass pill: tinted (not clear) frosted fill, specular rim + top sheen, depth shadow */
+html body .den-nav .nv{position:relative;isolation:isolate;
+  background:rgba(248,243,230,.78)!important;
+  -webkit-backdrop-filter:blur(24px) saturate(200%)!important;backdrop-filter:blur(24px) saturate(200%)!important;
+  border:1px solid rgba(255,255,255,.85)!important;
+  box-shadow:inset 0 1.5px 1px rgba(255,255,255,.9),inset 0 -1px 2px rgba(62,50,38,.12),0 10px 28px rgba(45,38,28,.14)!important}
+html body .den-nav .nv::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:0;
+  background:linear-gradient(180deg,rgba(255,255,255,.55) 0,rgba(255,255,255,.12) 38%,rgba(255,255,255,0) 55%),radial-gradient(120% 140% at 8% -20%,rgba(255,255,255,.45),rgba(255,255,255,0) 55%),radial-gradient(90% 120% at 100% 120%,rgba(255,255,255,.18),rgba(255,255,255,0) 60%)}
+html body .den-nav .nv::after{content:"";position:absolute;left:14px;right:14px;top:1px;height:1px;border-radius:1px;pointer-events:none;z-index:0;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.95),rgba(255,255,255,0))}
+html body .den-nav .nv>*{position:relative;z-index:1}
+html body .den-nav.is-scrolled .nv{-webkit-backdrop-filter:blur(24px) saturate(200%)!important;backdrop-filter:blur(24px) saturate(200%)!important;
+  box-shadow:inset 0 1.5px 1px rgba(255,255,255,.9),inset 0 -1px 2px rgba(62,50,38,.12),0 12px 30px rgba(45,38,28,.2)!important}
+html body .den-nav .nv-links button[aria-current="page"],html body .den-nav .nv-cta[aria-current="page"]{background:rgba(255,255,255,.6)!important;box-shadow:inset 0 1px 1px rgba(255,255,255,.95),inset 0 -1px 1px rgba(62,50,38,.1),0 1px 4px rgba(45,38,28,.12)!important}
+/* Deep Navy */
+html[data-navy] body .den-nav .nv{background:rgba(10,48,86,.76)!important;border:1px solid rgba(216,234,250,.45)!important;
+  box-shadow:inset 0 1.5px 1px rgba(255,255,255,.48),inset 0 -1px 2px rgba(2,14,28,.45),0 10px 30px rgba(2,12,24,.38)!important}
+html[data-navy] body .den-nav .nv::before{background:linear-gradient(180deg,rgba(216,234,250,.28) 0,rgba(216,234,250,.07) 38%,rgba(216,234,250,0) 55%),radial-gradient(120% 140% at 8% -20%,rgba(216,234,250,.28),rgba(216,234,250,0) 55%),radial-gradient(90% 120% at 100% 120%,rgba(120,180,240,.14),rgba(120,180,240,0) 60%)}
+html[data-navy] body .den-nav .nv::after{background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.6),rgba(255,255,255,0))}
+html[data-navy] body .den-nav.is-scrolled .nv{box-shadow:inset 0 1.5px 1px rgba(255,255,255,.48),inset 0 -1px 2px rgba(2,14,28,.45),0 12px 32px rgba(2,12,24,.5)!important}
+html[data-navy] body .den-nav .nv-links button[aria-current="page"],html[data-navy] body .den-nav .nv-cta[aria-current="page"],html[data-navy] body .den-nav .nv button.nv-cta[aria-current="page"]{background:rgba(216,234,250,.18)!important;box-shadow:inset 0 1px 1px rgba(255,255,255,.4),inset 0 -1px 1px rgba(2,14,28,.35)!important}
+</style>
 </body></html>
