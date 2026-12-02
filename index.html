@@ -1271,7 +1271,7 @@ legend { padding: 0; margin-bottom: 4px; }
   html::before, html::after, body::before, body::after { content: none !important; display: none !important; background: none !important; border: 0 !important; }
   html > *:not(head):not(body), body > *:not(#printSheet), .app, .toast, .modal { display: none !important; }
   #printSheet { display: block !important; position: static !important; width: auto !important; height: auto !important; margin: 0 !important; padding: 0 !important; border: 0 !important; overflow: visible !important; background: #fff !important; transform: none !important; }
-  #printSheet img { display: block; width: 2in; height: 6in; max-width: none !important; max-height: none !important; margin: 0; padding: 0; border: 0 !important; box-shadow: none !important; break-inside: avoid; page-break-inside: avoid; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  #printSheet img { display: block; width: auto; height: auto; max-width: 100% !important; max-height: 100vh !important; object-fit: contain; /* natural proportions; prSheet() sets the exact paper size */ margin: 0; padding: 0; border: 0 !important; box-shadow: none !important; break-inside: avoid; page-break-inside: avoid; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 
 /* --------------------------------------------------------------------------
@@ -1804,6 +1804,7 @@ html.reduce-motion .tpl-car .tpl { transform: none; }
 #stripOverlay.on { pointer-events: auto; }
 #stripOverlay.grab { touch-action: none; }
 #stripOverlay.draw { touch-action: none; cursor: crosshair; }
+#stripOverlay.bdon { touch-action: none; }
 .draw-bar { display: flex; flex-direction: column; gap: 8px; padding: 10px; margin: 12px 0 4px; max-width: 420px; border: 2px dashed var(--beige-deep); border-radius: var(--r-sketch); background: var(--paper); }
 .draw-bar[hidden] { display: none; }
 .draw-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -2745,7 +2746,7 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
         <p class="wh-faqgo"><button class="wh-more" id="whFaqMore" type="button" aria-haspopup="dialog">See the full FAQ <b aria-hidden="true">&rarr;</b></button></p>
       </section>
       <footer class="wh-foot" id="whFoot">
-        <p class="wh-fbrand">Den Collective <span>Photobooth</span></p>
+        <p class="wh-fbrand"><button type="button" class="ft-logo" id="ftLogo" aria-label="Den Collective, go to Home"><span class="nv-logo" aria-hidden="true"></span></button> <span>Photobooth</span></p>
         <p class="wh-ftag">A tiny, cozy corner of the internet where every snap becomes a keepsake.</p>
         <div class="wh-pills">
           <a class="wh-pill" href="https://www.instagram.com/neutralinthenines" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r=".6" fill="currentColor"/></svg><span>@neutralinthenines</span></a>
@@ -3285,8 +3286,8 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
 
         <fieldset id="ldBgField" class="ld-only" data-na="1">
           <legend class="label">Strip background <span class="tt-opt">(optional)</span></legend>
-          <div class="ld-bgs" role="radiogroup" aria-label="Strip background"><label class="ld-bg"><input type="radio" name="ldBg" value="none" checked><span class="ld-sw ld-sw--none" aria-hidden="true"></span><b>Just the strip</b></label><label class="ld-bg"><input type="radio" name="ldBg" value="mist"><span class="ld-sw ld-sw--mist" aria-hidden="true"></span><b>Sky-blue mist</b></label><label class="ld-bg"><input type="radio" name="ldBg" value="linen"><span class="ld-sw ld-sw--linen" aria-hidden="true"></span><b>Soft beige linen</b></label><label class="ld-bg"><input type="radio" name="ldBg" value="gingham"><span class="ld-sw ld-sw--gingham" aria-hidden="true"></span><b>Cute gingham</b></label></div>
-          <p class="help">Frames your 3 &times; 6 strip on a backdrop. Stickers can go on the strip and all around it.</p>
+          <div class="ld-bgs" role="radiogroup" aria-label="Strip background"><label class="ld-bg"><input type="radio" name="ldBg" value="none" checked><span class="ld-sw ld-sw--none" aria-hidden="true"></span><b>Just the strip</b></label><label class="ld-bg"><input type="radio" name="ldBg" value="mist"><span class="ld-sw ld-sw--mist" aria-hidden="true"></span><b>Sky-blue mist</b></label><label class="ld-bg"><input type="radio" name="ldBg" value="linen"><span class="ld-sw ld-sw--linen" aria-hidden="true"></span><b>Soft beige linen</b></label><label class="ld-bg"><input type="radio" name="ldBg" value="gingham"><span class="ld-sw ld-sw--gingham" aria-hidden="true"></span><b>Cute gingham</b></label><label class="ld-bg"><input type="radio" name="ldBg" value="stripes"><span class="ld-sw ld-sw--stripes" aria-hidden="true"></span><b>Navy linen stripes</b></label><label class="ld-bg"><input type="radio" name="ldBg" value="dotsred"><span class="ld-sw ld-sw--dotsred" aria-hidden="true"></span><b>Crimson polka dots</b></label><label class="ld-bg"><input type="radio" name="ldBg" value="dotsblack"><span class="ld-sw ld-sw--dotsblack" aria-hidden="true"></span><b>Charcoal polka dots</b></label><label class="ld-bg"><input type="radio" name="ldBg" value="gingcord"><span class="ld-sw ld-sw--gingcord" aria-hidden="true"></span><b>Gingham &amp; corduroy</b></label><label class="ld-bg"><input type="radio" name="ldBg" value="leather"><span class="ld-sw ld-sw--leather" aria-hidden="true"></span><b>Burgundy leather</b></label></div>
+          <p class="help">Frames your strip on a backdrop. Drag the strip anywhere on it. Stickers and text can go on the strip and all around it.</p>
         </fieldset>
 
         <fieldset id="ldMixField" class="ld-only" data-na="1">
@@ -3299,6 +3300,13 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
         <fieldset id="stickerField">
           <legend class="label" data-text="stickerLegend"></legend>
           <p class="help" data-text="stickerHelp"></p>
+          <div class="txt-add"><button class="btn" type="button" id="txtAdd"><span>+ Add text</span></button></div>
+          <div id="txtBar" hidden>
+            <input id="txtInput" type="text" maxlength="60" placeholder="Type your caption" aria-label="Caption text" autocomplete="off">
+            <div class="txt-row" id="txtFonts" role="group" aria-label="Font style"></div>
+            <div class="txt-row" id="txtColors" role="group" aria-label="Text color"></div>
+            <p class="help">Drag it anywhere, pull the corners to resize, use the round handle to rotate, or hit Delete below.</p>
+          </div>
           <div class="sticker-grid" id="stickerGrid" role="group" aria-label="Stickers"></div>
           <div class="sticker-tools" id="stkTools" hidden>
             <button class="btn btn--quiet" type="button" id="stkDup"><span>Duplicate</span></button>
@@ -4542,7 +4550,7 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
   /* The long-distance booth uses the normal 2 x 6 strip again (it was 3 x 6): the layout is returned untouched, so sizes, frames and templates are exactly the standard ones. */
   const onlineLayout = (L) => L;
   /* "this strip is being edited in the online booth" (backdrops + sticker mixes): stands in for the old 3 x 6 marker */
-  const ldLay = (L) => !!(L && !L.custom && !L.widthIn && L.id !== 'idcard' && L.count && isOnlineBooth());
+  const ldLay = (L) => !!(L && !L.custom && !L.widthIn && L.id !== 'idcard' && L.count);   // the backdrop canvas, stickers mixes and text now work in the regular booth too
   const effLayout = (L, t) => { const a = tplLayout(L, t); return a !== L ? a : onlineLayout(L); };
   const currentLayout = () => effLayout(baseLayout(), getTemplate(state.templateId));
 
@@ -6861,7 +6869,28 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
     d.draw = (c, w) => { if (d.ready) { c.imageSmoothingQuality = 'high'; c.drawImage(d.img, -w / 2, -w * d.ar / 2, w, w * d.ar); } };   // centred on (0,0), fixed colours
     return d;
   });
-  const stkDef = (st) => STKS.find((d) => d.id === st.k);
+  const stkDef = (st) => st.k === 'txt' ? txtDef(st) : STKS.find((d) => d.id === st.k);
+  /* custom text stickers: typed caption, font + colour; width = st.size of the canvas, rendered as vector text so it stays crisp at print size */
+  const TXT_FONTS = [
+    { id: 'serif', n: 'Playfair', f: '"Playfair Display", Georgia, serif', w: 700 },
+    { id: 'script', n: 'Pacifico', f: 'Pacifico, "Brush Script MT", cursive', w: 400 },
+    { id: 'hand', n: 'Caveat', f: 'Caveat, "Comic Sans MS", cursive', w: 600 },
+    { id: 'bebas', n: 'BEBAS', f: '"Bebas Neue", Impact, sans-serif', w: 400 },
+    { id: 'mono', n: 'Mono', f: '"Space Mono", "Courier New", monospace', w: 700 },
+    { id: 'type', n: 'Typewriter', f: '"Special Elite", "Courier New", monospace', w: 400 },
+    { id: 'dance', n: 'Dancing', f: '"Dancing Script", cursive', w: 600 }
+  ];
+  const TXT_COLORS = ['#ffffff', '#1d1d1f', '#c8102e', '#7a1f2b', '#f6e7c8', '#0e4478', '#2f6b4f', '#f2b6c8', '#f5c542'];
+  let txtRev = 0; const txtMeas = mkCv(8, 8).getContext('2d'), txtCache = new Map();
+  function txtDef(st) {
+    const F = TXT_FONTS.find((f) => f.id === st.font) || TXT_FONTS[0], t = String(st.txt || '').slice(0, 60) || ' ', col = st.col || '#ffffff';
+    const id = 'txt|' + F.id + '|' + col + '|' + txtRev + '|' + t; let d = txtCache.get(id); if (d) return d;
+    txtMeas.font = F.w + ' 100px ' + F.f; const m = Math.max(10, txtMeas.measureText(t).width);
+    d = { id, ds: 0.5, ar: 140 / m,
+      draw(c, w) { const fs = 100 * w / m; c.font = F.w + ' ' + fs + 'px ' + F.f; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = col; c.fillText(t, 0, fs * 0.04); } };
+    if (txtCache.size > 60) txtCache.clear(); txtCache.set(id, d); return d;
+  }
+  function txtLoadFonts() { try { Promise.all(TXT_FONTS.map((f) => document.fonts.load(f.w + ' 40px ' + f.f.split(',')[0]).catch(() => 0))).then(() => { txtRev++; stkCache.clear(); try { schedulePreview(); } catch (e) { /* noop */ } }); } catch (e) { /* noop */ } }
   /* ======================================================================
      MORE AESTHETIC STICKERS: a small, clean set of cherries, clover, cursor, tiara and little text badges (the glossy stars, gems, bows, flowers, pearls, sparkles, butterflies and hearts were retired).
      Original artwork drawn in code (no image files); colours are part of each design. Each draws in a 100-unit box centred on (0,0), then is scaled to width w.
@@ -7818,13 +7847,22 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
     try { if (ldBdOn(currentLayout())) { st.bd = 1; st.size = d.ds * 0.62; } } catch (e) { /* normal sticker */ }
     state.stickers.push(st); state.selId = st.id; state.draw.on = false; syncStickerUI(); schedulePreview();
   }
+  function addText() {
+    const n = state.stickers.length, st = { id: ++state.stickerSeq, k: 'txt', txt: 'Your text', col: '#ffffff', font: 'script', x: 0.5, y: 0.5 + ((n % 3) - 1) * 0.08, size: 0.6, rot: 0 };
+    try { if (ldBdOn(currentLayout())) { st.bd = 1; st.size = 0.38; } } catch (e) { /* normal */ }
+    if (/^#?f/i.test('')) { /* noop */ }
+    state.stickers.push(st); state.selId = st.id; state.draw.on = false; syncStickerUI(); schedulePreview();
+    setTimeout(() => { try { const i = $('txtInput'); i.focus({ preventScroll: true }); i.select(); } catch (e) { /* noop */ } }, 60);
+  }
   function delSticker() { const s = selSticker(); if (!s) return; state.stickers = state.stickers.filter((x) => x !== s); state.selId = null; syncStickerUI(); schedulePreview(); }
   function dupSticker() { const s = selSticker(); if (!s) return; const c = Object.assign({}, s, { id: ++state.stickerSeq, x: clamp(s.x + 0.05, 0, 1), y: clamp(s.y + 0.04, 0, 1) }); state.stickers.push(c); state.selId = c.id; syncStickerUI(); schedulePreview(); }
   function frontSticker() { const s = selSticker(); if (!s) return; state.stickers = state.stickers.filter((x) => x !== s).concat(s); schedulePreview(); }
 
   function buildStickerPalette() {
     const box = $('stickerGrid'); box.innerHTML = '';
+    const PICK_HIDE = /^mx-(star|star2|star3|spark|glitter|gem|gem2|bead|heart|heart2|bow|ribbon|pxleaf)$/;   // retired from the picker (Sticker Mixes still draw with them)
     STKS.forEach((d) => {
+      if (PICK_HIDE.test(d.id)) return;
       const b = document.createElement('button'); b.type = 'button'; b.className = 'stk' + (d.id.indexOf('mx-') === 0 ? ' stk-mx' : ''); b.title = d.n; b.setAttribute('aria-label', `Add ${d.n} sticker`);
       const c = document.createElement('canvas'); c.width = c.height = 100; const x = c.getContext('2d');
       const im = stkImage(d, d.ar > 1 ? 84 / d.ar : 84); x.shadowColor = 'rgba(0,0,0,0.25)'; x.shadowBlur = 4; x.shadowOffsetY = 1.5; x.drawImage(im, (100 - im.width) / 2, (100 - im.height) / 2);
@@ -7833,6 +7871,12 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
     DRAW_COLORS.forEach((h) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'dcol'; b.dataset.hex = h; b.setAttribute('aria-label', `Brush color ${h}`); b.style.background = h; b.addEventListener('click', () => { state.draw.color = h; if (state.draw.tool === 'eraser') state.draw.tool = 'pen'; syncStickerUI(); }); $('drawColors').appendChild(b); });
     const pick = document.createElement('input'); pick.type = 'color'; pick.value = '#8e6bd8'; pick.setAttribute('aria-label', 'Custom brush color'); pick.addEventListener('input', (e) => { state.draw.color = e.target.value; if (state.draw.tool === 'eraser') state.draw.tool = 'pen'; syncStickerUI(); }); $('drawColors').appendChild(pick);
 
+    txtLoadFonts();
+    TXT_FONTS.forEach((f) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'txt-fnt'; b.dataset.f = f.id; b.textContent = f.n; b.style.font = f.w + ' 1rem ' + f.f; b.addEventListener('click', () => { const s = selSticker(); if (s && s.k === 'txt') { s.font = f.id; syncStickerUI(); schedulePreview(); } }); $('txtFonts').appendChild(b); });
+    TXT_COLORS.forEach((h) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'txt-col'; b.dataset.hex = h; b.style.background = h; b.setAttribute('aria-label', 'Text color ' + h); b.addEventListener('click', () => { const s = selSticker(); if (s && s.k === 'txt') { s.col = h; syncStickerUI(); schedulePreview(); } }); $('txtColors').appendChild(b); });
+    { const p = document.createElement('input'); p.type = 'color'; p.value = '#ffffff'; p.className = 'txt-col'; p.setAttribute('aria-label', 'Custom text color'); p.addEventListener('input', (e) => { const s = selSticker(); if (s && s.k === 'txt') { s.col = e.target.value; schedulePreview(); } }); $('txtColors').appendChild(p); }
+    $('txtInput').addEventListener('input', (e) => { const s = selSticker(); if (s && s.k === 'txt') { s.txt = e.target.value; schedulePreview(); } });
+    $('txtAdd').addEventListener('click', addText);
     $('stkDup').addEventListener('click', dupSticker); $('stkDel').addEventListener('click', delSticker); $('stkFront').addEventListener('click', frontSticker);
     $('stkClear').addEventListener('click', () => { state.stickers = []; state.selId = null; syncStickerUI(); schedulePreview(); });
     $('drawToggle').addEventListener('click', () => { state.draw.on = !state.draw.on; if (state.draw.on) state.selId = null; syncStickerUI(); });
@@ -7860,11 +7904,12 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
     if (!$('stkClear')) return;
     const D = state.draw, s = selSticker();
     $('stkClear').hidden = !state.stickers.length; $('stkTools').hidden = !s;
+    { const tb = $('txtBar'); if (tb) { const isT = !!(s && s.k === 'txt'); tb.hidden = !isT; if (isT) { const i = $('txtInput'); if (document.activeElement !== i) i.value = s.txt || ''; document.querySelectorAll('#txtFonts .txt-fnt').forEach((b) => b.classList.toggle('is-on', b.dataset.f === s.font)); document.querySelectorAll('#txtColors .txt-col[data-hex]').forEach((b) => b.classList.toggle('is-on', b.dataset.hex === s.col)); } } }
     $('drawBar').hidden = !D.on; $('drawToggle').setAttribute('aria-pressed', String(D.on)); $('drawToggle').firstElementChild.textContent = D.on ? 'Stop scribbling' : 'Start scribbling';
     document.querySelectorAll('#drawBar [data-tool]').forEach((b) => b.classList.toggle('is-on', b.dataset.tool === D.tool));
     document.querySelectorAll('#drawColors .dcol').forEach((b) => b.classList.toggle('is-on', D.tool !== 'eraser' && b.dataset.hex === D.color));
     const dot = $('drawDot'), px = Math.max(3, Math.min(30, D.size * (D.tool === 'marker' ? 1.6 : 1))); dot.innerHTML = `<i style="width:${px}px;height:${px}px;background:${D.tool === 'eraser' ? '#bbb' : D.color}"></i>`;
-    const o = $('stripOverlay'); o.classList.toggle('on', true); o.classList.toggle('adjsel', ADJ.idx >= 0); o.classList.toggle('draw', D.on); o.classList.toggle('grab', !D.on && !!s);
+    const o = $('stripOverlay'); o.classList.toggle('on', true); o.classList.toggle('adjsel', ADJ.idx >= 0); o.classList.toggle('draw', D.on); o.classList.toggle('grab', !D.on && !!s); try { o.classList.toggle('bdon', ldBdOn(currentLayout())); } catch (e) { /* noop */ }
     ovDraw();
   }
 
@@ -8002,7 +8047,7 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
     }
     const hit = hitSticker(p);
     if (hit) { state.selId = hit.id; ov.drag = { t: 'move', ox: hit.x * p.W - p.x, oy: hit.y * p.H - p.y }; syncStickerUI(); }
-    else { ov.drag = null; if (state.selId) { state.selId = null; syncStickerUI(); } adjDown(p); }
+    else { ov.drag = null; if (state.selId) { state.selId = null; syncStickerUI(); } adjDown(p); sdDown(p); }
   }
   function ovMove(e) {
     if (!ov.ptrs.has(e.pointerId)) return;
@@ -8012,6 +8057,7 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
       if (Math.hypot((p.x / p.W - q[0]) * p.W, (p.y / p.H - q[1]) * p.H) > 0.8) { ov.cur.p.push([p.x / p.W, p.y / p.H]); ovDraw(); }
       return;
     }
+    if (sdMove(p)) return;
     if (adjMove(p)) return;
     const s = selSticker(); if (!s) return;
     if (ov.pinch && ov.ptrs.size >= 2) {
@@ -8024,6 +8070,22 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
     } else return;
     schedulePreview();
   }
+  /* ---- drag the strip anywhere inside its backdrop (touch-action:none on the overlay, so the page never scrolls under the finger) ---- */
+  const SD = { cand: null, on: false };
+  function sdRect(p) { const R = state.ldRect; if (!R || !R.W) return null; const kx = p.W / R.W, ky = p.H / R.H; return { x: R.x * kx, y: R.y * ky, w: R.w * kx, h: R.h * ky, fx: (R.W - R.w) * kx, fy: (R.H - R.h) * ky }; }
+  function sdDown(p) {
+    SD.cand = null; SD.on = false; let on = false; try { on = ldBdOn(currentLayout()); } catch (e) { /* off */ } if (!on || ADJ.drag) return;
+    const r = sdRect(p); if (!r || p.x < r.x || p.x > r.x + r.w || p.y < r.y || p.y > r.y + r.h) return;
+    const pos = state.ldPos || { x: 0.5, y: 0.5 }; SD.cand = { x: p.x, y: p.y, px: pos.x, py: pos.y, fx: r.fx, fy: r.fy };
+  }
+  function sdMove(p) {
+    const c = SD.cand; if (!c) return false;
+    if (!SD.on) { if (Math.hypot(p.x - c.x, p.y - c.y) < 8) return false; SD.on = true; ADJ.tap = null; $('stripOverlay').classList.add('sd-drag'); }
+    let nx = c.fx > 1 ? clamp(c.px + (p.x - c.x) / c.fx, 0, 1) : 0.5, ny = c.fy > 1 ? clamp(c.py + (p.y - c.y) / c.fy, 0, 1) : 0.5;
+    const sx = Math.abs(nx - 0.5) < 0.025, sy = Math.abs(ny - 0.5) < 0.025; if (sx) nx = 0.5; if (sy) ny = 0.5;
+    state.ldPos = { x: nx, y: ny }; state.ldSnap = { x: sx, y: sy }; schedulePreview(); return true;
+  }
+  function sdUp() { if (!SD.cand) return; SD.cand = null; if (SD.on) { SD.on = false; state.ldSnap = null; $('stripOverlay').classList.remove('sd-drag'); schedulePreview(); } }
   function ovUp(e) {
     ov.ptrs.delete(e.pointerId);
     if (state.draw.on) {
@@ -8032,7 +8094,7 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
     }
     if (ov.ptrs.size < 2) ov.pinch = null;
     if (!ov.ptrs.size) ov.drag = null;
-    adjUp(e);
+    sdUp(e); adjUp(e);
   }
 
   /** Preview resolution follows the on-screen size, so an enlarged preview stays crisp (the export dpi is separate and untouched). */
@@ -8060,7 +8122,7 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
      and the SAME renderStrip draws the live preview, the saved image, the QR share image and the print sheet, so they always match.
      ====================================================================== */
   const LD_K = { x: 0.42, y: 0.07 }, LD_SX = 1 + 2 * LD_K.x, LD_SY = 1 + 2 * LD_K.y;
-  const LD_OK = { none: 1, mist: 1, linen: 1, gingham: 1 };
+  const LD_OK = { none: 1, mist: 1, linen: 1, gingham: 1, stripes: 1, dotsred: 1, dotsblack: 1, gingcord: 1, leather: 1 };
   const ldBdOn = (L) => { if (state.ldBg && !LD_OK[state.ldBg]) state.ldBg = 'none'; return !!(ldLay(L) && (state.ldBg || 'none') !== 'none'); };
   const ldRng = (s) => () => { s |= 0; s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const ldSpark = (c, x, y, r, fill, edge) => { const k = r * 0.14; c.beginPath(); c.moveTo(x, y - r); c.quadraticCurveTo(x + k, y - k, x + r, y); c.quadraticCurveTo(x + k, y + k, x, y + r); c.quadraticCurveTo(x - k, y + k, x - r, y); c.quadraticCurveTo(x - k, y - k, x, y - r); c.closePath(); c.fillStyle = fill; c.fill(); if (edge) { c.lineWidth = Math.max(1, r * 0.12); c.strokeStyle = edge; c.stroke(); } };
@@ -8116,7 +8178,17 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
       [[0.1, '#f29bc0'], [0.9, '#f4c95d'], [0.06, '#f4c95d'], [0.93, '#f29bc0']].forEach((q) => { const x = Math.round(W * q[0] / u) * u; c.fillStyle = q[1]; c.fillRect(x, gy - 2 * u, u, u); c.fillRect(x - u, gy - u, u * 3, u); c.fillRect(x, gy, u, u); c.fillStyle = '#5fa24f'; c.fillRect(x, gy, u, u); });
     },
   };
-  const LDBG = [['none', 'Just the strip'], ['mist', 'Sky-blue mist'], ['linen', 'Soft beige linen'], ['gingham', 'Cute gingham']];
+  const LDBG = [['none', 'Just the strip'], ['mist', 'Sky-blue mist'], ['linen', 'Soft beige linen'], ['gingham', 'Cute gingham'], ['stripes', 'Navy linen stripes'], ['dotsred', 'Crimson polka dots'], ['dotsblack', 'Charcoal polka dots'], ['gingcord', 'Gingham & corduroy'], ['leather', 'Burgundy leather']];
+  /* the five photo backdrops are image files (bd/*.jpg), drawn "cover" so they are never stretched; a flat colour shows for the instant before the file is ready */
+  const LD_IMG = { stripes: ['bd/stripes.jpg', '#c9c6c0'], dotsred: ['bd/dotsred.jpg', '#fbf1e2'], dotsblack: ['bd/dotsblack.jpg', '#f4f1ea'], gingcord: ['bd/gingcord.jpg', '#5a1a1a'], leather: ['bd/leather.jpg', '#4a1318'] }, ldImgs = {};
+  Object.keys(LD_IMG).forEach((id) => {
+    LD_PAINT[id] = (c, W, H) => {
+      let im = ldImgs[id];
+      if (!im) { im = ldImgs[id] = new Image(); im.onload = () => { ldCache.key = ''; try { schedulePreview(); } catch (e) { /* later */ } }; im.src = LD_IMG[id][0]; }
+      c.fillStyle = LD_IMG[id][1]; c.fillRect(0, 0, W, H);
+      if (im.complete && im.naturalWidth) { const k = Math.max(W / im.naturalWidth, H / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k; c.drawImage(im, (W - w) / 2, (H - h) / 2, w, h); }
+    };
+  });
   const ldCache = { key: '', cv: null };
   function ldBackdrop(id, W, H) { const key = id + ':' + W + 'x' + H; if (ldCache.key === key && ldCache.cv) return ldCache.cv; const cv = mkCv(W, H), c = cv.getContext('2d'); (LD_PAINT[id] || LD_PAINT.mist)(c, W, H); ldCache.key = key; ldCache.cv = cv; return cv; }
 
@@ -8138,9 +8210,16 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
     __rsPlain.call(this, inner, dpi, Object.assign({}, overrides || {}, { stickers: [], strokes: [] }));
     const frames = isPrev ? (state.frameRects || []).slice() : null;
     canvas.width = O.W; canvas.height = O.H; const c = canvas.getContext('2d'); c.imageSmoothingQuality = 'high';
+    const pos = state.ldPos || (state.ldPos = { x: 0.5, y: 0.5 }), dx = Math.round(clamp(pos.x, 0, 1) * (O.W - g.W)), dy = Math.round(clamp(pos.y, 0, 1) * (O.H - g.H)); O.ox = dx; O.oy = dy;   // where the strip was dragged to
     c.drawImage(ldBackdrop(state.ldBg, O.W, O.H), 0, 0);
     c.save(); c.shadowColor = 'rgba(30,20,20,0.42)'; c.shadowBlur = O.W * 0.022; c.shadowOffsetY = O.W * 0.007; c.drawImage(inner, O.ox, O.oy); c.restore();
+    if (isPrev) state.ldRect = { x: dx, y: dy, w: g.W, h: g.H, W: O.W, H: O.H };
     const v = Object.assign(currentView(), overrides || {}); drawTopLayers(c, { W: O.W, H: O.H }, { stickers: v.stickers, strokes: v.strokes });
+    if (isPrev && state.ldSnap) {                                                  // centre guides while the strip is being dragged (preview only, never exported)
+      c.save(); c.setLineDash([O.W * 0.02, O.W * 0.014]); c.lineWidth = Math.max(2, O.W * 0.004);
+      [['x', O.W / 2, 0, O.W / 2, O.H], ['y', 0, O.H / 2, O.W, O.H / 2]].forEach((l) => { c.strokeStyle = state.ldSnap[l[0]] ? 'rgba(255,214,90,.95)' : 'rgba(255,255,255,.35)'; c.beginPath(); c.moveTo(l[1], l[2]); c.lineTo(l[3], l[4]); c.stroke(); });
+      c.restore();
+    }
     if (isPrev) {
       frames.forEach((r) => { if (r) { r.x += O.ox; r.y += O.oy; } }); state.frameRects = frames; state.frameDims = { W: O.W, H: O.H };
       try { const sc = document.getElementById('screen-edit'); if (sc) { sc.style.setProperty('--sar', (O.W / O.H).toFixed(4)); sc.classList.toggle('is-compact', true); } } catch (e) { /* sizing only */ }
@@ -15955,9 +16034,8 @@ html body .den-nav button{flex:0 1 auto;font-size:clamp(.9rem,1.3vw + .45rem,1.2
 .ldr-for .ldr-ic svg{width:100%;height:100%;display:block}
 @media (max-width:560px){.ldr-for{grid-template-columns:1fr!important}.ldr-for li{display:grid;grid-template-columns:64px 1fr;column-gap:12px;align-items:center}.ldr-for li .ldr-ic{grid-row:1/3}}
 /* Part 12: long-distance backdrops + sticker mixes */
-.ld-only{display:none}
-body.db-on .ld-only{display:block}
-body.db-on .ld-only[data-na="1"]{display:none}
+.ld-only{display:block}
+.ld-only[data-na="1"]{display:none}
 .stk-mx{display:none!important}
 body.db-on .stk-mx{display:flex!important}
 .ld-bgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
@@ -22767,6 +22845,23 @@ html[data-navy] body .den-nav .nv button[aria-current="page"]:not(.nv-brand){col
 html body .den-nav.is-scrolled .nv{transform:none!important;padding:6px 14px!important;gap:10px!important}
 @media (max-width:560px){html body .den-nav.is-scrolled .nv{padding:5px 8px!important;gap:4px!important}}
 html body .den-nav .nv,html body .den-nav .nv-links,html body .den-nav button{transition:padding .25s ease,gap .25s ease,background-color .2s ease}
+/* v2: layered Liquid Glass. frosted bar = ::before (z1, own backdrop-filter), tinted thumb (z2, own backdrop-filter), ALL labels in a plain top layer (z4): no filter / backdrop-filter / transform on the text or its wrappers */
+html body .den-nav .nv{background:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html body .den-nav.is-scrolled .nv{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html body .den-nav .nv::before{z-index:1!important;background:linear-gradient(180deg,rgba(255,255,255,.5) 0,rgba(255,255,255,.1) 40%,rgba(255,255,255,0) 58%),rgba(248,243,230,.78)!important;
+  -webkit-backdrop-filter:blur(24px) saturate(200%)!important;backdrop-filter:blur(24px) saturate(200%)!important}
+html[data-navy] body .den-nav .nv::before{background:linear-gradient(180deg,rgba(216,234,250,.26) 0,rgba(216,234,250,.06) 40%,rgba(216,234,250,0) 58%),rgba(10,48,86,.76)!important}
+html body .den-nav .nv::after{z-index:1!important}
+html body .den-nav .nv>.nv-thumb{z-index:2!important;-webkit-backdrop-filter:blur(22px) saturate(190%)!important;backdrop-filter:blur(22px) saturate(190%)!important}
+html body .den-nav .nv>.nv-links,html body .den-nav .nv>.nv-brand,html body .den-nav .nv>.nv-cta{position:relative;z-index:4!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;filter:none!important;transform:none!important;will-change:auto!important;background:transparent!important}
+html body .den-nav .nv button,html body .den-nav .nv button *{position:relative;z-index:4;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;filter:none!important;transform:none!important;will-change:auto!important;
+  -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility;font-weight:600;color:#241C16;text-shadow:none;pointer-events:auto;touch-action:manipulation}
+html body .den-nav .nv button[aria-current="page"]:not(.nv-brand){background:transparent!important;box-shadow:none!important;font-weight:700!important;touch-action:none}
+html[data-navy] body .den-nav .nv button,html[data-navy] body .den-nav .nv button *{color:#F7FBFF!important}
+html[data-navy] body .den-nav .nv button[aria-current="page"]:not(.nv-brand){background:transparent!important;box-shadow:none!important}
+html body .den-nav .nv>.nv-thumb,html body .den-nav .nv>.nv-thumb *{pointer-events:none!important}
+html:not([data-navy]) body .den-nav .nv :is(.nv-links,.nv-cta) button,html:not([data-navy]) body .den-nav .nv button.nv-cta{color:#241C16!important}
+html[data-navy] body .den-nav .nv :is(.nv-links,.nv-cta) button,html[data-navy] body .den-nav .nv button.nv-cta{color:#F7FBFF!important}
 </style>
 <style id="den-page-grad">
 /* Long-distance booth / Templates / Spotlight: no scene, parallax or scroll-following layer, just a calm static gradient per theme */
@@ -22859,11 +22954,15 @@ html:has(body[data-screen="ldr"]) :is(#screen-ldr,#screen-tpl,#screen-spot),html
     } finally { applying = false; } art.fp = artFp(a.state);
   }
 
+  /* 5) where the strip sits inside the backdrop */
+  var posFp = '';
+  setInterval(function () { var a = app(); if (!a || !live() || a.state.screen !== 'edit' || !a.state.ldPos) return; var f = a.state.ldPos.x + ',' + a.state.ldPos.y; if (f === posFp) return; posFp = f; send({ k: 'pos', v: a.state.ldPos }); }, 250);
   function recv(m) {
     var a = app(); if (!a || !m) return;
     if (m.k === 'stop') { if (a.state.running && !a.state.cancel) { stopSent = true; a.state.cancel = true; } }
     else if (m.k === 'ctl') applyCtl(m);
     else if (m.k === 'art') gotArt(m);
+    else if (m.k === 'pos') { var v = m.v; if (v && isFinite(v.x) && isFinite(v.y) && a.state.screen === 'edit') { a.state.ldPos = { x: Math.max(0, Math.min(1, +v.x)), y: Math.max(0, Math.min(1, +v.y)) }; posFp = v.x + ',' + v.y; try { a.schedulePreview(); } catch (e) { /* ignore */ } } }
     else if (m.k === 'nav') { applying = true; try { var b = m.to === 'result' && a.state.screen === 'edit' ? $('printBtn') : m.to === 'capture' && a.state.screen === 'edit' ? $('editBack') : null; if (b) b.click(); } finally { applying = false; } }
   }
   window.DenRoomSync = { recv: recv };
@@ -22882,4 +22981,71 @@ html:has(body[data-screen="ldr"]) :is(#screen-ldr,#screen-tpl,#screen-spot),html
 #viewfinder.db-split .db-tile{border-color:rgba(255,255,255,.9)!important;aspect-ratio:auto!important;max-height:none!important}
 #screen-capture.cam-full #viewfinder.db-split{width:100vw!important;height:100dvh!important}
 </style>
+<style id="den-ld-new">
+.ld-sw--stripes{background:center/cover url(bd/stripes.jpg)}
+.ld-sw--dotsred{background:center/cover url(bd/dotsred.jpg)}
+.ld-sw--dotsblack{background:center/cover url(bd/dotsblack.jpg)}
+.ld-sw--gingcord{background:center/cover url(bd/gingcord.jpg)}
+.ld-sw--leather{background:center/cover url(bd/leather.jpg)}
+/* + Add text */
+.txt-add{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 10px}
+#txtAdd{touch-action:manipulation;pointer-events:auto;min-height:44px}
+#txtBar{display:grid;gap:10px;margin:0 0 12px;padding:12px;border:2px solid var(--ink,#333);border-radius:14px;background:var(--paper,#fff)}
+#txtBar[hidden]{display:none}
+#txtInput{width:100%;min-height:44px;font:inherit;padding:8px 12px;border:2px solid var(--ink,#333);border-radius:10px;background:#fff;color:#222}
+.txt-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.txt-fnt{min-height:40px;padding:6px 12px;border:2px solid var(--ink,#333);border-radius:999px;background:transparent;color:inherit;cursor:pointer;touch-action:manipulation;font-size:1rem}
+.txt-fnt.is-on{background:var(--ink,#333);color:var(--paper,#fff)}
+.txt-col{width:34px;height:34px;border-radius:50%;border:2px solid var(--ink,#333);cursor:pointer;touch-action:manipulation;padding:0}
+.txt-col.is-on{outline:3px solid #2b6cb0;outline-offset:2px}
+html[data-navy] #txtBar{background:rgba(255,255,255,.06);border-color:rgba(216,234,250,.35)}
+html[data-navy] .txt-fnt{border-color:rgba(216,234,250,.5)}
+html[data-navy] .txt-fnt.is-on{background:#D8EAFA;color:#062B4D}
+#stripOverlay.sd-drag{cursor:grabbing}
+</style>
+<style id="den-result-ar">
+/* final strip: always its natural proportions (backdrop included); only ever scaled down uniformly to the dispenser slot */
+#stripImg.strip-img{width:100%;max-width:100%;height:auto;object-fit:contain}
+#outClip{max-width:100%}
+#toolbar.is-ready .tool,#screen-result .toolbar.is-ready button{pointer-events:auto;touch-action:manipulation}
+#screen-result .tool{touch-action:manipulation}
+#screen-result .tool>*{pointer-events:none}
+</style>
+<style id="den-logo-loop">
+/* cutout-letter logo: tiles keep their tilt and colours (also on Deep Navy); only the tiles float, the button stays still */
+html body .den-nav .nv button .nv-logo i.k0{color:#b5301f!important;background:#f7e6c0!important;transform:rotate(-5deg) translateY(1px)!important}
+html body .wh-foot .ft-logo .nv-logo i.k0{color:#b5301f!important;background:#f7e6c0!important;transform:rotate(-5deg) translateY(1px)!important}
+html body .den-nav .nv button .nv-logo i.k1{color:#fff!important;background:#1f3a5f!important;transform:rotate(3deg) translateY(0px)!important}
+html body .wh-foot .ft-logo .nv-logo i.k1{color:#fff!important;background:#1f3a5f!important;transform:rotate(3deg) translateY(0px)!important}
+html body .den-nav .nv button .nv-logo i.k2{color:#1d1d1d!important;background:#fff!important;transform:rotate(-2deg) translateY(-1px)!important}
+html body .wh-foot .ft-logo .nv-logo i.k2{color:#1d1d1d!important;background:#fff!important;transform:rotate(-2deg) translateY(-1px)!important}
+html body .den-nav .nv button .nv-logo i.k3{color:#2b2118!important;background:#e9b949!important;transform:rotate(4deg) translateY(0px)!important}
+html body .wh-foot .ft-logo .nv-logo i.k3{color:#2b2118!important;background:#e9b949!important;transform:rotate(4deg) translateY(0px)!important}
+html body .den-nav .nv button .nv-logo i.k4{color:#2d5a3a!important;background:#cfe6d0!important;transform:rotate(-4deg) translateY(1px)!important}
+html body .wh-foot .ft-logo .nv-logo i.k4{color:#2d5a3a!important;background:#cfe6d0!important;transform:rotate(-4deg) translateY(1px)!important}
+html body .den-nav .nv button .nv-logo i.k5{color:#fff!important;background:#c4452e!important;transform:rotate(2deg) translateY(-1px)!important}
+html body .wh-foot .ft-logo .nv-logo i.k5{color:#fff!important;background:#c4452e!important;transform:rotate(2deg) translateY(-1px)!important}
+html body .den-nav .nv button .nv-logo i.k6{color:#12304f!important;background:#a9c6e8!important;transform:rotate(-3deg) translateY(0px)!important}
+html body .wh-foot .ft-logo .nv-logo i.k6{color:#12304f!important;background:#a9c6e8!important;transform:rotate(-3deg) translateY(0px)!important}
+.nv-logo i{animation:denTile 3.8s ease-in-out infinite;animation-delay:calc(var(--d,0) * -1s);will-change:auto}
+@keyframes denTile{0%,100%{translate:0 0;rotate:0deg}25%{translate:0 -1.5px;rotate:1.5deg}75%{translate:0 1.5px;rotate:-1.5deg}}
+@media (prefers-reduced-motion:reduce){.nv-logo i{animation:none}}
+.nv-logo,.nv-logo *{pointer-events:none}
+html body .den-nav .nv-brand,.ft-logo{position:relative;z-index:6;pointer-events:auto;touch-action:manipulation;cursor:pointer}
+.ft-logo{display:inline-flex;align-items:center;min-height:44px;padding:4px 6px;margin:0;border:0;background:transparent;font:inherit;-webkit-tap-highlight-color:transparent}
+.ft-logo .nv-logo{gap:12px}
+.ft-logo .nv-logo i{font-size:clamp(1.5rem,5vw,2.1rem);padding:4px 5px 3px;margin:0 -1px;border-radius:3px}
+.wh-fbrand{display:inline-flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px}
+.wh-fbrand>span{align-self:center}
+html body .wh-foot .wh-fbrand{display:flex;width:100%;justify-content:center;text-align:center}
+</style>
+<script id="den-logo-loop-js">
+(function(){
+  var nl=document.querySelector('.den-nav .nv-logo'), fl=document.querySelector('#ftLogo .nv-logo'); if(!nl||!fl) return;
+  fl.innerHTML=nl.innerHTML;
+  [nl,fl].forEach(function(r){ var n=0; r.querySelectorAll('i').forEach(function(t){ t.style.setProperty('--d',(n++*0.22).toFixed(2)); }); });
+  var b=document.getElementById('ftLogo');
+  b.addEventListener('click',function(){ try{ var A=window.__denApp; if(A&&document.body.dataset.screen!=='landing') A.show('landing'); var l=document.getElementById('screen-landing'); if(l) l.scrollTo({top:0,behavior:'smooth'}); window.scrollTo({top:0,behavior:'smooth'}); }catch(e){} });
+})();
+</script>
 </body></html>
