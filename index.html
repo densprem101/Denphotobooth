@@ -23573,9 +23573,9 @@ html[data-navy] .fbsk-b{background:rgba(247,251,255,.92);border-color:rgba(247,2
     $('fbRestart').addEventListener('click',function(){ var b=$('fbRestart'); if(!restartT){ b.textContent='Tap again to restart'; restartT=setTimeout(function(){restartT=0;b.innerHTML='&#8634; Restart';},3000); return; } clearTimeout(restartT); restartT=0; b.innerHTML='&#8634; Restart'; S.W=600;S.H=1800;S.items=[];S.seq=0;S.bg='#fff8ea';S.radius=24;S.border=0;S.bc='#ffffff';S.layout={id:'s2',o:{n:3}};S.count=3;S.tpl=null;S.grad=null;S.bgk=null;S.bd=null;S.ft=zt();S.fp=zt();S.tex='none';S.str=70;S.sel=null; hist=[snap()];fut=[]; save(); render(); });
     var fr=$('fbFrame'); fr.addEventListener('dblclick',onDbl); fr.addEventListener('pointerdown',down); fr.addEventListener('pointermove',move); fr.addEventListener('pointerup',up); fr.addEventListener('pointercancel',up);
     $('fbStage').addEventListener('pointerdown',function(e){ if(e.target===$('fbStage')&&S.sel!==null){S.sel=null;render();} });
-    $('fbTabs').addEventListener('click',function(e){ var b=e.target.closest('button[data-t]'); if(!b) return; if(b.dataset.t===tab) collapsed=!collapsed; else {tab=b.dataset.t; collapsed=false; try{localStorage.setItem(TABK,tab);}catch(_){}} paintTabs(); setTimeout(fit,0); });
+    $('fbTabs').addEventListener('click',function(e){ var b=e.target.closest('button[data-t]'); if(!b) return; if(b.dataset.t===tab) collapsed=!collapsed; else {tab=b.dataset.t; collapsed=false; try{localStorage.setItem(TABK,tab);}catch(_){}} paintTabs(); setTimeout(fit,0); setTimeout(function(){ try{ if(window.matchMedia&&matchMedia('(orientation:landscape)').matches&&!collapsed) { var su=$('fbStudio'); su.scrollTo({top:su.scrollHeight,behavior:'smooth'}); } }catch(_){} },80); });
     document.addEventListener('keydown',key);
-    if(window.ResizeObserver) new ResizeObserver(fit).observe($('fbStage')); window.addEventListener('resize',fit);
+    if(window.ResizeObserver) new ResizeObserver(fit).observe($('fbStage')); window.addEventListener('resize',fit); window.addEventListener('orientationchange',function(){ setTimeout(fit,120); });
     buildPanels(); paintFmt(); paintTabs();
   }
   function paintFmt(){document.querySelectorAll('#fbStudio .fbs-fmt button').forEach(function(b){b.setAttribute('aria-checked',b.dataset.f===fmt?'true':'false');});}
@@ -23584,7 +23584,7 @@ html[data-navy] .fbsk-b{background:rgba(247,251,255,.92);border-color:rgba(247,2
     var p=$('fbPanel'); p.hidden=collapsed; p.setAttribute('aria-labelledby','fbTab-'+tab);
     p.querySelectorAll('.fbp').forEach(function(s){s.hidden=s.dataset.p!==tab;}); p.classList.toggle('is-tall',tab==='text'); if(tab==='text') ensureFontCss(); syncPanel(); if(tab==='layers'&&!collapsed) paintLayers(true);
   }
-  function fit(){var st=$('fbStage'); if(!st||!built) return; var aw=st.clientWidth-28, ah=st.clientHeight-28; if(aw<40||ah<40) return; scale=Math.max(.03,Math.min(aw/S.W,ah/S.H)); var f=$('fbFrame'); f.style.width=Math.round(S.W*scale)+'px'; f.style.height=Math.round(S.H*scale)+'px'; render();}
+  function fit(){var st=$('fbStage'); if(!st||!built) return; var pad=(window.matchMedia&&matchMedia('(orientation:landscape)').matches)?24:28, aw=st.clientWidth-pad, ah=st.clientHeight-pad; if(aw<40||ah<40) return; scale=Math.max(.03,Math.min(aw/S.W,ah/S.H)); var f=$('fbFrame'); f.style.width=Math.round(S.W*scale)+'px'; f.style.height=Math.round(S.H*scale)+'px'; render();}
   function render(){
     if(!built) return; var f=$('fbFrame'); f.style.width=Math.round(S.W*scale)+'px'; f.style.height=Math.round(S.H*scale)+'px'; f.classList.toggle('has-tpl',!!S.tpl); f.style.background=S.tpl?'':cssPaper(); f.textContent='';
     if(S.tpl&&IM[S.tpl]&&IM[S.tpl].url){var ti=document.createElement('img'); ti.className='fb-tpl'; ti.alt=''; ti.draggable=false; ti.src=IM[S.tpl].url; f.appendChild(ti);}
@@ -24176,7 +24176,7 @@ html[data-navy] .fbsk-b{background:rgba(247,251,255,.92);border-color:rgba(247,2
   function pubFail(code){
     PUB.busy=false; $('fbPubSend').innerHTML='Send it in &#10024;';
     var E={unauthorized:'Please log in first (in Settings), then tap Send it in again. Your answers stay here.',forbidden:'Please reload the page and try again.',too_many:'You have sent a few already. Please try again later.',busy:'We have a lot of frames waiting right now. Please try again later.',too_large:'This frame is too big to send. Try fewer or smaller uploads.',bad_size:'This frame\u2019s shape is not supported yet. Use a 2\u00d76 strip or a 4\u00d76 print.',bad_layout:'This frame\u2019s layout is not supported yet. Use a 2\u00d76 strip (2\u20134 photos) or a 4\u00d76 print (6 photos).',bad_type:'Could not pack the frame. Please try again.',bad_fields:'Please check the name fields and your Instagram.',net:'No connection. Please try again. Your answers stay here.'};
-    PUB.keepMsg=E[code]||'Could not send it. Please try again.'; pubCheck(); $('fbPubMsg').className='fbpm-msg is-bad'; }
+    PUB.keepMsg=E[code]||('Could not send it. Please try again. (code: '+String(code||'none').slice(0,30)+(PUB.st?' / '+PUB.st:'')+')'); pubCheck(); $('fbPubMsg').className='fbpm-msg is-bad'; }
   function pubDone(f){
     PUB.busy=false; PUB.vals.name=''; PUB.vals.note=''; $('fbPubSend').innerHTML='Send it in &#10024;'; $('fbPubMsg').textContent='';
     var c=$('fbPubCard'); c.classList.add('is-done'); c.scrollTop=0; try{ $('fbPubDoneBtn').focus({preventScroll:true}); }catch(e){}
@@ -24188,7 +24188,7 @@ html[data-navy] .fbsk-b{background:rgba(247,251,255,.92);border-color:rgba(247,2
       var fd=new FormData(); fd.append('png',blob,'frame.png'); fd.append('meta',JSON.stringify(pubMeta(f,key)));
       return fetch('/api/frames/submit',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'X-Den-Cloud':'1'},body:fd});   // same site, same login cookie, nothing else touched
     }).then(function(r){ return r.json().catch(function(){return {};}).then(function(j){ return {r:r,j:j}; }); })
-    .then(function(x){ if(x.r.ok&&x.j.ok) pubDone(f); else pubFail(x.j&&x.j.error); })
+    .then(function(x){ PUB.st=x.r.status; if(x.r.ok&&x.j.ok) pubDone(f); else pubFail(x.j&&x.j.error); })
     .catch(function(){ pubFail('net'); });
   }
   /* ---- export ---- */
@@ -24476,5 +24476,24 @@ html[data-navy] .fbpm-go{box-shadow:none}
 /* every control answers a single tap */
 #fbPubM,#fbPubM *{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 #fbPubM button,#fbPubM input,#fbPubM textarea,#fbPubM label{pointer-events:auto}
+</style>
+<style id="den-fb-landscape">
+/* Part 62: bigger Create-your-frame canvas in landscape. Same look in the whimsical theme and Deep Navy: only sizes and spacing change. */
+.fbs-stage,.fbs-frame{pointer-events:auto}
+@media (orientation:landscape){
+  #fbStudio{overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scroll-padding:12px}
+  #fbStudio>*{flex-shrink:0}
+  .fbs-stage{flex:none;height:clamp(420px,56vh,520px);min-height:420px;margin:12px 0 16px}
+  .fbs-tools{gap:10px 8px;margin:0;padding:2px 0}
+  .fbs-tools button,.fbs-count{min-height:46px;touch-action:manipulation;pointer-events:auto}
+  .fbs-note{margin:14px auto 0;padding:0 8px 4px;font-size:.78rem;line-height:1.6;letter-spacing:.005em}
+  .fbs-panel{margin-top:12px}
+  .fbs-panel,.fbs-panel.is-tall{max-height:min(34vh,300px)}
+  .fbs-tabs{margin-top:12px;margin-bottom:2px;position:sticky;bottom:0;z-index:6;box-shadow:0 -10px 14px -10px rgba(0,0,0,.25)}
+}
+@media (orientation:landscape) and (max-height:520px){
+  .fbs-stage{height:clamp(300px,74vh,420px);min-height:300px;margin:8px 0 12px}
+  .fbs-note{font-size:.72rem;margin-top:10px}
+}
 </style>
 </body></html>
