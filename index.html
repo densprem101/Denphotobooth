@@ -6177,6 +6177,7 @@ A.strips.dengrid3x4={a:"data:image/webp;base64,UklGRtwCAABXRUJQVlA4TNACAAAvg8MrE
     try { return await countdownRun(sec, onLast); } finally { state.counting = false; HI5.n = 0; }
   }
   async function countdownRun(sec, onLast) {
+    if (!(sec >= 1)) { try { if (onLast) onLast(); } catch (e) { /* optional */ } return true; }          // timer Off: no numbers, straight to the shot
     for (let n = sec; n >= 1; n--) {
       showCount(n);
       try { if (window.DenSfx && DenSfx.countTick) DenSfx.countTick(n === 1); } catch (e) { /* sound is optional */ }
@@ -12865,6 +12866,13 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
 
     window.addEventListener('pagehide', () => { stopCamera(); warmDrop(); });
     document.addEventListener('visibilitychange', () => { if (document.hidden) warmDrop(); });   // never keep a hidden tab's camera on
+    let camSleep = false;                                                   // the capture camera also sleeps while the app is in the background, and wakes when it is back
+    document.addEventListener('visibilitychange', () => {
+      try {
+        if (document.hidden) { if (state.screen === 'capture' && state.stream && !state.running && !state.counting) { camSleep = true; stopCamera(); } }
+        else if (camSleep) { camSleep = false; if (state.screen === 'capture' && !state.uploadMode && !state.stream) { const r = startCamera(); if (r && r.catch) r.catch(() => {}); } }
+      } catch (e) { /* never let the camera lifecycle break the page */ }
+    });
     ensureFonts().then(() => { if (state.screen === 'edit') { renderTemplateMinis(); schedulePreview(); } });
   }
 
@@ -16721,7 +16729,8 @@ html body.has-nav #screen-landing .wh-left{margin-top:0}
     if (keepSel) { var again = body.querySelector('.tp-card[data-l="' + keepSel.split('|')[0] + '"][data-t="' + keepSel.split('|')[1] + '"]'); if (again) pick(again); else { sel = null; $('tpStart').hidden = true; } }
     [700, 2200].forEach(function (ms) { redoT.push(setTimeout(function () { redo.forEach(function (r) { try { A().tplThumb(r[0], r[1], r[2]); } catch (e) { /* ignore */ } }); }, ms)); });   // artwork that loads late
   }
-  window.addEventListener('den-tpl-sync', function () { var sc = $('screen-tpl'); if (built && sc && !sc.hidden) buildTpl(); });
+  var syncT = 0;
+  window.addEventListener('den-tpl-sync', function () { clearTimeout(syncT); syncT = setTimeout(function () { try { var sc = $('screen-tpl'); if (built && sc && !sc.hidden) buildTpl(); } catch (e) { /* the page rebuilds on the next change */ } }, 140); });   // several changes in a row rebuild the page once
   /* A click / tap on a template card ONLY selects it (and shows its Start button). Capture opens only when Start is pressed on the card that was ALREADY selected before this click. */
   $('tplPgBody').addEventListener('click', function (e) {
     var c = e.target.closest && e.target.closest('.tp-card'); if (!c) return;
@@ -16735,8 +16744,43 @@ html body.has-nav #screen-landing .wh-left{margin-top:0}
     if (window.DenBooth && DenBooth.active && DenBooth.active()) { toast('Leave your online booth first to use the Templates page.'); return; }
     if (sel.layout === '__orphan') { toast("This template's layout was deleted. Add that layout again, or re-upload the template in Settings > Templates."); return; }
     if (sel.layout === 'idcard') { var i = parseInt(sel.tpl.slice(3), 10); try { DenIdCard.open(i); } catch (e) { toast('Could not open the ID card.'); } return; }
-    if (!A().tplStart(sel.layout, sel.tpl)) toast('Could not start with that template.');
+    var lid = sel.layout, tid = sel.tpl;
+    tmrOpen(function (sec) {
+      try { if (typeof sec === 'number' && A().state) A().state.delay = sec; } catch (e) { /* keeps the last timer */ }
+      var ok = false; try { ok = A().tplStart(lid, tid); } catch (e) { ok = false; }
+      if (!ok) toast('Could not start with that template.');
+    });
   });
+  /* ---------- Timer pop-up: shown when Start is pressed on a template. One tap on 1s to 5s (the same range as Set up your layout) starts the camera with that countdown. ---------- */
+  var TM = { el: null, cb: null };
+  function tmrBuild() {
+    if (TM.el) return TM.el;
+    var d = document.createElement('div'); d.className = 'tmr-scrim'; d.id = 'tmrPop'; d.hidden = true;
+    d.innerHTML = '<div class="tmr-card" role="dialog" aria-modal="true" aria-labelledby="tmrTitle"><button type="button" class="tmr-x" data-tm="x" aria-label="Close">&times;</button>' +
+      '<h2 id="tmrTitle">Set your timer</h2><p class="tmr-sub">Seconds before each photo</p>' +
+      '<div class="tmr-opts" role="group" aria-label="Timer seconds">' + [1, 2, 3, 4, 5].map(function (n) { return '<button type="button" class="tmr-opt" data-s="' + n + '" aria-label="' + n + (n === 1 ? ' second' : ' seconds') + '">' + n + '<small>s</small></button>'; }).join('') + '</div>' +
+      '<button type="button" class="tmr-cancel" data-tm="x">Cancel</button></div>';
+    document.body.appendChild(d); TM.el = d;
+    d.addEventListener('click', function (e) {
+      var t = e.target; if (t === d || (t.closest && t.closest('[data-tm="x"]'))) { tmrClose(); return; }
+      var b = t.closest && t.closest('.tmr-opt'); if (!b) return;
+      var cb = TM.cb, sec = Math.min(5, Math.max(1, Number(b.getAttribute('data-s')) || 3)); tmrClose(true); if (cb) { try { cb(sec); } catch (err) { toast('Could not start. Please try again.'); } }
+    });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && TM.el && !TM.el.hidden) { e.stopPropagation(); tmrClose(); } }, true);
+    return d;
+  }
+  function tmrOpen(cb) {
+    var d; try { d = tmrBuild(); } catch (e) { d = null; }
+    if (!d) { cb(null); return; }                                    // pop-up could not be drawn: start with the current timer, never block
+    TM.cb = cb; var cur = -1; try { cur = Number(A().state.delay); } catch (e) { cur = -1; }
+    var first = null; d.querySelectorAll('.tmr-opt').forEach(function (b) { var on = Number(b.getAttribute('data-s')) === cur; b.setAttribute('aria-pressed', on ? 'true' : 'false'); if (on) first = b; });
+    d.hidden = false; document.documentElement.classList.add('tmr-open');
+    setTimeout(function () { try { (first || d.querySelector('.tmr-opt')).focus({ preventScroll: true }); } catch (e) { /* ignore */ } }, 30);
+  }
+  function tmrClose(picked) {
+    if (!TM.el) return; TM.el.hidden = true; document.documentElement.classList.remove('tmr-open'); if (!picked) TM.cb = null;
+    if (!picked) { try { $('tpStartBtn').focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
+  }
   var scr = $('screen-tpl'); if (scr) new MutationObserver(function () { if (!scr.hidden) buildTpl(); }).observe(scr, { attributes: true, attributeFilter: ['hidden'] });
 })();
 </script>
@@ -25177,4 +25221,102 @@ html[data-navy] #evModal > .ev-row { background: var(--paper, #062B4D); }
 html body.ev-live .den-nav, html body.ev-live .den-nav * { visibility: hidden !important; pointer-events: none !important; }
 body.ev-live #evExit:not([hidden]) { position: fixed; z-index: 2147482000; pointer-events: auto !important; }
 </style>
+<style id="den-timer-perf">
+/* ===== Timer pop-up (Templates > Start). Whimsical look by default, Deep Navy (#062B4D) when html[data-navy]. Single-tap targets. ===== */
+.tmr-scrim { position: fixed; inset: 0; z-index: 2147482300; display: grid; place-items: center; padding: 16px; background: rgba(63,75,92,.6); touch-action: manipulation; }
+.tmr-scrim[hidden] { display: none; }
+.tmr-card { position: relative; width: min(340px, 100%); box-sizing: border-box; padding: 20px 18px 16px; text-align: center; background: var(--paper, #fbf7ee); color: var(--ink, #2b3340); border: 2px solid var(--ink, #2b3340); border-radius: 18px; box-shadow: 5px 6px 0 var(--beige-deep, #e3d6b8); transform: translateZ(0); animation: tmr-in .16s ease-out both; }
+.tmr-card h2 { color: inherit !important; margin: 0 0 2px; font: 700 1.35rem/1.2 var(--font-display, inherit); }
+.tmr-sub { margin: 0 0 14px; font-size: .9rem; opacity: .75; }
+.tmr-opts { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.tmr-opt { align-items: center; pointer-events: auto; touch-action: manipulation; -webkit-tap-highlight-color: transparent; cursor: pointer; min-height: 58px; padding: 0; border-radius: 14px; border: 2px solid var(--ink, #2b3340); background: #fff; color: inherit; font: 700 1.45rem/1 var(--font-display, inherit); display: flex; justify-content: center; gap: 1px; }
+.tmr-opt small { font-size: .85rem; font-weight: 600; margin-left: 1px; margin-top: .45em; color: inherit; opacity: 1; }
+.tmr-opt[aria-pressed="true"] { background: var(--ink, #2b3340); color: var(--paper, #fbf7ee); }
+.tmr-opt:active { transform: scale(.97); }
+.tmr-cancel { pointer-events: auto; touch-action: manipulation; cursor: pointer; margin-top: 12px; width: 100%; min-height: 44px; border: 0; background: transparent; color: inherit; font: 600 1rem/1 inherit; text-decoration: underline; text-underline-offset: 3px; opacity: .85; }
+.tmr-x { pointer-events: auto; touch-action: manipulation; cursor: pointer; position: absolute; top: 6px; right: 6px; width: 44px; height: 44px; border: 0; background: transparent; color: inherit; font-size: 1.8rem; line-height: 1; }
+@keyframes tmr-in { from { opacity: 0; transform: translateY(8px) scale(.97); } to { opacity: 1; transform: none; } }
+html[data-navy] .tmr-scrim { background: rgba(3,20,36,.72); }
+html[data-navy] .tmr-card { background: #062B4D; color: #eef3f8; border: 1px solid rgba(238,243,248,.35); box-shadow: 0 10px 30px rgba(0,0,0,.45); border-radius: 16px; }
+html[data-navy] .tmr-opt { background: rgba(238,243,248,.07); color: #eef3f8; border: 1px solid rgba(238,243,248,.3); }
+html[data-navy] .tmr-opt[aria-pressed="true"] { background: #cfe6fa; color: #062B4D; border-color: #cfe6fa; }
+html.reduce-motion .tmr-card { animation: none; }
+
+/* ===== Smoothness on phones / PWA / Android app WebView. Presentation only: no storage, cookies or network involved. ===== */
+html.den-paused *, html.den-paused *::before, html.den-paused *::after { animation-play-state: paused !important; }   /* app in the background: nothing keeps animating */
+body[data-screen="capture"] #circusBg *, body[data-screen="edit"] #circusBg *, body[data-screen="result"] #circusBg *,
+body[data-screen="capture"] .wh-deco *, body[data-screen="edit"] .wh-deco *, body[data-screen="result"] .wh-deco * { animation-play-state: paused !important; }   /* the camera / editor get the whole GPU */
+html.den-lite *, html.den-lite *::before, html.den-lite *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }   /* blur is the main cause of stutter on Android WebView */
+.tp-sec { content-visibility: auto; contain-intrinsic-size: auto 420px; }                    /* off-screen template rows are not painted until scrolled to */
+button, a, [role="button"], label, summary, select, input { touch-action: manipulation; }
+</style>
+<script id="den-perf-js">
+(function () {
+  'use strict';
+  var d = document, h = d.documentElement;
+  try {   /* Android app (WebView), installed PWA on Android and low-memory phones get the lighter look */
+    var ua = navigator.userAgent || '', low = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4;
+    if (/Android/i.test(ua) || low) h.classList.add('den-lite');
+  } catch (e) { /* ignore */ }
+  function vis() { try { h.classList.toggle('den-paused', !!d.hidden); } catch (e) { /* ignore */ } }
+  try { d.addEventListener('visibilitychange', vis); vis(); } catch (e) { /* ignore */ }
+  /* a stray error in one feature must never freeze taps: log a few, never rethrow */
+  var n = 0;
+  try {
+    window.addEventListener('error', function (e) { if (n++ < 15 && window.console && e && e.message) console.warn('[den]', e.message); });
+    window.addEventListener('unhandledrejection', function (e) { try { if (n++ < 15 && window.console) console.warn('[den] promise', e && e.reason && (e.reason.message || e.reason)); e.preventDefault(); } catch (x) { /* ignore */ } });
+  } catch (e) { /* ignore */ }
+})();
+</script>
+<style id="den-tap-fix">
+/* Part 86: first-tap Launch and generous touch targets (PWA, Android app WebView, phones). Presentation only; same look in the whimsical theme and Deep Navy. */
+#evLaunch, #wsLaunch, #evCustom, #evEnd, #evClear, #evMdOpen, #evPkOpen {
+  min-height: 48px; padding: 12px 18px; position: relative; z-index: 30;
+  pointer-events: auto !important; touch-action: manipulation; -webkit-tap-highlight-color: transparent; cursor: pointer;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+#evName, #evPin {
+  min-height: 48px; padding: 12px 14px; font-size: 16px; position: relative; z-index: 30;
+  pointer-events: auto !important; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+#evX, .evpk-x { width: 48px; height: 48px; pointer-events: auto !important; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+/* the top-left X that ends a launched event: a bigger invisible hit area, the same small look */
+#evExit { width: 56px; height: 56px; top: env(safe-area-inset-top, 0px); left: env(safe-area-inset-left, 0px); pointer-events: auto !important; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+/* custom welcome editor controls */
+#wsEd #wsClose, #wsEd #wsFsX, #evX { min-width: 48px !important; min-height: 48px !important; }
+#wsEd .ev-b, #wsEd .ws-tab { min-height: 48px; padding-top: 10px; padding-bottom: 10px; pointer-events: auto; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+#wsEd .wsed-top { position: relative; z-index: 30; }
+#wsEd .ev-b.sm { padding-left: 14px; padding-right: 14px; }
+/* nothing invisible may sit over these while the pop-ups are open */
+#evModal { touch-action: pan-y; }
+#evScrim, #evPkScrim { touch-action: none; }
+@media (max-width: 420px) { .tmr-opts { gap: 6px; } .tmr-opt { font-size: 1.3rem; } }
+</style>
+<script id="den-tap-js">
+/* First-tap actions. A tap on Launch / the end-event X / the pop-up closers fires the moment the finger lifts, so a finger that wobbles,
+   a keyboard that shifts the layout, or a dropped "click" can no longer swallow it. The browser's own click that follows is swallowed
+   (so nothing underneath is hit by accident). No cookies, tokens, storage or network are touched. */
+(function () {
+  'use strict';
+  var SEL = '#evLaunch, #wsLaunch, #evExit, #evX, #evCustom, #evEnd', st = null, mute = 0;
+  function hit(e) { return e.target && e.target.closest ? e.target.closest(SEL) : null; }
+  window.addEventListener('pointerdown', function (e) {
+    if (e.pointerType === 'mouse' && e.button !== 0) { st = null; return; }
+    var b = hit(e); st = b && !b.disabled ? { b: b, id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now() } : null;
+  }, true);
+  window.addEventListener('pointercancel', function () { st = null; }, true);
+  window.addEventListener('pointerup', function (e) {
+    var s = st; st = null; if (!s || e.pointerId !== s.id) return;
+    var b = hit(e) || s.b;                                                    // touch pointers stay with the element they started on
+    if (b !== s.b || b.disabled || b.hidden) return;
+    if (Math.abs(e.clientX - s.x) > 16 || Math.abs(e.clientY - s.y) > 16) return;   // a drag / scroll is not a tap
+    if (performance.now() - s.t > 1500) return;                               // a long press is not a tap
+    mute = Date.now() + 500;
+    try { b.click(); } catch (err) { mute = 0; }
+  }, true);
+  window.addEventListener('click', function (e) {
+    if (mute > Date.now() && e.isTrusted) { e.stopImmediatePropagation(); e.preventDefault(); }   // the same tap arriving a second time
+  }, true);
+})();
+</script>
 </body></html>
