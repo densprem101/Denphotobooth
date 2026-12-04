@@ -13010,7 +13010,14 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
         const vids = ev.layers.map((l, i) => l.type === 'video' ? Object.assign({}, l, { src: '', z: i }) : null).filter(Boolean);       // a video's settings stay in the saved event; the video file itself goes to the media store below
         localStorage.setItem(KEY, JSON.stringify(Object.assign({}, ev, { layers: ev.layers.filter((l) => l.type !== 'video').concat(vids, PEND) })));
       }
-      catch (e) { toast('Too large to keep after reload. Try smaller pictures.'); }
+      catch (e) {
+        try {   // too big for this browser's storage: keep everything except the oversized pictures, so the event itself still saves and launches
+          const slim = ev.layers.filter((l) => !(l.type === 'image' && String(l.src || '').length > 350000));
+          const vids2 = slim.map((l, i) => l.type === 'video' ? Object.assign({}, l, { src: '', z: i }) : null).filter(Boolean);
+          localStorage.setItem(KEY, JSON.stringify(Object.assign({}, ev, { layers: slim.filter((l) => l.type !== 'video').concat(vids2, PEND) })));
+          toast('Picture is large: it shows now, but will not be kept after a reload.');
+        } catch (e2) { toast('Too large to keep after reload. Try smaller pictures.'); }
+      }
       persistMedia();
     }, 250);
   }
@@ -13225,7 +13232,21 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
   function readImg(f) {
     return new Promise((ok, no) => {
       const fr = new FileReader();
-      fr.onload = () => { const im = new Image(); im.onload = () => { const s = Math.min(1, 1600 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * s); c.height = Math.round(im.height * s); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); ok({ src: c.toDataURL(/png|gif|webp|svg/.test(f.type) ? 'image/png' : 'image/jpeg', .88), r: c.width / c.height }); }; im.onerror = no; im.src = fr.result; };
+      fr.onload = () => { const im = new Image(); im.onload = () => {
+        try {
+          let s = Math.min(1, 1600 / Math.max(im.width, im.height)), out = '', c;
+          const alphaType = /png|gif|webp|svg/.test(f.type);
+          const draw = (k) => { c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.width * k)); c.height = Math.max(1, Math.round(im.height * k)); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); };
+          draw(s);
+          let alpha = false;
+          if (alphaType) { try { const t = document.createElement('canvas'); t.width = 48; t.height = 48; const x = t.getContext('2d'); x.drawImage(c, 0, 0, 48, 48); const d = x.getImageData(0, 0, 48, 48).data; for (let i = 3; i < d.length; i += 4) if (d[i] < 250) { alpha = true; break; } } catch (e) { alpha = true; } }
+          for (let tries = 0; tries < 6; tries++) {      // keep each picture small enough for the browser's storage, so Launch never fails on size
+            out = alpha ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', Math.max(.55, .88 - tries * .07));
+            if (out.length <= 700000) break; s *= .82; draw(s);
+          }
+          ok({ src: out, r: c.width / c.height });
+        } catch (e) { no(e); }
+      }; im.onerror = no; im.src = fr.result; };
       fr.onerror = no; fr.readAsDataURL(f);
     });
   }
@@ -13442,14 +13463,29 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     ev.layers.forEach((l) => { if (l.type === 'text' && l.auto) l.text = n || 'Welcome'; });
     ev.name = n; save(); return n;
   }
-  function launch() {
+  let launchBusy = false;
+  function launch() {                                                     // one tap = one launch; a second tap inside 0.7 s is the same tap arriving twice
+    if (launchBusy) return; launchBusy = true; setTimeout(() => { launchBusy = false; }, 700);
+    try { launchRun(); }
+    catch (err) {
+      try { ev.launched = true; if (!ev.layers.length) defaults(); const st = (fn) => { try { fn(); } catch (e) { /* keep going */ } }; st(closeEvent); st(closeEditor); st(apply); st(save); }
+      catch (e2) { toast('Could not launch. Please tap Launch again.'); }
+    }
+  }
+  function launchRun() {
+    const st = (fn) => { try { fn(); } catch (e) { /* one failing helper must never stop the launch */ } };
     if (!$('evModal').hidden && !pinSave()) return;
     const n = $('evModal').hidden ? ev.name : setName();
-    if (!n) { if ($('evModal').hidden) { closeEditorKeep(); openEvent(); } $('evMsg').textContent = 'Give your event a name to launch it.'; $('evMsg').className = 'ev-msg err'; $('evName').focus(); return; }
+    if (!n) {
+      if (document.documentElement.getAttribute('data-auth') !== 'in') { toast('Please log in to launch an event.'); return; }
+      if ($('evModal').hidden) { st(closeEditorKeep); openEvent(); }
+      $('evMsg').textContent = 'Give your event a name to launch it.'; $('evMsg').className = 'ev-msg err'; toast('Give your event a name to launch it.'); try { $('evName').focus({ preventScroll: false }); } catch (e) { /* ignore */ } return;
+    }
     if (!ev.layers.length) defaults();
-    ev.launched = true; closeEvent(); closeEditor(); apply(); save();
+    ev.launched = true; st(closeEvent); st(closeEditor); st(apply); st(save);
+    if ($('evScreen').hidden && (document.body.dataset.screen || 'landing') === 'landing') { st(() => { $('evScreen').hidden = false; $('evBrand').hidden = false; if ($('evExit')) $('evExit').hidden = false; document.body.classList.add('ev-live'); paint($('evStage'), false); }); }
     try { const A = window.__denApp; if (A && A.show && document.body.dataset.screen !== 'landing') A.show('landing'); } catch (e) { /* the welcome screen shows as soon as the booth is back on its first screen */ }   // launched from the setup / capture / edit screens: bring the guests back to the welcome screen, otherwise it never appears
-    toast('Event launched: ' + ev.name + (dparse(ev.date) ? ' · ' + dfmt(dparse(ev.date), { month: 'short', day: 'numeric', year: 'numeric' }) : ''));
+    toast('Event launched: ' + ev.name + (dparse(ev.date) ? ' \u00b7 ' + dfmt(dparse(ev.date), { month: 'short', day: 'numeric', year: 'numeric' }) : ''));
     setTimeout(() => { try { const d = document.documentElement; if (d.requestFullscreen) d.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); } catch (e) {} }, 120);
   }
   function closeEditorKeep() { exitFs(); $('wsEd').hidden = true; liveSync(); }
@@ -13647,6 +13683,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     tapBind($('evX'), closeEvent); tapBind($('wsClose'), closeEditor); $('evScrim').onclick = closeEvent;
     $('evCustom').onclick = () => { setName(); openEditor(); };
     $('evClear').onclick = clearEvent; $('evLaunch').onclick = launch; $('wsLaunch').onclick = launch; $('evEnd').onclick = endEvent;
+    document.addEventListener('click', (e) => { const b = e.target && e.target.closest ? e.target.closest('#evLaunch, #wsLaunch') : null; if (b && !b.disabled) launch(); }, true);   // same action, caught before anything else can swallow the tap
     $('evName').addEventListener('keydown', (e) => { if (e.key === 'Enter') launch(); });
     calInit();
     $('evSyncOn').onchange = () => { ev.sync.on = $('evSyncOn').checked; save(); syncMsg(); };
@@ -25127,5 +25164,17 @@ html[data-navy] .vf-crop { border-color: #9cc3e6; }
   #screen-capture:is([data-n="5"], [data-n="6"], [data-n="7"], [data-n="8"]) .slots { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
 }
 @media (max-width: 760px) { #screen-capture .cam-tools { gap: 6px; } }
+</style>
+<style id="den-launch-fix">
+/* Launch + end-event X: always tappable on a single tap, in the whimsical and Deep Navy themes. Presentation only. */
+#evLaunch, #wsLaunch, #evExit, #evCustom { pointer-events: auto !important; touch-action: manipulation; -webkit-tap-highlight-color: transparent; cursor: pointer; }
+#evLaunch, #wsLaunch { position: relative; z-index: 3; min-height: 44px; }
+#evModal > .ev-row { position: sticky; bottom: 0; z-index: 4; background: var(--paper, #fbf7ee); padding: 8px 0 6px; }
+html[data-navy] #evModal > .ev-row { background: var(--paper, #062B4D); }
+#evScreen:not([hidden]) { pointer-events: auto; }
+#evExit:not([hidden]) { z-index: 67; }
+/* While an event is launched the welcome screen is a full-screen poster with no menu: the booth's own top bar / header buttons underneath must never sit above (or take taps meant for) the end-event X. */
+html body.ev-live .den-nav, html body.ev-live .den-nav * { visibility: hidden !important; pointer-events: none !important; }
+body.ev-live #evExit:not([hidden]) { position: fixed; z-index: 2147482000; pointer-events: auto !important; }
 </style>
 </body></html>
