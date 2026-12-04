@@ -3952,9 +3952,12 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
         <p class="wh-eyebrow">Community</p>
         <h2 class="wh-h" id="whFeatH">DEN PICKS</h2>
         <p class="dp-desc" id="dpDesc"></p>
+        <div class="dp-wk" id="dpWk" hidden><span class="dp-wk-pill" id="dpWkPill" aria-live="polite">Week 1</span></div>
+        <div class="dp-bw"><button type="button" class="dp-wk-b dp-wk-prev" data-d="-1" aria-label="Previous week">&lsaquo;</button>
         <div class="dp-board" id="dpBoard"><div class="dp-in" id="ftTrack"></div></div>
+        <button type="button" class="dp-wk-b dp-wk-next" data-d="1" aria-label="Next week">&rsaquo;</button></div>
         <div class="dp-pills" id="dpPills"></div>
-        <p class="dp-getw"><button type="button" class="dp-get" id="dpGet">Get featured</button></p>
+        <p class="dp-getw"><button type="button" class="dp-get" id="dpGet">Get featured</button><button type="button" class="dp-sec" data-wk-play>Play slideshow</button><button type="button" class="dp-sec" data-wk-arch>Archive</button></p>
       </section>
       <section class="wh-sec" id="whFeatHome" aria-label="DEN PICKS" hidden></section>
       <section class="wh-sec" id="whHow" aria-labelledby="whHowH" aria-roledescription="carousel" data-i="0">
@@ -11840,7 +11843,7 @@ A.strips.dengrid3x4={a:"data:image/webp;base64,UklGRtwCAABXRUJQVlA4TNACAAAvg8MrE
       + '<label>Recovery code (paste under "Restore from link or code")</label><textarea class="own-out" id="ownBCode" readonly></textarea><button type="button" class="own-btn" data-cp="ownBCode">Copy code</button>'
       + '<label>Message to send the customer</label><textarea class="own-out" id="ownBText" readonly></textarea><button type="button" class="own-btn" data-cp="ownBText">Copy message</button></div></div></section>'
       + '<section class="own-v" data-v="strip" hidden><div class="own-note">Everything people posted under "Message on the Strip". Delete removes it from the live banner right away. It never touches anybody\'s login.</div><div class="own-list" id="ownStripList"><div class="own-row"><span>Loading...</span></div></div><button type="button" class="own-btn" id="ownStripRef">Refresh</button><div class="own-msg" id="ownStripMsg" role="status" aria-live="polite"></div></section>'
-      + '<section class="own-v" data-v="feat" hidden><div class="own-note">DEN PICKS shows on the front page for everybody. Only you can change it. Changes go live right away.</div><div class="own-box" id="ownSubBox" hidden><div class="own-subhd"><button type="button" class="own-btn p" id="ownSubTog" aria-expanded="false" aria-controls="ownSubPane">Spotlight submissions <span class="own-subn" id="ownSubN"></span></button><button type="button" class="own-btn" id="ownSubRef">Refresh</button></div><div id="ownSubPane" hidden><div class="own-note">Photos people sent from the Get featured form. Approve to board publishes it on the public board (max 6) and clears it from the queue. Save Photo downloads it to your device, then deletes it. Remove deletes it without saving.</div><div id="ownSubList"></div></div><div class="own-msg" id="ownSubMsg"></div></div><div class="own-box"><b>Add strips (max 6)</b><label for="ownFC">Caption (optional)</label><input id="ownFC" type="text" maxlength="80" autocomplete="off" placeholder="Week favorite"><label for="ownFU">Instagram username (optional)</label><input id="ownFU" type="text" maxlength="40" autocomplete="off" placeholder="neutralinthenines"><input id="ownFF" type="file" accept="image/*" multiple hidden><div class="own-drop" id="ownFDrop">Drag &amp; drop strips here<br><button type="button" class="own-btn p" id="ownFAdd">or choose photos</button></div><div class="own-msg" id="ownFMsg"></div></div>'
+      + '<section class="own-v" data-v="feat" hidden><div class="own-note">DEN PICKS shows on the front page for everybody. Only you can change it. Changes go live right away.</div><div class="own-box" id="ownSubBox" hidden><div class="own-subhd"><button type="button" class="own-btn p" id="ownSubTog" aria-expanded="false" aria-controls="ownSubPane">Spotlight submissions <span class="own-subn" id="ownSubN"></span></button><button type="button" class="own-btn" id="ownSubRef">Refresh</button></div><div id="ownSubPane" hidden><div class="own-note">Photos people sent from the Get featured form. Approve to board publishes it on the public board (max 6) and clears it from the queue. Save Photo downloads it to your device, then deletes it. Remove deletes it without saving.</div><div id="ownSubList"></div></div><div class="own-msg" id="ownSubMsg"></div></div><div class="own-box"><b>Weeks</b><div class="own-note" id="ownWkNote"></div><label for="ownWkNum">Next week number</label><input id="ownWkNum" type="number" min="1" max="999" inputmode="numeric"><label for="ownWkDate">Week starts on (Sunday)</label><input id="ownWkDate" type="date"><button type="button" class="own-btn p" id="ownWkNew">Start a new week</button><div class="own-msg" id="ownWkMsg"></div></div><div class="own-box"><b>Add strips to the current week</b><label for="ownFC">Caption (optional)</label><input id="ownFC" type="text" maxlength="72" autocomplete="off" placeholder="Week favorite"><label for="ownFU">Instagram username (optional)</label><input id="ownFU" type="text" maxlength="40" autocomplete="off" placeholder="neutralinthenines"><input id="ownFF" type="file" accept="image/*" multiple hidden><div class="own-drop" id="ownFDrop">Drag &amp; drop strips here<br><button type="button" class="own-btn p" id="ownFAdd">or choose photos</button></div><div class="own-msg" id="ownFMsg"></div></div>'
       + '<div class="own-box"><b>Board &amp; arrangement</b><div class="own-note">Auto keeps the strips centered. To place them yourself, drag any strip on the board (it switches to Free). Tap a strip to tilt or resize it. Nothing is saved until you press Save arrangement.</div><div class="dp-board" id="ownBoard"><div class="dp-in" id="ownTrack"></div></div><div class="own-fb" style="margin-top:8px"><button type="button" class="own-btn" id="ownFAuto">Auto (centered)</button><button type="button" class="own-btn p" id="ownFSave" disabled>Save arrangement</button><button type="button" class="own-btn" id="ownFDisc" disabled>Discard changes</button><span class="own-note" id="ownFLay" style="align-self:center;margin:0"></span></div><label for="ownFRot">Tilt of selected strip: <b id="ownFRotv">0</b>&deg;</label><input id="ownFRot" type="range" min="-45" max="45" step="1" value="0"><label for="ownFSc">Size of selected strip: <b id="ownFScv">100</b>%</label><input id="ownFSc" type="range" min="50" max="200" step="5" value="100"></div>'
       + '<div class="own-box"><b>Texts</b><label for="ownFD">Description</label><textarea id="ownFD" class="own-sel" rows="3" maxlength="200"></textarea><label for="ownFTG">Telegram username (for the Get featured guide)</label><input id="ownFTG" type="text" maxlength="33" autocomplete="off" placeholder="denblake123" value="denblake123"><button type="button" class="own-btn p" id="ownFTx">Save texts</button></div>'
       + '<div class="own-box"><b>Board background</b><label for="ownFM">Type</label><select class="own-sel" id="ownFM"><option value="image">Picture</option><option value="gradient">Gradient</option><option value="solid">Solid color</option></select><div class="own-fb" style="margin-top:6px"><input id="ownFBgF" type="file" accept="image/*" hidden><button type="button" class="own-btn p" id="ownFBgAdd">Upload background picture</button><button type="button" class="own-btn" id="ownFBgDel">Remove picture</button></div><label for="ownFB1">Color 1</label><input id="ownFB1" type="color" value="#eaf3fb"><div id="ownFG"><label for="ownFB2">Color 2</label><input id="ownFB2" type="color" value="#f3e9d6"><label><input id="ownFT" type="checkbox" style="width:auto;min-height:0"> Add a 3rd color</label><input id="ownFB3" type="color" value="#ffffff" hidden><label for="ownFAng">Direction: <b id="ownFAngv">160</b>&deg;</label><input id="ownFAng" type="range" min="0" max="360" step="5" value="160"></div><div class="own-note" style="margin-top:6px">Presets</div><div class="own-fb" id="ownFPre"><button type="button" class="own-btn" data-pre="gradient|#eaf3fb|#f3e9d6||160">Sky &amp; beige</button><button type="button" class="own-btn" data-pre="gradient|#ffd9e6|#fff2cc||160">Peach pink</button><button type="button" class="own-btn" data-pre="gradient|#d9f2e3|#e8f1ff||160">Mint sky</button><button type="button" class="own-btn" data-pre="gradient|#e6dcff|#ffe3f1||160">Lilac</button><button type="button" class="own-btn" data-pre="gradient|#ffd1dc|#fff3b0|#c9f0ff|135">Sunrise</button><button type="button" class="own-btn" data-pre="gradient|#a8e6cf|#dcedc1|#ffd3b6|200">Meadow</button><button type="button" class="own-btn" data-pre="solid|#fffdf7|||0">Cream</button><button type="button" class="own-btn" data-pre="solid|#cfe1f3|||0">Sky blue</button></div></div>'
@@ -12066,20 +12069,52 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
   const IGH = /^@?([A-Za-z0-9._]{1,30})$/;
   const IG_USER = 'neutralinthenines', MAIL_TO = 'densprem02@gmail.com';
   const dpPts = (n) => { const w = n <= 3 ? 18 : n === 4 ? 17 : n === 5 ? 15 : 13, g = 3; return { w, pts: Array.from({ length: n }, (_, i) => ({ x: 50 + (i - (n - 1) / 2) * (w + g), y: 46, rot: i % 2 ? 1.6 : -1.6, sc: 1 })) }; };
-  const dpAt = (i, n) => (FT.cfg.layout === 'free' && FT.items[i].at ? FT.items[i].at : dpPts(n).pts[i]);
+  /* ---- weekly history: every strip belongs to a week, kept as a "[W2] " tag at the start of its caption (the tag is never shown). Nothing here deletes anything: a new week only adds. ---- */
+  const FT_TAG = /^\[W(\d{1,3})(?: (\d{4}-\d{2}-\d{2}))?\]\s*/, ftTag = (n, d) => '[W' + n + (d ? ' ' + d : '') + '] ';
+  const ftNorm = (list) => (list || []).map((it) => { const m = FT_TAG.exec(it.caption || ''); return Object.assign({}, it, { wk: m ? +m[1] : 1, wd: m && m[2] ? m[2] : '', caption: m ? String(it.caption).slice(m[0].length) : (it.caption || '') }); });
+  const ftWeeks = () => Array.from(new Set(FT.items.map((i) => i.wk || 1))).sort((a, b) => a - b);
+  const FT_CW = /^Week\s+(\d{1,3})(?:\s+(\d{4}-\d{2}-\d{2}))?$/i, ftMax = () => Math.max(1, ...FT.items.map((i) => i.wk || 1));
+  const ftCur = () => { const m = FT_CW.exec(String(FT.cfg.week || '').trim()); return m ? Math.max(+m[1], ftMax()) : ftMax(); };
+  const ftWDate = (w) => { const it = FT.items.find((x) => (x.wk || 1) === w && x.wd); return it ? it.wd : ''; };
+  const ftCurDate = () => { const m = FT_CW.exec(String(FT.cfg.week || '').trim()); return m && m[2] && +m[1] === ftCur() ? m[2] : ftWDate(ftCur()); };
+  const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'June', 'July', 'Aug', 'Sept', 'Oct', 'Nov', 'Dec'];
+  function ftLabel(w) { const d = ftWDate(w); if (!d) return 'Week ' + w; const a = new Date(d + 'T00:00:00Z'), z = new Date(a.getTime() + 6 * 864e5), f = (x) => MON[x.getUTCMonth()] + ' ' + x.getUTCDate(); return 'Week ' + w + ' · ' + f(a) + ' – ' + f(z) + ', ' + z.getUTCFullYear(); }
+  const ftSel = () => { const w = ftWeeks(); return w.includes(FT.wk) ? FT.wk : (w[w.length - 1] || 1); };
+  const ftVis = () => { const s = ftSel(); return FT.items.filter((i) => (i.wk || 1) === s); };
+  function ftWeekGo(d) { const w = ftWeeks(), i = w.indexOf(ftSel()), k = Math.max(0, Math.min(w.length - 1, i + d)); if (k === i) return; FT.wk = w[k]; ftRender(); }
+  document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('.dp-wk-b'); if (b && !b.disabled) ftWeekGo(+b.getAttribute('data-d')); });
+  let ftPlayT = 0;
+  function ftPlayStop() { clearInterval(ftPlayT); ftPlayT = 0; document.querySelectorAll('[data-wk-play]').forEach((b) => { b.textContent = 'Play slideshow'; }); }
+  function ftPlay() {
+    if (ftPlayT) { ftPlayStop(); return; } const w = ftWeeks(); if (w.length < 2) return; let k = 0; FT.wk = w[0]; ftRender();
+    document.querySelectorAll('[data-wk-play]').forEach((b) => { b.textContent = 'Stop slideshow'; });
+    ftPlayT = setInterval(() => { const ws = ftWeeks(); k++; if (k >= ws.length) { ftPlayStop(); return; } FT.wk = ws[k]; ftRender(); document.querySelectorAll('[data-wk-play]').forEach((b) => { b.textContent = 'Stop slideshow'; }); }, 3500);
+  }
+  function ftArchive() {
+    let m = $('dpArch'); if (!m) { m = document.createElement('div'); m.id = 'dpArch'; m.className = 'dp-arch'; m.hidden = true; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-label', 'Spotlight archive'); document.body.appendChild(m);
+      m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-x]')) { m.hidden = true; return; } const b = e.target.closest('[data-aw]'); if (b) { FT.wk = +b.getAttribute('data-aw'); ftPlayStop(); ftRender(); m.hidden = true; } });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') m.hidden = true; }); }
+    const ws = ftWeeks().slice().reverse();
+    m.innerHTML = '<div class="dp-arch-c"><button type="button" class="dp-arch-x" data-x aria-label="Close">&times;</button><h3>Spotlight archive</h3><p>Every past week is kept. Tap one to open it.</p><div class="dp-arch-l">' + ws.map((w) => { const n = FT.items.filter((x) => (x.wk || 1) === w).length; return '<button type="button" class="dp-arch-w" data-aw="' + w + '"><b>' + ownEsc(ftLabel(w)) + '</b><small>' + n + (n === 1 ? ' strip' : ' strips') + '</small></button>'; }).join('') + '</div></div>'; m.hidden = false;
+  }
+  document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('[data-wk-arch]')) ftArchive(); else if (e.target.closest && e.target.closest('[data-wk-play]')) ftPlay(); else if (e.target.closest && e.target.closest('.dp-wk-b')) ftPlayStop(); });
+  const dpAtI = (it, i, n) => (FT.cfg.layout === 'free' && it.at ? it.at : dpPts(n).pts[i]);
+  const dpAt = (i, n) => dpAtI(FT.items[i], i, n);
   function dpBoardBg(b) { const c = FT.cfg; b.classList.toggle('lt', !(c.mode === 'image' && c.bgv)); b.style.background = c.mode === 'image' && c.bgv ? 'url(/api/featured/bg?v=' + c.bgv + ') center/cover no-repeat, ' + c.bg1 : ftBg(c); }
   function dpFill(track, edit) {
-    const n = FT.items.length, w = dpPts(n).w;
-    track.innerHTML = FT.items.map((it, i) => { const a = dpAt(i, n);
-      return '<div class="dp-it' + (edit ? ' ed' : '') + '" data-id="' + it.id + '" data-i="' + i + '" style="left:' + a.x + '%;top:' + a.y + '%;width:' + w + '%;--r:' + a.rot + 'deg;--s:' + a.sc + ';--i:' + i + '"><div class="dp-card"><button type="button" class="ft-pic" data-i="' + i + '"' + (edit ? ' tabindex="-1"' : '') + ' aria-label="View ' + ownEsc(it.caption || 'featured strip') + '"><img loading="lazy" decoding="async" draggable="false" alt="' + ownEsc(it.caption || 'Featured photo strip') + '" src="' + ftImg(it) + '"></button></div>' + (it.caption ? '<span class="dp-cap">' + ownEsc(it.caption) + '</span>' : '') + '</div>'; }).join('');
+    const list = edit ? FT.items : ftVis(), n = list.length, w = dpPts(n).w;
+    track.innerHTML = list.map((it, i) => { const a = dpAtI(it, i, n), gi = FT.items.indexOf(it);
+      return '<div class="dp-it' + (edit ? ' ed' : '') + '" data-id="' + it.id + '" data-i="' + gi + '" style="left:' + a.x + '%;top:' + a.y + '%;width:' + w + '%;--r:' + a.rot + 'deg;--s:' + a.sc + ';--i:' + i + '"><div class="dp-card"><button type="button" class="ft-pic" data-i="' + gi + '"' + (edit ? ' tabindex="-1"' : '') + ' aria-label="View ' + ownEsc(it.caption || 'featured strip') + '"><img loading="lazy" decoding="async" draggable="false" alt="' + ownEsc(it.caption || 'Featured photo strip') + '" src="' + ftImg(it) + '"></button></div>' + (it.caption ? '<span class="dp-cap">' + ownEsc(it.caption) + '</span>' : '') + '</div>'; }).join('');
   }
   function ftRender() {
     const sec = $('whFeat'), tr = $('ftTrack'); if (!sec || !tr) return;
-    const n = FT.items.length, c = FT.cfg; sec.hidden = !n;
+    const n = FT.items.length, c = FT.cfg; sec.hidden = !n; if (FT.wk != null && !ftWeeks().includes(FT.wk)) FT.wk = null;
+    const wks = ftWeeks(), sw = ftSel(), wi = wks.indexOf(sw), wn = $('dpWk'), vis = ftVis();
+    if (wn) { wn.hidden = !n; $('dpWkPill').textContent = ftLabel(sw); const bs = sec.querySelectorAll('.dp-wk-b'); if (bs.length > 1) { bs[0].disabled = wi <= 0; bs[1].disabled = wi >= wks.length - 1; } }
     $('dpDesc').textContent = c.desc || ''; try { dpGuideDraw(); } catch (e) { /* ignore */ }
     dpBoardBg($('dpBoard')); tr.setAttribute('data-anim', c.anim); tr.style.setProperty('--sp', Math.max(0.5, Math.min(5, 5 / (c.speed || 5))).toFixed(2)); dpFill(tr, false);
-    const order = FT.items.map((it, i) => i); if (c.layout === 'free') order.sort((a, b) => dpAt(a, n).x - dpAt(b, n).x);
-    $('dpPills').innerHTML = order.map((i) => { const it = FT.items[i], h = IGH.exec(it.credit || '');
+    const nv = vis.length, order = vis.map((it, i) => i); if (c.layout === 'free') order.sort((a, b) => dpAtI(vis[a], a, nv).x - dpAtI(vis[b], b, nv).x);
+    $('dpPills').innerHTML = order.map((i) => { const it = vis[i], h = IGH.exec(it.credit || '');
       if (!it.credit) return '';
       return '<div class="dp-pi">' + (h ? '<a class="dp-pill" href="https://www.instagram.com/' + encodeURIComponent(h[1]) + '/" target="_blank" rel="noopener noreferrer">@' + ownEsc(h[1]) + '</a>' : it.credit ? '<span class="dp-pill">' + ownEsc(it.credit) + '</span>' : '') + '</div>'; }).join('');
   }
@@ -12185,7 +12220,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
   window.__denSpSub = spSubOpen;
 
   async function featLoad() {
-    try { const r = await fetch('/api/featured', { credentials: 'omit', cache: 'no-store' }), j = await r.json(); if (r.ok && j.ok) { FT.items = j.items || []; FT.cfg = j.cfg || FT.cfg; ftRender(); } } catch (e) { /* the gallery just stays as it is */ }
+    try { const r = await fetch('/api/featured', { credentials: 'omit', cache: 'no-store' }), j = await r.json(); if (r.ok && j.ok) { FT.items = ftNorm(j.items); FT.cfg = j.cfg || FT.cfg; ftRender(); } } catch (e) { /* the gallery just stays as it is */ }
   }
   function ftLightbox(i) {
     const it = FT.items[i]; if (!it) return;
@@ -12194,12 +12229,16 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
   }
   document.addEventListener('click', (e) => { const c = e.target.closest && e.target.closest('.ft-pic'); if (c && !c.closest('.dp-it.ed')) ftLightbox(+c.getAttribute('data-i')); });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', featLoad); else setTimeout(featLoad, 0);
+  async function ftTagNew(old) {                                                // a strip just approved or added lands in the current week (uses the same owner route that saves captions)
+    const seen = new Set(old.map((x) => x.id)), cur = ftCur();
+    for (const it of FT.items.filter((x) => !seen.has(x.id) && !FT_TAG.test(x.caption))) await ftOwn('/api/owner/featured/' + it.id, { json: { caption: ftTag(cur, ftCurDate()) + it.caption, credit: it.credit } }, 'ownFMsg');
+  }
   const ftOwn = async (path, opt, msgId) => {                                  // every change goes to the owner-only routes; the server re-checks who is asking
     const h = { 'X-Den-Cloud': '1' }; if (opt.json) h['Content-Type'] = 'application/json';
     try {
       const r = await fetch(path, { method: opt.method || 'POST', credentials: 'same-origin', cache: 'no-store', headers: h, body: opt.json ? JSON.stringify(opt.json) : opt.body }), j = await r.json().catch(() => ({}));
-      if (!r.ok || !j.ok) { const e = { full: 'The board is full (6 strips). Delete one first.', too_large: 'That photo is too big.', bad_type: 'Use a JPG, PNG or WebP photo.', no_image: 'Upload a background picture first.', bad_handle: 'Telegram username: letters, numbers and _ only.' }; const m = $(msgId); if (m) { m.textContent = e[j.error] || 'Could not save. Try again.'; m.className = 'own-msg err'; } return null; }
-      const oldItems = FT.items; FT.items = j.items || FT.items; if (j.cfg && !opt.keepCfg) FT.cfg = j.cfg; ftKeepDraft(oldItems); ftRender(); featOwnerDraw(); return j;
+      if (!r.ok || !j.ok) { const e = { full: 'The server is at its limit of 6 strips in total (all weeks together). Nothing was changed.', too_large: 'That photo is too big.', bad_type: 'Use a JPG, PNG or WebP photo.', no_image: 'Upload a background picture first.', bad_handle: 'Telegram username: letters, numbers and _ only.' }; const m = $(msgId); if (m) { m.textContent = e[j.error] || 'Could not save. Try again.'; m.className = 'own-msg err'; } return null; }
+      const oldItems = FT.items; FT.items = j.items ? ftNorm(j.items) : FT.items; if (j.cfg && !opt.keepCfg) FT.cfg = j.cfg; ftKeepDraft(oldItems); ftRender(); featOwnerDraw(); return j;
     } catch (e) { const m = $(msgId); if (m) { m.textContent = 'No connection. Try again.'; m.className = 'own-msg err'; } return null; }
   };
   const ftShrink = (file) => new Promise((res, rej) => {                       // keeps uploads small: longest side 1600px, JPEG
@@ -12208,9 +12247,9 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     im.onerror = () => { URL.revokeObjectURL(u); rej(new Error('x')); }; im.src = u;
   });
   function featOwnerDraw() {
-    const box = $('ownFList'); if (!box) return;
+    const box = $('ownFList'); if (!box) return; { const cur = ftCur(), nt = $('ownWkNote'); if (nt) nt.textContent = 'Current week: Week ' + cur + '. New strips go into it. Starting a new week keeps every earlier week and its strips; nothing is deleted or replaced.'; const nb = $('ownWkNew'); if (nb) nb.textContent = 'Start Week ' + (cur + 1); const nn = $('ownWkNum'), dd = $('ownWkDate'); if (nn && document.activeElement !== nn) nn.value = cur + 1; if (dd && document.activeElement !== dd) { const p = ftCurDate(); dd.value = p ? new Date(new Date(p + 'T00:00:00Z').getTime() + 7 * 864e5).toISOString().slice(0, 10) : ''; } }
     const n = FT.items.length;
-    box.innerHTML = n ? FT.items.map((it, i) => '<div class="own-ft" data-id="' + it.id + '"><div class="own-hd" data-h aria-label="Drag to reorder" role="img"><span class="own-gr">&#8942;&#8942;</span><img alt="" draggable="false" src="' + ftImg(it) + '"></div><div><input data-f="caption" maxlength="80" placeholder="Caption" value="' + ownEsc(it.caption) + '" aria-label="Caption"><input data-f="credit" maxlength="40" placeholder="Instagram username (links to IG)" value="' + ownEsc(it.credit) + '" aria-label="Credit"></div><div class="own-fb"><button type="button" class="own-btn p" data-fa="save">Save</button><button type="button" class="own-btn" data-fa="rep">Replace photo</button><button type="button" class="own-btn" data-fa="del">Delete</button></div></div>').join('') : '<div class="own-note">No featured photos yet.</div>';
+    box.innerHTML = n ? FT.items.map((it, i) => '<div class="own-ft" data-id="' + it.id + '"><div class="own-hd" data-h aria-label="Drag to reorder" role="img"><span class="own-gr">&#8942;&#8942;</span><img alt="" draggable="false" src="' + ftImg(it) + '"></div><div><select data-f="wk" aria-label="Week">' + Array.from({ length: Math.max(ftCur(), ...FT.items.map((x) => x.wk || 1)) }, (_, k) => '<option value="' + (k + 1) + '"' + ((it.wk || 1) === k + 1 ? ' selected' : '') + '>Week ' + (k + 1) + '</option>').join('') + '</select><input data-f="caption" maxlength="72" placeholder="Caption" value="' + ownEsc(it.caption) + '" aria-label="Caption"><input data-f="credit" maxlength="40" placeholder="Instagram username (links to IG)" value="' + ownEsc(it.credit) + '" aria-label="Credit"></div><div class="own-fb"><button type="button" class="own-btn p" data-fa="save">Save</button><button type="button" class="own-btn" data-fa="rep">Replace photo</button><button type="button" class="own-btn" data-fa="del">Delete</button></div></div>').join('') : '<div class="own-note">No featured photos yet.</div>';
     const sl = $('ownFA'); if (sl) { sl.value = FT.cfg.anim; const f = (id) => document.activeElement === $(id), c = FT.cfg; if (!f('ownFS')) { $('ownFS').value = c.speed; $('ownFSv').textContent = c.speed; } if (!['ownFM', 'ownFB1', 'ownFB2', 'ownFB3', 'ownFAng'].some(f)) { $('ownFM').value = c.mode; $('ownFB1').value = c.bg1; $('ownFB2').value = c.bg2; $('ownFT').checked = !!c.bg3; if (c.bg3) $('ownFB3').value = c.bg3; $('ownFAng').value = c.ang; $('ownFG').hidden = c.mode !== 'gradient'; $('ownFB3').hidden = !c.bg3; $('ownFAngv').textContent = c.ang; } }
     dpOwnerBoard();
   }
@@ -12286,7 +12325,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
       for (let i = 0; i < files.length; i++) {
         m.textContent = 'Uploading ' + (i + 1) + ' of ' + files.length + '...';
         let b; try { b = await ftShrink(files[i]); } catch (x) { m.textContent = 'Could not read ' + files[i].name; m.className = 'own-msg err'; continue; }
-        const q = '?caption=' + encodeURIComponent(files.length === 1 ? $('ownFC').value : '') + '&credit=' + encodeURIComponent($('ownFU').value);
+        const q = '?caption=' + encodeURIComponent(ftTag(ftCur(), ftCurDate()) + (files.length === 1 ? $('ownFC').value : '')) + '&credit=' + encodeURIComponent($('ownFU').value);
         if (await ftOwn('/api/owner/featured' + q, { body: b }, 'ownFMsg')) ok++; else break;
       }
       if (ok) { m.textContent = ok + ' photo' + (ok === 1 ? '' : 's') + ' added. Live now.'; $('ownFC').value = ''; }
@@ -12296,9 +12335,16 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
       let b; try { b = await ftShrink(f); } catch (x) { m.textContent = 'Could not read that photo.'; m.className = 'own-msg err'; return; }
       if (await ftOwn('/api/owner/featured/' + ftRepId + '/image', { method: 'PUT', body: b }, 'ownFMsg')) m.textContent = 'Photo replaced. Live now.';
     });
+    $('ownWkNew').addEventListener('click', async () => {
+      const m = $('ownWkMsg'), cur = ftCur(), num = Math.max(1, Math.min(999, +$('ownWkNum').value | 0)), dt = /^\d{4}-\d{2}-\d{2}$/.test($('ownWkDate').value) ? $('ownWkDate').value : ''; m.className = 'own-msg';
+      if (!FT.items.some((x) => (x.wk || 1) === cur)) { m.textContent = 'Week ' + cur + ' has no strips yet. Add one first.'; m.className = 'own-msg err'; return; }
+      if (num <= cur && FT.items.some((x) => (x.wk || 1) === num)) { m.textContent = 'Week ' + num + ' already has strips. Pick a new number.'; m.className = 'own-msg err'; return; }
+      m.textContent = 'Starting Week ' + num + '...';
+      if (await ftOwn('/api/owner/featured/cfg', { json: { week: 'Week ' + num + (dt ? ' ' + dt : '') } }, 'ownWkMsg')) { FT.wk = null; m.textContent = 'Week ' + num + ' started. Earlier weeks are kept.'; }
+    });
     $('ownFList').addEventListener('click', async (e) => {
       const bt = e.target.closest('[data-fa]'); if (!bt) return; const row = bt.closest('.own-ft'), id = row.getAttribute('data-id'), a = bt.getAttribute('data-fa'), m = $('ownFMsg'); m.className = 'own-msg';
-      if (a === 'save') { m.textContent = 'Saving...'; const q = (k) => row.querySelector('[data-f="' + k + '"]').value; if (await ftOwn('/api/owner/featured/' + id, { json: { caption: q('caption'), credit: q('credit') } }, 'ownFMsg')) m.textContent = 'Saved. Live now.'; }
+      if (a === 'save') { m.textContent = 'Saving...'; const q = (k) => row.querySelector('[data-f="' + k + '"]').value; if (await ftOwn('/api/owner/featured/' + id, { json: { caption: ftTag(+q('wk') || 1, ftWDate(+q('wk') || 1) || (+q('wk') === ftCur() ? ftCurDate() : '')) + q('caption'), credit: q('credit') } }, 'ownFMsg')) m.textContent = 'Saved. Live now.'; }
       else if (a === 'rep') { ftRepId = id; $('ownFR').click(); }
       else if (a === 'del') { if (!confirm('Delete this featured photo?')) return; m.textContent = 'Deleting...'; if (await ftOwn('/api/owner/featured/' + id + '/delete', {}, 'ownFMsg')) m.textContent = 'Deleted.'; }
       else if (a === 'up' || a === 'down') { const ids = FT.items.map((x) => x.id), i = ids.indexOf(id), k = a === 'up' ? i - 1 : i + 1; if (k < 0 || k >= ids.length) return; ids.splice(k, 0, ids.splice(i, 1)[0]); m.textContent = 'Saving order...'; if (await ftOwn('/api/owner/featured/order', { json: { ids } }, 'ownFMsg')) m.textContent = 'Order saved. Live now.'; }
@@ -12338,8 +12384,8 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
       m.className = 'own-msg'; m.textContent = 'Publishing...';
       try {
         const r = await fetch('/api/owner/subs/' + id + '/approve', { method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: { 'X-Den-Cloud': '1' } }), j = await r.json().catch(() => ({}));
-        if (!r.ok || !j.ok) { const E = { full: 'The board is full (6 strips). Delete one first.', done: 'Already published.', not_found: 'That one is gone.' }; m.textContent = E[j.error] || 'Could not publish. Try again.'; m.className = 'own-msg err'; if (btn) btn.disabled = false; return; }
-        SUBS = j.subs || []; if (j.items) { const old = FT.items; FT.items = j.items; if (j.cfg) FT.cfg = j.cfg; ftKeepDraft(old); ftRender(); featOwnerDraw(); }
+        if (!r.ok || !j.ok) { const E = { full: 'The server is at its limit of 6 strips in total (all weeks together). Nothing was changed.', done: 'Already published.', not_found: 'That one is gone.' }; m.textContent = E[j.error] || 'Could not publish. Try again.'; m.className = 'own-msg err'; if (btn) btn.disabled = false; return; }
+        SUBS = j.subs || []; if (j.items) { const old = FT.items; FT.items = ftNorm(j.items); if (j.cfg) FT.cfg = j.cfg; ftKeepDraft(old); ftRender(); featOwnerDraw(); await ftTagNew(old); }
         subsDraw(); m.textContent = 'Published on the Spotlight board. Live now.';
       } catch (e) { m.textContent = 'No connection. Try again.'; m.className = 'own-msg err'; if (btn) btn.disabled = false; }
       return;
@@ -26788,5 +26834,31 @@ button, a, [role="button"], label, summary, select, input { touch-action: manipu
 #screen-edit #tplText{min-height:48px;font-size:16px;position:relative;z-index:2}
 #screen-edit :is(#editBack,#printBtn,.tpl-toggle){min-height:48px;position:relative;z-index:2}
 #screen-edit .tpl-del{min-width:44px;min-height:44px}
+</style>
+<style id="den-picks-weeks-css">
+.dp-wk{display:flex;justify-content:center;margin:2px auto 12px}.dp-wk[hidden]{display:none}
+.dp-wk-pill{display:inline-block;padding:9px 20px;border-radius:999px;border:1.5px solid var(--line,#e6dfe3);background:var(--paper,#fff);color:var(--accent,#b0508a);font-weight:700;font-size:.95rem;text-align:center;line-height:1.25}
+.dp-bw{position:relative}
+.dp-bw .dp-board{margin-left:auto;margin-right:auto}
+.dp-wk-b{pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:pointer;position:absolute;top:50%;transform:translateY(-50%);z-index:3;width:50px;height:50px;border-radius:50%;border:1.5px solid var(--line,#e8e2e6);background:#fff;color:#1d1d1f;font:600 30px/1 system-ui,sans-serif;display:grid;place-items:center;padding:0 0 4px;box-shadow:0 6px 18px rgba(0,0,0,.14)}
+.dp-wk-prev{left:-6px}.dp-wk-next{right:-6px}
+@media (min-width:700px){.dp-wk-prev{left:-24px}.dp-wk-next{right:-24px}}
+.dp-wk-b:disabled{opacity:.35;cursor:default}
+.dp-wk-b:focus-visible,.dp-sec:focus-visible{outline:3px solid var(--blue-deep,#3b6fb6);outline-offset:2px}
+.dp-getw{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.dp-sec{pointer-events:auto;touch-action:manipulation;cursor:pointer;min-height:44px;padding:10px 20px;border-radius:12px;border:1.5px solid var(--line,#e6dfe3);background:var(--paper,#fff);color:var(--ink,#1d1d1f);font:600 1rem system-ui,sans-serif}
+.dp-arch{position:fixed;inset:0;z-index:9999;background:rgba(10,20,35,.55);display:grid;place-items:center;padding:16px}.dp-arch[hidden]{display:none}
+.dp-arch-c{position:relative;width:min(100%,460px);max-height:86dvh;overflow:auto;background:var(--paper,#fff);color:var(--ink,#1d1d1f);border-radius:20px;padding:22px 18px 18px;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+.dp-arch-c h3{margin:0 0 4px}.dp-arch-c p{margin:0 0 12px;opacity:.75;font-size:.9rem}
+.dp-arch-x{position:absolute;top:8px;right:10px;width:44px;height:44px;border:0;background:none;font-size:28px;cursor:pointer;color:inherit;touch-action:manipulation}
+.dp-arch-l{display:grid;gap:8px}
+.dp-arch-w{pointer-events:auto;touch-action:manipulation;cursor:pointer;text-align:left;padding:12px 14px;border-radius:14px;border:1.5px solid var(--line,#e6dfe3);background:transparent;color:inherit;font:inherit;display:flex;flex-direction:column;gap:2px;min-height:48px}
+.dp-arch-w small{opacity:.7}
+html[data-navy] .dp-wk-pill{background:rgba(255,255,255,.06);color:#f4f8fc;border:1px solid rgba(255,255,255,.28)}
+html[data-navy] .dp-wk-b{background:#eef3f8;color:#062B4D;border:1px solid #eef3f8}
+html[data-navy] .dp-sec{background:rgba(255,255,255,.06);color:#f4f8fc;border:1px solid rgba(255,255,255,.28)}
+html[data-navy] .dp-arch-c{background:#0a3a63;color:#f4f8fc}html[data-navy] .dp-arch-w{border-color:rgba(255,255,255,.25)}
+.own-ft select[data-f="wk"]{pointer-events:auto;touch-action:manipulation;min-height:36px;margin-bottom:4px;width:100%}
+#ownWkNew{pointer-events:auto;touch-action:manipulation}
 </style>
 </body></html>
