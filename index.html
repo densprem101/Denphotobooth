@@ -9178,11 +9178,29 @@ A.strips.dengrid3x4={a:"data:image/webp;base64,UklGRtwCAABXRUJQVlA4TNACAAAvg8MrE
     schedulePreview();
   }
 
+  /* Example portraits for the TEMPLATE thumbnails on the Editing page ONLY. They are passed straight into the tiny thumbnail canvases (#templateGrid / #templateGridMore)
+     and nowhere else: never into state.photos, the main preview, Download / Save, the archive or Print. Same look as the Templates / layouts page. */
+  function thumbSamples(t) {
+    const smp = []; if (!window.DenSamples || !t) return smp;
+    try {
+      const L0 = currentLayout(), n = L0 ? L0.count : 4, SS = STP[t.id];
+      if (SS && SS.s && SS.h) {
+        const AW = SS.s[0], AH = SS.s[1];
+        for (let k = 0; k < n; k++) { const wi = SS.m ? SS.m.indexOf(k) : k, r = SS.h[wi < 0 ? k : wi]; smp.push(window.DenSamples.photo(k + (t.id.length % 3), r ? (r[2] * AW) / (r[3] * AH) : 1)); }
+      } else {
+        let asp = null;
+        try { if (t.fr && t.fr[L0.id] && t.fr[L0.id].length === n && t.iw && t.ih) asp = t.fr[L0.id].map((f) => (f.w * t.iw) / Math.max(1e-6, f.h * t.ih)); } catch (e) { asp = null; }
+        if (!asp) { try { asp = geometry(L0, 20).frames.map((f) => f.w / Math.max(1e-6, f.h)); } catch (e) { asp = null; } }
+        for (let k = 0; k < n; k++) smp.push(window.DenSamples.photo(k + (t.id.length % 3), (asp && asp[k]) || 1));
+      }
+    } catch (e) { return []; }                                                   // any problem: the thumbnail simply shows the empty frame, as before
+    return smp;
+  }
   function renderTemplateMinis() {
     document.querySelectorAll('#templateGrid canvas, #templateGridMore canvas').forEach((c) => {
       const t = getTemplate(c.dataset.tpl);
       if (!templateFits(t, currentLayout())) return;
-      c._hi = 0; renderStrip(c, 48, { tpl: t.id, color: t.bg || CONFIG.strip.defaultColor, frame: t.frame || null, bg: null, photos: [], stickers: [], strokes: [], showDate: false, text: '' });
+      c._hi = 0; renderStrip(c, 48, { tpl: t.id, filterId: t.autoFilter || 'original', color: t.bg || CONFIG.strip.defaultColor, frame: t.frame || null, bg: null, photos: thumbSamples(t), stickers: [], strokes: [], showDate: false, text: '' });
     });
     document.querySelectorAll('#templateGrid canvas').forEach((c) => { if (c.width && c.height) c.style.setProperty('--ar', (c.width / c.height).toFixed(4)); });
     try { tcHiRes(tcCardOf(document.querySelector('input[name="template"]:checked'))); } catch (e) { /* carousel not ready yet */ }
@@ -9813,7 +9831,7 @@ A.strips.dengrid3x4={a:"data:image/webp;base64,UklGRtwCAABXRUJQVlA4TNACAAAvg8MrE
   function tcHiRes(card) {                                                                       // the enlarged card gets a sharper preview so its artwork can be inspected
     const cv = card && card.querySelector('canvas'); if (!cv || cv._hi) return;
     const t = getTemplate(cv.dataset.tpl); if (!templateFits(t, currentLayout())) return;
-    renderStrip(cv, 110, { tpl: t.id, color: t.bg || CONFIG.strip.defaultColor, frame: t.frame || null, bg: null, photos: [], stickers: [], strokes: [], showDate: false, text: '' }); cv._hi = 1; if (cv.width && cv.height) cv.style.setProperty('--ar', (cv.width / cv.height).toFixed(4));
+    renderStrip(cv, 110, { tpl: t.id, filterId: t.autoFilter || 'original', color: t.bg || CONFIG.strip.defaultColor, frame: t.frame || null, bg: null, photos: thumbSamples(t), stickers: [], strokes: [], showDate: false, text: '' }); cv._hi = 1; if (cv.width && cv.height) cv.style.setProperty('--ar', (cv.width / cv.height).toFixed(4));
   }
   function tcPick(inp) { if (inp && !inp.checked) { inp.checked = true; inp.dispatchEvent(new Event('change', { bubbles: true })); } }   // the normal change path: template, frame bounds and preview update at once
   function tcSettle() {                                                                          // scrolling stopped: whichever template is in the middle becomes the selected one
@@ -26611,7 +26629,7 @@ button, a, [role="button"], label, summary, select, input { touch-action: manipu
    so nothing ever fires twice. Typing fields, switches, file pickers and sliders are left to the browser. No cookies, tokens, storage or network. */
 (function () {
   'use strict';
-  var SEL = '#evModal button, #evModal summary, #wsEd button, #pinGate button, #qrModal button, #enterBtn, #evScreen, .ev-cd, .ev-cm, .ev-ag-row, .ev-tip-x, .ev-tip-use, .ev-pk button, #evPk button, #screen-landing button:not(.wh-curt), #acctPanel button, .modal button, [role="dialog"] button, .btn, .tool, .acct-item, .chip, .bgr-b, .tp-go, .tip-btn';
+  var SEL = '#evModal button, #evModal summary, #wsEd button, #pinGate button, #qrModal button, #enterBtn, #evScreen, .ev-cd, .ev-cm, .ev-ag-row, .ev-tip-x, .ev-tip-use, .ev-pk button, #evPk button, #screen-landing button:not(.wh-curt), #screen-edit button, #screen-edit .swatch, #screen-edit .tpl, #acctPanel button, .modal button, [role="dialog"] button, .btn, .tool, .acct-item, .chip, .bgr-b, .tp-go, .tip-btn';
   var d = null, lastClick = 0, fired = new WeakMap();
   function pick(e) { var t = e.target; if (!t || !t.closest) return null; var b = t.closest(SEL); if (!b || b.disabled || b.hidden) return null; return b; }
   window.addEventListener('click', function (e) {
@@ -26634,4 +26652,12 @@ button, a, [role="button"], label, summary, select, input { touch-action: manipu
   }, true);
 })();
 </script>
+<style id="den-edit-tap">
+/* Editing page: template cards, filter chips, swatches, text box and the action buttons are always real, instantly-responding tap targets (Whimsical + Deep Navy). Presentation only. */
+#screen-edit :is(.tpl,.tpl-card,.swatch,button,.btn,label,select,input,textarea,summary){pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#screen-edit .tpl canvas,#screen-edit .tpl-name{pointer-events:none}
+#screen-edit #tplText{min-height:48px;font-size:16px;position:relative;z-index:2}
+#screen-edit :is(#editBack,#printBtn,.tpl-toggle){min-height:48px;position:relative;z-index:2}
+#screen-edit .tpl-del{min-width:44px;min-height:44px}
+</style>
 </body></html>
