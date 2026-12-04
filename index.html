@@ -3257,6 +3257,14 @@ html:has(body[data-screen="result"]),body[data-screen="result"]{overflow:hidden;
 }
 @media (max-height:600px){html #screen-result.is-large .toolbar .tool{min-height:40px;padding:3px 10px;font-size:.8rem}#screen-result.is-large .tip-svg{width:70px}#screen-result.is-large .tip-note{font-size:1rem}}
 </style>
+<style id="archive-fix">
+/* Photo Archive: one tap, always. No overlay swallows taps and the browser never waits for a double-tap. */
+#acctPanel button,#acctPanel .acct-item,#acctPanel .acct-ph,#acctPanel .sub-back,#bdModal button,#bdModal a,#bdModal .bd-dl,#acDelAll,#menuPhotosGuest,#menuPhotos{pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.acct-ph{cursor:pointer;-webkit-user-select:none;user-select:none}.acct-ph img{pointer-events:none}
+#bdModal:not([hidden]){pointer-events:auto}
+#menuPhotosGuest{--ic:var(--ic-rose)}
+html[data-look="whimsical"] #menuPhotosGuest{--wi:var(--wi-photo);--wc:#a5c3cf;--bd:-1.4s}
+</style>
 <style id="archive-ui">
 html #screen-result.is-large .toolbar #actQr{width:66px;height:66px;min-height:0;padding:0;border-radius:50%;justify-self:center;flex-direction:column;justify-content:center;align-items:center;gap:0;font-weight:700;letter-spacing:.05em;font-size:1rem;text-align:center}
 .acct-ph .bd-count{position:absolute;right:6px;bottom:6px;padding:2px 7px;border:2px solid var(--ink);border-radius:999px;background:var(--paper);font:600 .72rem var(--font-type,inherit)}
@@ -4735,7 +4743,7 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
       <div class="th-fonts" id="thFonts" role="radiogroup" aria-label="Font style"></div>
     </div>
   </div>
-  <div id="acctGuest"><div class="acct-top acct-top--guest"><button class="acct-item" id="menuFeedbackGuest" type="button" aria-haspopup="dialog"><span class="ico"><svg class="icon" aria-hidden="true"><use href="#i-chat" /></svg>Feedback &amp; messages</span></button></div><div class="acct-guest-auth">
+  <div id="acctGuest"><div class="acct-top acct-top--guest"><button class="acct-item" id="menuPhotosGuest" type="button" aria-haspopup="true"><span class="ico"><svg class="icon" aria-hidden="true"><rect x="5" y="6" width="22" height="20" rx="3" /><circle cx="12" cy="13" r="2.4" /><path d="M5.5 23l6.5-6 5 4.5 3.5-3 6 5" /></svg>Photo Archive</span></button><button class="acct-item" id="menuFeedbackGuest" type="button" aria-haspopup="dialog"><span class="ico"><svg class="icon" aria-hidden="true"><use href="#i-chat" /></svg>Feedback &amp; messages</span></button></div><div class="acct-guest-auth">
     <div class="acct-tabs" id="authTabs" role="tablist" style="margin-top:12px">
       <button class="acct-tab" id="tabLogin" role="tab" type="button" aria-selected="true">Log in</button>
       <button class="acct-tab" id="tabSignup" role="tab" type="button" aria-selected="false">Create account</button>
@@ -4848,9 +4856,9 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
         <div class="acct-bar" aria-hidden="true"><i id="acBar"></i></div>
         <p class="acct-msg" id="acMsg3" role="status" aria-live="polite"></p>
         <div class="acct-grid" id="acGrid"></div>
-        <p class="acct-empty" id="acEmpty">No photos yet. Your finished strips are saved here automatically while you are logged in.</p>
+        <p class="acct-empty" id="acEmpty">No photos yet. Every strip you take is saved here automatically, on this device.</p>
         <button class="btn btn--quiet" id="acDelAll" type="button" hidden><span>Delete all</span></button>
-        <p class="acct-msg" style="min-height:0">Keeps your latest 20 sessions. When it is full, the oldest one is removed automatically. Tap a session to open its final strip, every photo and the live GIF.</p>
+        <p class="acct-msg" style="min-height:0">Keeps your latest 20 sessions on this device. When it is full, the oldest one is removed automatically. Tap a session to preview it, download it or delete it.</p>
       </div>
     </div>
   </div>
@@ -9921,6 +9929,7 @@ A.strips.dengrid3x4={a:"data:image/webp;base64,UklGRtwCAABXRUJQVlA4TNACAAAvg8MrE
     syncEditControls();
     renderTemplateMinis();
     schedulePreview();
+    setTimeout(() => { try { archiveEditSnapshot(); } catch (e) { /* ignore */ } }, 2500);   // capture finished: keep a first copy in the Photo Archive
   }
 
   /* ======================================================================
@@ -9978,7 +9987,7 @@ A.strips.dengrid3x4={a:"data:image/webp;base64,UklGRtwCAABXRUJQVlA4TNACAAAvg8MrE
       state.bundle = null; state.exportBase = stripFilename().replace(/\.png$/, '');
       state.assetsPromise = null; state.shareBufP = null; if (!state.sessionId) { const r8 = crypto.getRandomValues(new Uint8Array(12)); state.sessionId = 's' + [...r8].map((v) => v.toString(16).padStart(2, '0')).join(''); }
       try { state.livePromise = Promise.resolve(buildLiveStrip()).catch(() => null); } catch (e) { state.livePromise = null; }   // hidden: never shown on this screen, only exported; can never block the result
-      try { autoSavePhoto(); } catch (e) { /* logged-in users: a failed local copy must not fail the strip */ }
+      try { autoSavePhoto(); } catch (e) { /* a failed archive copy must never fail the strip */ }
 
       const img = $('stripImg');
       img.style.aspectRatio = `${currentLayout().widthIn || CONFIG.strip.widthIn} / ${currentLayout().heightIn || CONFIG.strip.heightIn}`;
@@ -10078,6 +10087,7 @@ A.strips.dengrid3x4={a:"data:image/webp;base64,UklGRtwCAABXRUJQVlA4TNACAAAvg8MrE
   }
   async function saveStrip() {
     if (!state.finalBlob) return;
+    try { autoSavePhoto(); } catch (e) { /* ignore */ }
     await saveFilesDirect(exportFiles());
   }
 
@@ -10098,6 +10108,7 @@ A.strips.dengrid3x4={a:"data:image/webp;base64,UklGRtwCAABXRUJQVlA4TNACAAAvg8MrE
 
   async function shareStrip() {
     if (!state.finalBlob) return;
+    try { autoSavePhoto(); } catch (e) { /* ignore */ }
     if (await nativeShare(CONFIG.brand.name)) return;
     await saveStrip();
     toast(CONFIG.messages.shareFallback);
@@ -10106,6 +10117,7 @@ A.strips.dengrid3x4={a:"data:image/webp;base64,UklGRtwCAABXRUJQVlA4TNACAAAvg8MrE
   /** AirDrop: the browser can't call it directly, so open the native share sheet where AirDrop is listed. */
   async function airdropStrip() {
     if (!state.finalBlob) return;
+    try { autoSavePhoto(); } catch (e) { /* ignore */ }
     if (await nativeShare(CONFIG.brand.name)) return;
     await saveStrip();
     toast(CONFIG.messages.airdropFallback);
@@ -10446,6 +10458,7 @@ A.strips.dengrid3x4={a:"data:image/webp;base64,UklGRtwCAABXRUJQVlA4TNACAAAvg8MrE
   }
   async function printStrip() {
     if (!state.finalUrl && !state.sheetBlob) { toast('Nothing to print yet.'); return; }
+    try { autoSavePhoto(); } catch (e) { /* ignore */ }
     const L = currentLayout(), key = layoutKey(L), which = prTargets(L, key)[0] || 'main';      // exactly one job, one copy
     if (PR.maxSession && PR.used + 1 > PR.maxSession) { toast(`Print limit reached (${PR.maxSession} per session).`); return; }
     if (isIOSDevice() && PRW.file && PRW.sig === prWarmSig()) {                               // ready: open the native Print sheet inside this very tap
@@ -10774,9 +10787,10 @@ A.strips.dengrid3x4={a:"data:image/webp;base64,UklGRtwCAABXRUJQVlA4TNACAAAvg8MrE
       try {
         const r = indexedDB.open('den-collectives', 4);
         r.onupgradeneeded = () => { ['photos', 'templates', 'layouts', 'welcome'].forEach((n) => { if (!r.result.objectStoreNames.contains(n)) { const s = r.result.createObjectStore(n, { keyPath: 'id' }); s.createIndex('owner', 'owner'); } }); };
-        r.onsuccess = () => res(r.result);
-        r.onerror = () => rej(r.error);
-      } catch (e) { rej(e); }
+        r.onsuccess = () => { const d = r.result; try { d.onversionchange = () => { try { d.close(); } catch (e) { /* ignore */ } dbp = null; }; } catch (e) { /* ignore */ } res(d); };
+        r.onerror = () => { dbp = null; rej(r.error); };
+        r.onblocked = () => { /* another tab holds an older version: wait, the request stays pending */ };
+      } catch (e) { dbp = null; rej(e); }
     });
     return dbp;
   }
@@ -10787,38 +10801,150 @@ A.strips.dengrid3x4={a:"data:image/webp;base64,UklGRtwCAABXRUJQVlA4TNACAAAvg8MrE
       let out; try { out = fn(s); } catch (e) { rej(e); return; }
       t.oncomplete = () => res(out && 'result' in out ? out.result : out);
       t.onerror = () => rej(t.error);
+      t.onabort = () => rej(t.error || new Error('Storage transaction aborted'));   // quota failures abort the transaction: always settle, never hang
     });
   }
+  /* ---- Photo Archive storage: ONE source for Settings, the Editing page, the Final page and guests. ----
+     Records live in IndexedDB (blobs, compressed WebP/JPEG + a small thumbnail). If IndexedDB is unavailable or full, the newest
+     sessions are kept in memory so the archive still works until the page closes. Nothing here touches cookies, JWTs or login state. */
+  const GUEST_OWNER = 'guest@local';
+  const archOwner = () => (acct.user && acct.user.email) ? acct.user.email : GUEST_OWNER;
+  const ARCH_MEM = new Map();
   async function listPhotos(owner) {
-    const all = await tx('readonly', (s) => s.index('owner').getAll(owner));
-    return (all || []).sort((a, b) => a.ts - b.ts);
+    let all = [];
+    try { all = (await tx('readonly', (s) => s.index('owner').getAll(owner))) || []; } catch (e) { all = []; }
+    const have = new Set(all.map((p) => p.id));
+    try { ARCH_MEM.forEach((r) => { if (r.owner === owner && !have.has(r.id)) all.push(r); }); } catch (e) { /* not initialised yet */ }
+    return all.sort((a, b) => a.ts - b.ts);
   }
   const putPhoto = (rec) => tx('readwrite', (s) => s.put(rec));
-  const delPhoto = (id) => tx('readwrite', (s) => s.delete(id));
+  async function delPhoto(id) {
+    let was = false; try { was = ARCH_MEM.delete(id); } catch (e) { /* ignore */ }
+    try { await tx('readwrite', (s) => s.delete(id)); } catch (e) { if (!was) throw e; }
+  }
 
-  /** Saves one session bundle. Only the latest 20 are kept: the oldest bundle deletes itself automatically (no storage-size limit). */
-  async function saveSessionFor(owner, a, live) {
+  /* ---- image compression (WebP, falling back to JPEG) ---- */
+  async function archBitmap(b) {
+    if (window.createImageBitmap) { try { return await createImageBitmap(b); } catch (e) { /* fall through to <img> */ } }
+    return new Promise((res, rej) => { const u = URL.createObjectURL(b), i = new Image(); i.onload = () => { URL.revokeObjectURL(u); res(i); }; i.onerror = () => { URL.revokeObjectURL(u); rej(new Error('decode')); }; i.src = u; });
+  }
+  async function shrinkBlob(b, maxEdge, q) {
+    if (!b) return null;
+    try {
+      const im = await archBitmap(b), w0 = im.width || im.naturalWidth, h0 = im.height || im.naturalHeight;
+      if (!w0 || !h0) return null;
+      const sc = Math.min(1, maxEdge / Math.max(w0, h0)), c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(w0 * sc)); c.height = Math.max(1, Math.round(h0 * sc));
+      const x = c.getContext('2d'); x.drawImage(im, 0, 0, c.width, c.height); if (im.close) { try { im.close(); } catch (e) { /* ignore */ } }
+      let out = await canvasBlob(c, 'image/webp', q);
+      if (!out || out.type !== 'image/webp') { x.globalCompositeOperation = 'destination-over'; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); out = await canvasBlob(c, 'image/jpeg', q); }
+      c.width = c.height = 0;
+      return out && out.size ? out : null;
+    } catch (e) { return null; }
+  }
+  const smaller = (a, b) => (a && (!b || a.size < b.size)) ? a : b;
+  const extOf = (b) => (b && b.type === 'image/webp') ? 'webp' : (b && b.type === 'image/jpeg') ? 'jpg' : 'png';
+  const recSize = (r) => (r.blob ? r.blob.size : 0) + (r.thumb ? r.thumb.size : 0) + (r.photos || []).reduce((n, b) => n + (b ? b.size : 0), 0) + (r.live ? r.live.size : 0);
+
+  /* ---- one write at a time, so two saves of the same session can never create two entries ---- */
+  let archQ = Promise.resolve();
+  const archRun = (fn) => { const p = archQ.catch(() => {}).then(fn); archQ = p.catch(() => {}); return p; };
+  let archPersistAsked = false;
+  function archAskPersist() { if (archPersistAsked) return; archPersistAsked = true; try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) { /* ignore */ } }
+
+  /** Writes one record, shrinking it step by step if the browser refuses (QuotaExceededError): drop the live video, then the extra photos,
+      then evict the oldest sessions, and finally keep it in memory. Returns 'db' | 'mem' | false. */
+  async function archWrite(owner, rec) {
+    archAskPersist();
+    let items = []; try { items = (await listPhotos(owner)).filter((p) => p.id !== rec.id); } catch (e) { items = []; }
+    while (items.length >= ACCT.MAX_PHOTOS) { const o = items.shift(); try { await delPhoto(o.id); } catch (e) { break; } }
+    const light = Object.assign({}, rec, { live: null, liveExt: '' });
+    const tries = [rec, light, Object.assign({}, light, { photos: (rec.photos || []).slice(0, 3) }), Object.assign({}, light, { photos: [] })];
+    const put = async (r) => { r.size = recSize(r); await putPhoto(r); ARCH_MEM.delete(r.id); };
+    for (const r of tries) { try { await put(r); return 'db'; } catch (e) { /* too big or blocked: try the next smaller shape */ } }
+    const minimal = tries[3];
+    for (const o of items) { try { await delPhoto(o.id); } catch (e) { continue; } try { await put(minimal); return 'db'; } catch (e) { /* keep evicting */ } }
+    try { minimal.size = recSize(minimal); ARCH_MEM.set(minimal.id, minimal); while (ARCH_MEM.size > ACCT.MAX_PHOTOS) ARCH_MEM.delete(ARCH_MEM.keys().next().value); return 'mem'; } catch (e) { return false; }
+  }
+
+  /** Saves one session (final strip + single photos). The id is the session id, so saving again replaces it: never a duplicate. */
+  async function saveSessionFor(owner, a, live, draft) {
     if (!a || !a.strip || !state.sessionId) return false;
-    let items = await listPhotos(owner);
-    const old = items.find((p) => p.id === state.sessionId); items = items.filter((p) => p.id !== state.sessionId);
-    while (items.length >= ACCT.MAX_PHOTOS) { const o = items.shift(); await delPhoto(o.id); }
-    const size = a.strip.size + a.photos.reduce((n, b) => n + b.size, 0) + (live ? live.blob.size : 0);
-    await putPhoto({ id: state.sessionId, owner, name: `${state.exportBase}.png`, blob: a.strip, photos: a.photos, live: live ? live.blob : null, liveExt: live ? live.ext : '', event: eventName(), size, ts: old ? old.ts : Date.now() });
-    return true;
+    const id = state.sessionId, ev = eventName(), base = state.exportBase || 'photo-strip';
+    let prev = null; try { prev = (await listPhotos(owner)).find((p) => p.id === id) || null; } catch (e) { prev = null; }
+    const strip = smaller(await shrinkBlob(a.strip, 2400, 0.9), a.strip);
+    const thumb = (await shrinkBlob(a.strip, 520, 0.78)) || null;
+    const photos = []; for (const b of (a.photos || [])) { photos.push(smaller(await shrinkBlob(b, 1600, 0.86), b)); }
+    const keepLive = live ? live.blob : (prev && prev.live) || null, keepExt = live ? live.ext : (prev && prev.liveExt) || '';
+    return archWrite(owner, { id, owner, name: `${base}.${extOf(strip)}`, blob: strip, thumb, photos, live: keepLive, liveExt: keepExt, event: ev, size: 0, draft: !!draft, ts: prev ? prev.ts : Date.now() });
   }
   async function savePhotoFor(owner, blob, name) { return saveSessionFor(owner, { strip: blob, photos: [] }, null); }
+  /** Adds the live GIF / video to a session that is already saved. */
+  async function archAttachLive(owner, id, live) {
+    if (!live || !live.blob) return false;
+    const rec = (await listPhotos(owner)).find((p) => p.id === id); if (!rec) return false;
+    return archWrite(owner, Object.assign({}, rec, { live: live.blob, liveExt: live.ext || 'gif' }));
+  }
+  function archRefreshUi() { try { if (!$('acctPanel').hidden) renderGallery(); } catch (e) { /* ignore */ } }
 
-  /** Called after a strip is rendered: auto-save the whole session for logged-in users, silently skip for guests. */
+  /** Called after a strip is rendered, and again when it is downloaded / shared / printed. Works for guests and every account.
+      The "saved" mark is only set after the write really succeeded, so a failure is retried on the next call. Never throws. */
   async function autoSavePhoto() {
-    const together = state.photos.some((p) => p && p.online);            // long-distance sessions are saved for every signed-in account
-    if (!acct.user || !(isPlus() || together) || !state.finalUrl || acct.savedToken === state.finalUrl) return;
-    acct.savedToken = state.finalUrl; const sid = state.sessionId, owner = acct.user.email;
     try {
-      const a = await sessionAssets();
-      if (await saveSessionFor(owner, a, null)) { toast('Saved to your Photo Archive.'); if (!$('acctPanel').hidden) renderGallery(); }
-      const live = await sessionLive();
-      if (live && sid === state.sessionId) { await saveSessionFor(owner, a, live); if (!$('acctPanel').hidden) renderGallery(); }
+      if (!state.finalUrl || !state.sessionId) return;
+      const sid = state.sessionId, owner = archOwner(), tok = `${owner}|${sid}|${state.finalUrl}`;
+      const saved = await archRun(async () => {
+        if (acct.savedToken === tok) return false;
+        const a = await sessionAssets();
+        if (sid !== state.sessionId || !a || !a.strip) return false;
+        const ok = await saveSessionFor(owner, a, null, false);
+        if (!ok) return false;
+        acct.savedToken = tok;
+        if (acct.toastSid !== sid) { acct.toastSid = sid; toast(ok === 'mem' ? 'Saved for now. Your browser storage is full.' : 'Saved to your Photo Archive.'); }
+        archRefreshUi();
+        return true;
+      });
+      if (saved && acct.liveSid !== sid) {
+        acct.liveSid = sid;
+        sessionLive().then((live) => { if (live && sid === state.sessionId) return archRun(() => archAttachLive(owner, sid, live)).then(archRefreshUi); }).catch(() => {});
+      }
     } catch (e) { /* storage unavailable: the normal Download still works */ }
+  }
+
+  /** Right after a capture session finishes (the Editing page opens): keep a first copy of the strip and every photo, so nothing is lost
+      even if the app is closed before "Done". The final render replaces this entry (same session id). */
+  async function archiveEditSnapshot() {
+    try {
+      const shots = (state.photos || []).filter(Boolean); if (!shots.length) return;
+      if (!state.sessionId) { const r8 = crypto.getRandomValues(new Uint8Array(12)); state.sessionId = 's' + [...r8].map((v) => v.toString(16).padStart(2, '0')).join(''); }
+      const sid = state.sessionId; if (acct.draftSid === sid || acct.savedToken && acct.savedToken.indexOf('|' + sid + '|') > 0) return;
+      const cv = $('stripPreview'); if (!cv || !cv.width) return;
+      const strip = await canvasBlob(cv, 'image/jpeg', 0.9); if (!strip) return;
+      const photos = [];
+      for (const ph0 of state.photos) { const ph = adjPhoto(ph0); if (ph && ph.canvas) { const b = await canvasBlob(ph.canvas, 'image/jpeg', 0.9); if (b) photos.push(b); } }
+      for (const ph of state.photos) for (const r of (ph && ph.raws) || []) { const b = await canvasBlob(r, 'image/jpeg', 0.9); if (b) photos.push(b); }
+      const owner = archOwner();
+      await archRun(async () => {
+        if (sid !== state.sessionId || (acct.savedToken && acct.savedToken.indexOf('|' + sid + '|') > 0)) return;
+        if (!state.exportBase) state.exportBase = stripFilename().replace(/\.png$/, '');
+        if (await saveSessionFor(owner, { strip, photos }, null, true)) { acct.draftSid = sid; archRefreshUi(); }
+      });
+    } catch (e) { /* ignore: the final page saves again */ }
+  }
+  /** Guest photos move to the account the moment someone logs in (same ids, no duplicates). */
+  async function archMigrateGuest(email) {
+    try {
+      if (!email || email === GUEST_OWNER) return;
+      await archRun(async () => {
+        const g = (await listPhotos(GUEST_OWNER)).filter((r) => r.id); if (!g.length) return;
+        for (const r of g) {                                             // the id is the primary key: re-saving with the new owner MOVES the record (never delete it afterwards)
+          try { await putPhoto(Object.assign({}, r, { owner: email })); ARCH_MEM.delete(r.id); }
+          catch (e) { try { ARCH_MEM.set(r.id, Object.assign({}, r, { owner: email })); } catch (e2) { /* ignore */ } }
+        }
+        let all = await listPhotos(email); while (all.length > ACCT.MAX_PHOTOS) { const o = all.shift(); try { await delPhoto(o.id); } catch (e) { break; } }
+      });
+      archRefreshUi();
+    } catch (e) { /* ignore */ }
   }
 
   /* ======================================================================
@@ -10839,9 +10965,10 @@ A.strips.dengrid3x4={a:"data:image/webp;base64,UklGRtwCAABXRUJQVlA4TNACAAAvg8MrE
   /** One view at a time inside the menu: main | photos | templates | layouts | theme. Every opener and closer goes through here. */
   function acctView(name) {
     const u = !!acct.user, th = name === 'theme';
-    if (!u && (name === 'photos' || name === 'templates' || name === 'layouts')) name = 'main';
+    if (!u && (name === 'templates' || name === 'layouts')) name = 'main';       // the Photo Archive is open to guests too
     acct.sub = name === 'main' ? '' : name;
-    $('themeView').hidden = !th; $('acctGuest').hidden = th || u; $('acctUser').hidden = th || !u;
+    const gp = !u && name === 'photos';                                   // a guest looking at the archive sees only that page
+    $('themeView').hidden = !th; $('acctGuest').hidden = th || u || gp; $('acctUser').hidden = th || (!u && !gp);
     $('viewMain').hidden = th || name !== 'main'; $('photosView').hidden = th || name !== 'photos'; $('templatesView').hidden = th || name !== 'templates'; $('layoutsView').hidden = th || name !== 'layouts';
     $('acctPanel').classList.toggle('wide', name !== 'main'); $('acctPanel').scrollTop = 0;
   }
@@ -10873,6 +11000,7 @@ A.strips.dengrid3x4={a:"data:image/webp;base64,UklGRtwCAABXRUJQVlA4TNACAAAvg8MrE
     syncCustomLayouts(); syncCustomTemplates(); renderAcct();
     try { if (lsGet('den.restoreNotice', '') === user.email) { lsDel('den.restoreNotice'); setTimeout(() => showRestoredNotice(), 600); } } catch (e) { /* ignore */ }
     if (state.screen === 'result') autoSavePhoto();
+    archMigrateGuest(user.email);                                        // guest photos follow the person into the account (storage only: login state is untouched)
   }
 
   function renderAcct() {
@@ -10893,6 +11021,7 @@ A.strips.dengrid3x4={a:"data:image/webp;base64,UklGRtwCAABXRUJQVlA4TNACAAAvg8MrE
       if (!$('fbContact').value) $('fbContact').value = u.email;
       renderGallery(); refreshRecover();
     } else if (AUTH_FORMS.every((id) => $(id).hidden)) showAuth('fLogin');
+    if (!u && acct.sub === 'photos') renderGallery();
   }
 
   /* ---------- session bundle view: final strip, single photos, live GIF (used by the archive and by the guest QR page) ---------- */
@@ -10932,14 +11061,14 @@ A.strips.dengrid3x4={a:"data:image/webp;base64,UklGRtwCAABXRUJQVlA4TNACAAAvg8MrE
     acct.urls.forEach((u) => URL.revokeObjectURL(u)); acct.urls = [];
     const grid = $('acGrid'); grid.textContent = '';
     let items = [];
-    try { items = await listPhotos(acct.user.email); } catch (e) { msgEl('acMsg3', 'Photo storage is not available in this browser.', true); }
+    try { items = await listPhotos(archOwner()); } catch (e) { msgEl('acMsg3', 'Photo storage is not available in this browser.', true); }
     items.reverse();
     $('acCount').textContent = `${items.length}/${ACCT.MAX_PHOTOS} sessions`;
     $('acBar').style.width = Math.min(100, items.length / ACCT.MAX_PHOTOS * 100) + '%';
     $('acEmpty').hidden = items.length > 0; $('acDelAll').hidden = items.length === 0;
     $('acPhotoBadge').textContent = `${items.length}/${ACCT.MAX_PHOTOS}`;
     items.forEach((p) => {
-      const url = URL.createObjectURL(p.blob); acct.urls.push(url);
+      const url = URL.createObjectURL(p.thumb || p.blob); acct.urls.push(url);
       const card = document.createElement('button'); card.type = 'button'; card.className = 'acct-ph'; card.setAttribute('aria-label', 'Open this session: final strip, photos and live GIF');
       const img = document.createElement('img'); img.src = url; img.alt = ''; img.loading = 'lazy'; card.append(img);
       if ((p.photos && p.photos.length) || p.live) { const bd = document.createElement('span'); bd.className = 'bd-count'; bd.textContent = `+${(p.photos ? p.photos.length : 0) + (p.live ? 1 : 0)}`; card.append(bd); }
@@ -10952,7 +11081,7 @@ A.strips.dengrid3x4={a:"data:image/webp;base64,UklGRtwCAABXRUJQVlA4TNACAAAvg8MrE
     const b = $('acDelAll');
     if (!b.classList.contains('armed')) { b.classList.add('armed'); b.querySelector('span').textContent = 'Tap again to delete all'; delAllTimer = setTimeout(() => { b.classList.remove('armed'); b.querySelector('span').textContent = 'Delete all'; }, 4000); return; }
     clearTimeout(delAllTimer); b.classList.remove('armed'); b.querySelector('span').textContent = 'Delete all';
-    try { const items = await listPhotos(acct.user.email); for (const it of items) await delPhoto(it.id); toast('Photo Archive cleared.'); } catch (e) { toast('Could not delete. Please try again.'); }
+    try { const items = await listPhotos(archOwner()); for (const it of items) await delPhoto(it.id); toast('Photo Archive cleared.'); } catch (e) { toast('Could not delete. Please try again.'); }
     renderGallery();
   }
 
@@ -11566,7 +11695,7 @@ A.strips.dengrid3x4={a:"data:image/webp;base64,UklGRtwCAABXRUJQVlA4TNACAAAvg8MrE
     const on = isPlus(), info = plusInfo();
     try { const ob = $('menuOwner'); if (ob) ob.hidden = !ownerIs(); const pb = $('acPlusBadge'); if (pb && pb.lastChild && pb.lastChild.nodeType === 3) pb.lastChild.nodeValue = ownerIs() ? 'Den+ lifetime' : 'Den+ active'; } catch (e) { /* ignore */ }
     try { syncLogo(); } catch (e) { /* ignore */ }
-    ['menuEventName', 'menuEventNameGuest', 'menuWelcome', 'menuWelcomeGuest', 'menuPhotos', 'menuPrint', 'menuPrintGuest'].forEach((id) => { const b = $(id); if (b) b.classList.toggle('is-locked', !on); });
+    ['menuEventName', 'menuEventNameGuest', 'menuWelcome', 'menuWelcomeGuest', 'menuPrint', 'menuPrintGuest'].forEach((id) => { const b = $(id); if (b) b.classList.toggle('is-locked', !on); });
     if ($('denCardTxt')) $('denCardTxt').textContent = on ? 'See Den+' : `Subscribe · ${pcPrice()}/month`;
     if ($('acPlusBadge')) $('acPlusBadge').hidden = !(on && acct.user);            // the Den+ pill shows only while a subscription is active
     if ($('dpFree')) { $('dpExp').textContent = on ? (ownerIs() ? 'never (lifetime)' : fmtWhen(info.exp)) : ''; dpShow(DP.mode); }
@@ -12248,7 +12377,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     if (!acct.user) { toast('Log in or create an account first, then get Den+.'); setAcctOpen(true); return false; }
     openDenPlus({ feature }); return false;
   }
-  const PLUS_GATED = { menuEventName: 'Event naming and launched events', menuEventNameGuest: 'Event naming and launched events', menuWelcome: 'Welcome screen customization', menuWelcomeGuest: 'Welcome screen customization', menuPhotos: 'The Photo Archive', menuPrint: 'Print Setup', menuPrintGuest: 'Print Setup' };
+  const PLUS_GATED = { menuEventName: 'Event naming and launched events', menuEventNameGuest: 'Event naming and launched events', menuWelcome: 'Welcome screen customization', menuWelcomeGuest: 'Welcome screen customization', menuPrint: 'Print Setup', menuPrintGuest: 'Print Setup' };
   function dpGuide(n) { DP.step = Math.max(0, Math.min(DP_STEPS.length - 1, n)); $('dpGn').textContent = `Step ${DP.step + 1} of ${DP_STEPS.length}`; $('dpGt').textContent = DP_STEPS[DP.step]; $('dpGPrev').disabled = DP.step === 0; $('dpGNext').querySelector('span').textContent = DP.step === DP_STEPS.length - 1 ? 'Done' : 'Next'; }
   function plusInit() {
     $('acctPanel').addEventListener('click', (e) => {          // capture phase: runs before the menu item's own handler
@@ -12595,7 +12724,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     $('fSignup').addEventListener('submit', onSignup);
     $('acEdit').addEventListener('click', () => { $('nameView').hidden = true; $('nameEdit').hidden = false; $('acNewName').value = acct.user.name; $('acNewName').focus(); });
     $('nameEdit').addEventListener('submit', onNameSave);
-    $('menuPhotos').addEventListener('click', openPhotos); $('menuTemplates').addEventListener('click', openTemplates);
+    $('menuPhotos').addEventListener('click', openPhotos); $('menuPhotosGuest').addEventListener('click', openPhotos); $('menuTemplates').addEventListener('click', openTemplates);
     $('tplBack').addEventListener('click', () => closePhotos()); $('tpUpload').addEventListener('click', () => onAddTemplate(layoutByKey($('tpLayout').value)));
     $('tpLayout').addEventListener('change', () => tplUploadState());
     initViewer(); updateTplBadge();
