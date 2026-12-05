@@ -13271,9 +13271,12 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     return { canvas: c, ar: g.W / g.H, overlay: ov };
   }
   /* "Set up your layout" shows the real templates (no sizes anywhere): a badge on top, only the template name below. One default ID card; tap it to pick another ID design. */
-  const LCB = { tpl: 'TEMPLATE LAYOUT', nw: 'NEW LAYOUT' };
+  const LCB = { tpl: 'TEMPLATE LAYOUT', nw: 'NEW LAYOUT', tr: 'TRENDING LAYOUT' };
+  /* badge kind per template (label only): NEW for the listed Den templates + ID card/Calendar, TRENDING for Vintage Booth, TEMPLATE for the rest */
+  const BD_NEW = { denhearts: 1, dencoolest: 1, denfull3: 1, denfull3x6: 1, denfull4: 1, denpolka: 1, dendivider: 1, denblack3x6: 1, denransom3x6: 1, dentwin4x6: 1, dengrid3x4: 1 };
+  window.__denBadge = (lid, tid) => (lid === 'idcard' || lid === 'cal') ? 'nw' : tid === 'vintbooth' ? 'tr' : BD_NEW[tid] ? 'nw' : 'tpl';
   const lcNoSize = (t) => String(t || '').replace(/\s*[·\-–(]?\s*\b\d+(?:\.\d+)?\s*[x×]\s*\d+(?:\.\d+)?\b(?:\s*in\b)?\)?/gi, '').replace(/\s+/g, ' ').trim();
-  const lcBadge = (k) => '<span class="lc-bd ' + (k === 'nw' ? 'bd-new' : 'bd-tpl') + '" aria-hidden="true">' + LCB[k] + '</span>';
+  const lcBadge = (k) => '<span class="lc-bd ' + (k === 'nw' ? 'bd-new' : k === 'tr' ? 'bd-trend' : 'bd-tpl') + '" aria-hidden="true">' + LCB[k] + '</span>';
   let lcDrawTok = 0;
   function buildLayoutChoices() {
     const tr = $('layoutChoices'); if (!tr) return;
@@ -13286,7 +13289,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
       tplList(l.id).forEach((t) => {
         const lab = document.createElement('label'), isCal = !!l.tplOnly, nm = (t.id === 'plain' && l.custom) ? (lcNoSize(l.name || l.label) || 'Plain') : (lcNoSize(t.label) || t.label) + (isCal || !l.count ? '' : ' · ' + l.count + (l.count === 1 ? ' Photo' : ' Photos'));
         lab.className = 'choice choice--tpl'; lab.style.setProperty('--ar', ar.toFixed(4));
-        lab.innerHTML = '<input type="radio" name="layout" value="' + esc(l.id) + '" data-t="' + esc(t.id) + '"><span class="choice-card"><span class="lc-pv">' + lcBadge(isCal ? 'nw' : 'tpl') + '<canvas width="1" height="1" aria-hidden="true"></canvas></span><span class="choice-name">' + esc(nm) + '</span>' + (t.community ? '<span class="choice-cred">by ' + esc(t.creator || 'Den Collective') + (t.ig ? ' · @' + esc(t.ig) : '') + '</span>' : '') + '</span><svg class="tick icon" aria-hidden="true"><use href="#i-check"/></svg>';
+        lab.innerHTML = '<input type="radio" name="layout" value="' + esc(l.id) + '" data-t="' + esc(t.id) + '"><span class="choice-card"><span class="lc-pv">' + lcBadge(isCal ? 'nw' : window.__denBadge(l.id, t.id)) + '<canvas width="1" height="1" aria-hidden="true"></canvas></span><span class="choice-name">' + esc(nm) + '</span>' + (t.community ? '<span class="choice-cred">by ' + esc(t.creator || 'Den Collective') + (t.ig ? ' · @' + esc(t.ig) : '') + '</span>' : '') + '</span><svg class="tick icon" aria-hidden="true"><use href="#i-check"/></svg>';
         tr.appendChild(lab); jobs.push({ lab, c: lab.querySelector('canvas'), lid: l.id, tid: t.id });
       });
     });
@@ -18193,7 +18196,7 @@ html body.has-nav #screen-landing .wh-left{margin-top:0}
   function card(g, l, t, label, canvas, wide) {
     var b = document.createElement('button'); b.type = 'button'; b.className = 'tp-card' + (wide ? ' tp-wide' : ''); b.setAttribute('aria-pressed', 'false');
     b.setAttribute('data-l', l); b.setAttribute('data-t', t); b.setAttribute('data-n', label); b.setAttribute('data-g', g);
-    var bd = document.createElement('span'); bd.className = 'tp-bd ' + ((l === 'idcard' || l === 'cal') ? 'bd-new' : 'bd-tpl'); bd.setAttribute('aria-hidden', 'true'); bd.textContent = (l === 'idcard' || l === 'cal') ? 'NEW LAYOUT' : 'TEMPLATE LAYOUT'; b.appendChild(bd); b.appendChild(canvas); var go = document.createElement('span'); go.className = 'tp-go'; go.setAttribute('role', 'button'); go.textContent = 'Start'; b.appendChild(go); var sp = document.createElement('span'); sp.textContent = label; b.appendChild(sp); return b;
+    var bd = document.createElement('span'); var bk = window.__denBadge ? window.__denBadge(l, t) : ((l === 'idcard' || l === 'cal') ? 'nw' : 'tpl'); bd.className = 'tp-bd ' + (bk === 'nw' ? 'bd-new' : bk === 'tr' ? 'bd-trend' : 'bd-tpl'); bd.setAttribute('aria-hidden', 'true'); bd.textContent = bk === 'nw' ? 'NEW LAYOUT' : bk === 'tr' ? 'TRENDING LAYOUT' : 'TEMPLATE LAYOUT'; b.appendChild(bd); b.appendChild(canvas); var go = document.createElement('span'); go.className = 'tp-go'; go.setAttribute('role', 'button'); go.textContent = 'Start'; b.appendChild(go); var sp = document.createElement('span'); sp.textContent = label; b.appendChild(sp); return b;
   }
   var lastSig = '', redoT = [];
   function buildTpl(force) {
@@ -26920,9 +26923,26 @@ html[data-navy] .dp-arch-c{background:#0a3a63;color:#f4f8fc}html[data-navy] .dp-
 </style>
 <style id="den-p94">
 /* Part 94 - Set up your strip / Choose your layout + Templates page: bigger NEW LAYOUT badge, no dashed boxes (clean solid borders). Both looks. */
-.lc-bd.bd-new,.tp-bd.bd-new{font:900 1rem/1 system-ui,sans-serif;letter-spacing:.09em;padding:9px 17px;border-radius:13px;top:-22px;left:0;transform:rotate(-3deg);box-shadow:0 5px 12px rgba(0,0,0,.26),0 0 0 2px rgba(255,255,255,.9)}
-.tp-card .tp-bd.bd-new{font-size:.76rem;padding:6px 11px;border-radius:10px;top:-15px;left:0}
-html[data-navy] .lc-bd.bd-new,html[data-navy] .tp-bd.bd-new{box-shadow:0 5px 12px rgba(0,0,0,.4),0 0 0 2px rgba(255,255,255,.85)}
+.bd-trend{background:#ff8a1f;color:#fff}html[data-navy] .bd-trend{background:#ffb347;color:#062B4D}
+.lc-bd.bd-trend,.tp-bd.bd-trend,.lc-bd.bd-new,.tp-bd.bd-new{font:900 1rem/1 system-ui,sans-serif;letter-spacing:.09em;padding:9px 17px;border-radius:13px;top:-22px;left:0;transform:rotate(-3deg);box-shadow:0 5px 12px rgba(0,0,0,.26),0 0 0 2px rgba(255,255,255,.9)}
+.tp-card .tp-bd.bd-trend,.tp-card .tp-bd.bd-new{font-size:.76rem;padding:6px 11px;border-radius:10px;top:-15px;left:0}
+/* sticker beside the badge text: sparkle for NEW LAYOUT, fire for TRENDING LAYOUT (decorative only) */
+.lc-bd.bd-new::after,.tp-bd.bd-new::after,.lc-bd.bd-trend::after,.tp-bd.bd-trend::after{display:inline-block;margin-left:.4em;font-size:1.35em;line-height:1;vertical-align:-.12em;font-style:normal;letter-spacing:0;transform:rotate(14deg);filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff) drop-shadow(0 1px 2px rgba(0,0,0,.35))}
+.lc-bd.bd-new::after,.tp-bd.bd-new::after{content:"\2728"}
+.lc-bd.bd-trend::after,.tp-bd.bd-trend::after{content:"\1F525"}
+.lc-bd.bd-trend{font-size:.8rem;padding:8px 12px;left:-8px;letter-spacing:.05em}
+.lc-bd.bd-trend,.tp-bd.bd-trend,.tp-card .tp-bd.bd-trend{left:50%!important;right:auto;transform:translateX(-50%) rotate(-3deg)!important;text-align:center}
+.tp-card .tp-bd.bd-new,.tp-card .tp-bd.bd-trend,.tp-card .tp-bd.bd-tpl{left:50%!important;transform:translateX(-50%) rotate(-3deg)!important}.tp-card .tp-bd.bd-new{font-size:.68rem;padding:6px 9px;letter-spacing:.05em}.tp-card .tp-bd.bd-trend{font-size:.62rem;padding:6px 8px;letter-spacing:.03em}
+.tp-card .tp-bd.bd-trend{white-space:normal;width:max-content;max-width:112px;line-height:1.15;border-radius:10px}
+/* badge colours on the Templates page in both looks (tp-bd was unfilled in Deep Navy) */
+.tp-bd.bd-new,.lc-bd.bd-new{background:#e8337a;color:#fff}.tp-bd.bd-tpl,.lc-bd.bd-tpl{background:#fff1a6;color:#6b4a12}.tp-bd.bd-trend,.lc-bd.bd-trend{background:#ff8a1f;color:#fff}
+html[data-navy] .tp-card>.tp-bd.bd-new:not(.x):not(.y):not(.z){background:#e8337a!important;color:#fff!important;box-shadow:0 4px 10px rgba(0,0,0,.4),0 0 0 2px rgba(255,255,255,.85)!important}
+html[data-navy] .tp-card>.tp-bd.bd-tpl:not(.x):not(.y):not(.z){background:#eef3f8!important;color:#062B4D!important;box-shadow:0 3px 8px rgba(0,0,0,.35)!important}
+html[data-navy] .tp-card>.tp-bd.bd-trend:not(.x):not(.y):not(.z){background:#ffb347!important;color:#062B4D!important;box-shadow:0 4px 10px rgba(0,0,0,.4),0 0 0 2px rgba(255,255,255,.85)!important}
+html[data-navy] .tp-bd.bd-new,html[data-navy] .lc-bd.bd-new{background:#e8337a!important;color:#fff!important}html[data-navy] .tp-bd.bd-tpl,html[data-navy] .lc-bd.bd-tpl{background:#eef3f8!important;color:#062B4D!important}html[data-navy] .tp-bd.bd-trend,html[data-navy] .lc-bd.bd-trend{background:#ffb347!important;color:#062B4D!important}
+.tp-card .tp-bd.bd-trend{font-size:.66rem;padding:6px 9px;letter-spacing:.05em}
+.tp-card .tp-bd{box-shadow:0 3px 8px rgba(0,0,0,.25)}
+html[data-navy] .lc-bd.bd-trend,html[data-navy] .tp-bd.bd-trend,html[data-navy] .lc-bd.bd-new,html[data-navy] .tp-bd.bd-new{box-shadow:0 5px 12px rgba(0,0,0,.4),0 0 0 2px rgba(255,255,255,.85)}
 #screen-setup .setup-back,#screen-setup .btn--quiet,#screen-tpl .btn--quiet,#screen-tpl .sub-back,#screen-tpl .setup-back{border-style:solid!important;border-width:2px;pointer-events:auto;touch-action:manipulation}
 html[data-look="whimsical"] #screen-setup :is(.panel,.modal-card)::before,html[data-look="whimsical"] #screen-tpl :is(.panel,.modal-card)::before{border-style:solid;border-width:2px;border-color:color-mix(in srgb,var(--blue) 55%,transparent)}
 #screen-setup [style*="dashed"],#screen-tpl [style*="dashed"]{border-style:solid!important}
@@ -26941,9 +26961,9 @@ html[data-navy] #screen-setup .setup-back,html[data-navy] #screen-tpl .btn--quie
       if (!t) return null; var n = L ? L.count : 0, nm = String((L && (L.name || L.label)) || '');
       if (t.id === 'dencoolest' && (!L || n === 3)) return 'cool';                                  /* The Coolest People: 3-photo red strip */
       if (t.id === 'hirono' && L && n === 4) return 'hirono';                                       /* Hirono: 4-photo camera strip */
+      if (t.id === 'denblack3x6' && (!L || n === 4)) return 'plain4';                               /* Black Border (3x6), 4 photos: B&W strip with the Den Collective cut-out title */
       if (t.id === 'plain' && L) {
         if (!L.custom && L.id === 'three') return 'plain3';                                         /* Plain (3 photos): B&W strip */
-        if (L.custom && n === 4 && /plain\s*den\s*collective/i.test(nm)) return 'plain4';           /* Plain Den Collective (3x6), 4 photos */
       }
     } catch (e) { /* fall back to the example people */ }
     return null;
