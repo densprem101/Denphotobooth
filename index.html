@@ -1646,7 +1646,7 @@ html:has(body[data-screen="setup"]), body[data-screen="setup"] { overflow: hidde
 .lc { width: 100%; --phb: clamp(130px, 33dvh, 430px); -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); }
 #screen-setup #layoutChoices.lc-track { position: relative; display: flex; grid-template-columns: none; align-items: center; gap: 18px; overflow-x: auto; overflow-y: hidden; padding: 18px 0 16px; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
 .lc-track::-webkit-scrollbar { display: none; }
-.lc-track .choice { flex: none; scroll-snap-align: center; display: block; margin: 0; transform: translateZ(0); filter: none !important; will-change: transform; }
+.lc-track .choice { backface-visibility: hidden; -webkit-backface-visibility: hidden; flex: none; scroll-snap-align: center; display: block; margin: 0; transform: translateZ(0); filter: none !important; will-change: transform; }
 .lc-track .choice-card { flex-direction: column; align-items: center; gap: 10px; height: auto; width: 100%; box-sizing: border-box; min-width: 0; padding: 12px; text-align: center; }
 .lc-pv canvas { display: block; max-width: none; border: 2px solid var(--ink); border-radius: 4px; background: #fbf7ee; }
 .lc-track .choice-name { font-size: 1.05rem; }
@@ -13195,7 +13195,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     return `<svg class="mini" viewBox="-3 -3 46 126" aria-hidden="true"><g transform="translate(${ox} ${oy}) scale(${sc})"><rect class="mini-line" style="stroke-width:${sw(2.4)}" x="0" y="0" width="${g.W}" height="${g.H}"/>${frames}${chin}</g></svg>`;
   }
   /* ---- setup screen carousel: centre card = selected, sharp; neighbours soft-blurred. Previews show the layout's frames + the user's custom template (no photos yet). ---- */
-  const LC = { raf: 0 };
+  const LC = { raf: 0, sig: '', ver: 1, cache: new Map(), act: 0, down: false, lock: 0, w: 0 };
   function layoutPreview(l) {
     const g = geometry(l, 120), c = document.createElement('canvas'); c.width = Math.round(g.W); c.height = Math.round(g.H);
     const x = c.getContext('2d'), cs = getComputedStyle(document.documentElement);
@@ -13237,6 +13237,15 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     const tr = $('layoutChoices'); if (!tr) return;
     let cur = document.querySelector('input[name="layout"]:checked'), keep = (cur || {}).value || state.layoutId, keepT = cur ? (cur.getAttribute('data-t') || '') : '';
     if (!LC.touched) { keep = 'four'; keepT = 'denblack3x6'; cur = null; }   /* Part 107: until the user picks a card, Black Border · 4 Photos is the default */
+    /* Part 114: the same set of cards is never torn down and rebuilt (that blanked every preview and re-centred the strip). Same cards = keep the DOM, only redraw if the sample people changed. */
+    let sig = ''; try { const idc0 = evLayoutOn('idcard') && window.DenIdCard && window.DenIdCard.card ? 'id|' : ''; sig = idc0 + CONFIG.layouts.filter((l) => evLayoutOn(l.id) && !(l.custom && l.tplOnly)).map((l) => l.id + (l.custom ? '#' + l.count + 'x' + (l.widthIn || '') + 'x' + (l.heightIn || '') : '') + ':' + tplList(l.id).map((t) => t.id).join(',')).join(';'); } catch (e) { sig = ''; }
+    if (sig && sig === LC.sig && tr.children.length > 1) {
+      const all0 = Array.from(tr.querySelectorAll('input')), r0 = all0.find((i) => i.value === keep && (i.getAttribute('data-t') || '') === keepT) || all0.find((i) => i.checked) || all0[0];
+      if (r0 && !r0.checked && !LC.touched) { r0.checked = true; lcCenter(true); }
+      if (LC.redraw) { LC.redraw = false; lcPaint(Array.from(tr.querySelectorAll('canvas')).map((c) => { const i = c.closest('.choice').querySelector('input'); return { lab: c.closest('.choice'), c, lid: i.value, tid: i.getAttribute('data-t') || '' }; }).filter((j) => j.tid)); }
+      return;
+    }
+    LC.sig = sig;
     tr.textContent = '';
     try { const idc = evLayoutOn('idcard') && window.DenIdCard && window.DenIdCard.card(); if (idc) { const pv = idc.querySelector('.lc-pv'); if (pv) pv.insertAdjacentHTML('afterbegin', lcBadge('nw')); tr.appendChild(idc); } } catch (e) { /* the Student ID card is optional */ }   // ONE default ID card first; the other ID designs open from the picker under the carousel
     const jobs = [], lays = CONFIG.layouts.filter((l) => !l.custom && !l.tplOnly).concat(CONFIG.layouts.filter((l) => l.custom && !l.tplOnly), CONFIG.layouts.filter((l) => l.tplOnly));
@@ -13250,12 +13259,19 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
       });
     });
     const all = Array.from(tr.querySelectorAll('input')), r = all.find((i) => i.value === keep && (i.getAttribute('data-t') || '') === keepT) || all.find((i) => i.value === keep) || all[0]; if (r) r.checked = true;
-    lcCenter(); lcIdSync();
-    const tok = ++lcDrawTok, at = Math.max(0, all.indexOf(r)); jobs.forEach((j, k) => { j.d = Math.abs(all.indexOf(j.lab.querySelector('input')) - at); }); jobs.sort((a, b) => a.d - b.d);
+    lcCenter(true); lcIdSync();
+    jobs.forEach((j) => { const hit = LC.cache.get(j.lid + '|' + j.tid); if (hit && hit.ver === LC.ver) { try { j.c.width = hit.c.width; j.c.height = hit.c.height; j.c.getContext('2d').drawImage(hit.c, 0, 0); j.lab.style.setProperty('--ar', (hit.c.width / hit.c.height).toFixed(4)); j.c.setAttribute('data-ok', '1'); } catch (e) { /* redrawn below */ } } });
+    lcSize(); lcCenter(true);
+    lcPaint(jobs.filter((j) => j.c.getAttribute('data-ok') !== '1'), all, r);
+  }
+  /* paints the previews the cards do not have yet (nearest to the chosen card first) and remembers each one, so a rebuild or resize never leaves a blank box */
+  function lcPaint(jobs, all, r) {
+    const tr = $('layoutChoices'); all = all || Array.from(tr.querySelectorAll('input')); r = r || all.find((i) => i.checked);
+    const tok = ++lcDrawTok, at = Math.max(0, all.indexOf(r)); jobs.forEach((j) => { j.d = Math.abs(all.indexOf(j.lab.querySelector('input')) - at); }); jobs.sort((a, b) => a.d - b.d);
     let n = 0; const step = () => {
       if (tok !== lcDrawTok) return; const t0 = performance.now();
-      while (n < jobs.length && performance.now() - t0 < 22) { const j = jobs[n++]; try { tplThumb(j.c, j.lid, j.tid); if (j.c.width > 1 && j.c.height > 1) j.lab.style.setProperty('--ar', (j.c.width / j.c.height).toFixed(4)); } catch (e) { /* the card keeps its blank paper */ } }
-      lcSize(); if (n < jobs.length) setTimeout(step, 14); else { lcCenter(); try { window.dispatchEvent(new Event('resize')); } catch (e) { /* ignore */ } }
+      while (n < jobs.length && performance.now() - t0 < 22) { const j = jobs[n++]; try { tplThumb(j.c, j.lid, j.tid); if (j.c.width > 1 && j.c.height > 1) { j.lab.style.setProperty('--ar', (j.c.width / j.c.height).toFixed(4)); j.c.setAttribute('data-ok', '1'); const cp = document.createElement('canvas'); cp.width = j.c.width; cp.height = j.c.height; cp.getContext('2d').drawImage(j.c, 0, 0); LC.cache.set(j.lid + '|' + j.tid, { c: cp, ver: LC.ver }); } } catch (e) { /* the card keeps its blank paper */ } }
+      lcSize(); if (n < jobs.length) setTimeout(step, 14); else lcCenter(true);
     };
     setTimeout(step, 30);
   }
@@ -13270,7 +13286,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     }
     const want = window.__denIdPick == null ? 0 : window.__denIdPick; box.querySelectorAll('.lc-idp-b').forEach((x) => x.setAttribute('aria-checked', String(+x.getAttribute('data-p') === want)));
   }
-  function lcGo(card, smooth) { const tr = $('layoutChoices'); if (card) tr.scrollTo({ left: card.offsetLeft + card.offsetWidth / 2 - tr.clientWidth / 2, behavior: smooth ? 'smooth' : 'auto' }); }
+  function lcGo(card, smooth) { const tr = $('layoutChoices'); if (card) { LC.lock = performance.now() + (smooth ? 650 : 160); tr.scrollTo({ left: card.offsetLeft + card.offsetWidth / 2 - tr.clientWidth / 2, behavior: smooth ? 'smooth' : 'instant' }); } }
   function lcFx() {                                                     // only finds the centred card; the look (lean, scale, fade) is handled by one light loop in the set-up script
     const tr = $('layoutChoices'), mid = tr.scrollLeft + tr.clientWidth / 2; let best = null, bd = 1e9;
     Array.from(tr.children).forEach((c) => { const d = Math.abs(c.offsetLeft + c.offsetWidth / 2 - mid); if (d < bd) { bd = d; best = c; } });
@@ -13308,26 +13324,30 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
       lcSize();
     }, 260);
   }
-  function lcCenter() {
+  function lcCenter(force) {
     const tr = $('layoutChoices'); if (!tr || !tr.clientWidth) return;
+    if (!force && Math.abs(tr.clientWidth - LC.w) < 2 && LC.w) return;   /* only a real width change (rotation, resize) re-centres; height jitter from re-sizing the previews never does */
+    LC.w = tr.clientWidth;
     lcSize();
     const cards = Array.from(tr.children); if (!cards.length) return;
     cards[0].style.marginLeft = Math.max(0, (tr.clientWidth - cards[0].offsetWidth) / 2) + 'px';
     const last = cards[cards.length - 1]; last.style.marginRight = Math.max(0, (tr.clientWidth - last.offsetWidth) / 2) + 'px';
     const on = cards.find((c) => c.querySelector('input').checked) || cards[0];
-    lcGo(on, false); lcFx(); lcHi();
+    lcGo(on, false); lcFx(); lcHi(); try { if (window.__denLcMeasure) window.__denLcMeasure(); } catch (e) { /* cosmetic */ }
   }
   function lcInit() {
     const tr = $('layoutChoices');
     tr.addEventListener('scroll', () => {
       if (LC.raf) return;
-      LC.raf = requestAnimationFrame(() => { LC.raf = 0; const b = lcFx(); if (b) { const r = b.querySelector('input'); if (!r.checked) { r.checked = true; lcIdSync(); lcHi(); } } });
+      LC.raf = requestAnimationFrame(() => { LC.raf = 0; if (performance.now() < LC.lock || !(LC.down || performance.now() - LC.act < 1400)) return; const b = lcFx(); if (b) { const r = b.querySelector('input'); if (!r.checked) { r.checked = true; lcIdSync(); lcHi(); } } });
     }, { passive: true });
-    ['pointerdown', 'touchstart', 'wheel', 'keydown'].forEach((ev) => tr.addEventListener(ev, () => { LC.touched = true; }, { passive: true }));
+    ['pointerdown', 'touchstart', 'wheel', 'keydown'].forEach((ev) => tr.addEventListener(ev, () => { LC.touched = true; LC.act = performance.now(); if (ev !== 'wheel' && ev !== 'keydown') LC.down = true; }, { passive: true }));
+    ['pointerup', 'pointercancel', 'touchend', 'touchcancel'].forEach((ev) => window.addEventListener(ev, () => { LC.down = false; LC.act = performance.now(); }, { passive: true }));
     tr.addEventListener('change', (e) => { if (e.target && e.target.name === 'layout') { LC.touched = true; lcGo(e.target.closest('.choice'), true); lcIdSync(); lcHi(); } });
     tr.addEventListener('wheel', (e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { tr.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
-    if (window.ResizeObserver) new ResizeObserver(() => lcCenter()).observe(tr);
-    window.addEventListener('resize', lcCenter);
+    let rz = 0; const later = () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(() => lcCenter()); };
+    if (window.ResizeObserver) new ResizeObserver(later).observe(tr);
+    window.addEventListener('resize', later);
   }
 
   /* ---- free-form frame editor: every frame's size, shape, position and number is the user's choice ---- */
@@ -14184,7 +14204,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     } catch (e) { /* the booth keeps working with what it has */ }
   }
   window.addEventListener('den-event-pick', evRefresh);
-  window.addEventListener('den-samples-ready', () => { try { if (state.screen === 'setup') buildLayoutChoices(); renderTemplateMinis(); } catch (e) { /* thumbnails repaint on their next visit */ } });
+  window.addEventListener('den-samples-ready', () => { try { LC.ver++; LC.redraw = true; if (state.screen === 'setup') buildLayoutChoices(); renderTemplateMinis(); } catch (e) { /* thumbnails repaint on their next visit */ } });
   function tplList(lid) { const L = CONFIG.layouts.find((l) => l.id === lid); if (!L) return []; return tplOrder(CONFIG.templates).filter((t) => templateFits(t, L)).map((t) => ({ id: t.id, label: t.label, community: !!t.community, creator: t.creator || '', ig: t.ig || '' })); }
   /* extra groups for the Templates page: every other layout that has the person's own templates, plus templates whose layout no longer exists, so nothing saved is ever left out */
   function tplGroups() {
@@ -16193,6 +16213,7 @@ html.reduce-motion .lc-track .choice { transform: none; }
     if (bi !== st.idx) st.idx = bi;   // scrolling / swiping is silent: sounds belong to buttons only
     if (moving) st.raf = requestAnimationFrame(frame); else SFX.swishStop();
   }
+  window.__denLcMeasure = function () { measure(); kick(); };
   function kick() { if (st.raf) return; st.lastTs = performance.now(); st.lastSl = tr.scrollLeft; st.raf = requestAnimationFrame(frame); }
   function userTouch() { measure(); st.user = true; clearTimeout(st.userT); st.userT = setTimeout(function () { if (!st.anim) st.user = false; }, 900); cancelAnim(); }
   ['touchstart', 'pointerdown', 'wheel', 'keydown'].forEach(function (ev) { tr.addEventListener(ev, userTouch, { passive: true }); });
