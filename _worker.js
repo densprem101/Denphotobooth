@@ -1099,10 +1099,33 @@ async function avatarRoute(req, env, url, path, user) {
   } catch (e) { return fail(500, 'avatar_failed'); }
 }
 
+/* ---------- 6b. booth-named share links: the normal app page with a booth-specific link preview (title, text, cover). Reads nothing private, sets no cookie. ---------- */
+const BOOTH_SHARE = {
+  'other-half': { title: 'Other Half Booth \u00b7 Den Collective', desc: 'Both halves, one strip. Complete your half!', img: 'og-other-half.png' },
+  'duo-booth': { title: 'Duo Booth \u00b7 Den Collective', desc: 'Two cameras, one strip. Join my Duo booth and pose together, far apart.', img: 'og-duo-booth.png' },
+  'group-booth': { title: 'Group Booth \u00b7 Den Collective', desc: 'Join my Group booth (3\u20134 people) and shoot one shared strip together.', img: 'og-group-booth.png' },
+};
+async function boothSharePage(req, env, url, path) {
+  const m = path.match(/^\/(other-half|duo-booth|group-booth)(?:\/([A-Za-z0-9]{4,8}))?$/i), kind = m[1].toLowerCase(), o = BOOTH_SHARE[kind];
+  const page = await env.ASSETS.fetch(new Request(url.origin + '/', { method: 'GET', headers: req.headers }));
+  if (!page.ok) return page;
+  const pageUrl = url.origin + '/' + kind + (m[2] ? '/' + m[2].toUpperCase() : ''), img = url.origin + '/' + o.img + '?v=1';
+  const set = (sel, v) => ({ selector: sel, v });
+  const rw = new HTMLRewriter();
+  [['meta[property="og:title"]', o.title], ['meta[name="twitter:title"]', o.title], ['meta[property="og:description"]', o.desc], ['meta[name="twitter:description"]', o.desc], ['meta[name="description"]', o.desc],
+    ['meta[property="og:url"]', pageUrl], ['meta[property="og:image"]', img], ['meta[name="twitter:image"]', img]].forEach(([sel, v]) => { rw.on(sel, { element(e) { e.setAttribute('content', v); } }); });
+  rw.on('title', { element(e) { e.setInnerContent(o.title); } });
+  rw.on('meta[property="og:image"]', { element(e) { e.after('<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:type" content="image/png"><meta property="og:image:alt" content="' + o.title + '">', { html: true }); } });
+  const res = new Response(page.body, { status: 200, headers: page.headers });
+  res.headers.set('Cache-Control', 'public, max-age=300'); res.headers.delete('Content-Length');
+  return rw.transform(res);
+}
+
 /* ---------- 7. router ---------- */
 export default {
   async fetch(req, env) {
     const url = new URL(req.url), path = url.pathname.replace(/\/+$/, '');
+    if ((req.method === 'GET' || req.method === 'HEAD') && env.ASSETS && /^\/(other-half|duo-booth|group-booth)(\/[A-Za-z0-9]{4,8})?$/i.test(path)) return boothSharePage(req, env, url, path);   // booth-named invite links: same app, booth-specific link preview
     if (!path.startsWith('/api/')) return env.ASSETS ? env.ASSETS.fetch(req) : new Response('Not found', { status: 404 });   // everything that is not /api is the normal website
     try {
       const c = cfg(env), storage = !!(env.DB && env.FILES && c.secret);

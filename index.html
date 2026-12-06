@@ -1,4 +1,8 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><script id="den-qr-local">/* Den local QR encoder (Kazuhiko Arase QRCode, MIT) - inline, no network needed */
+<!doctype html><html lang="en"><head><meta charset="utf-8"><script id="den-p133-route">/* booth-named links: /other-half/CODE, /duo-booth/CODE, /group-booth/CODE open exactly like the older ?half= / ?booth= (?duo=) / ?group= links (those keep working). Runs first, changes only the address bar. */
+(function(){try{var P={'other-half':'half','duo-booth':'booth','group-booth':'group'},m=location.pathname.match(/^\/(other-half|duo-booth|group-booth)\/([A-Za-z0-9]{4,8})\/?$/i);
+if(m){history.replaceState(null,'','/?'+P[m[1].toLowerCase()]+'='+m[2].toUpperCase()+location.hash);}
+else if(/[?&]duo=/i.test(location.search)){history.replaceState(null,'',location.pathname+location.search.replace(/([?&])duo=/i,'$1booth=')+location.hash);}}catch(e){}})();
+</script><script id="den-qr-local">/* Den local QR encoder (Kazuhiko Arase QRCode, MIT) - inline, no network needed */
 (function(){var M={},C={};function R(n){n=n.replace('./','');if(C[n])return C[n].exports;var m=C[n]={exports:{}};M[n](m,m.exports,R);return m.exports}
 M['QRMode']=function(module,exports,require){module.exports = {
     MODE_NUMBER :       1 << 0,
@@ -5547,7 +5551,7 @@ html[data-navy] .oh-cf button{background:#f4f8fc;color:#062B4D;border-color:#f4f
       OH.code = j.code; OH.token = j.token; OH.ts = Date.now(); persist(); poll(); go();
     }).catch(function () { body('<div class="oh-wrap"><div class="oh-col"><h1 class="oh-h1">Almost there</h1><p class="oh-msg bad" id="ohMsg">Could not reach the booth service. Check your connection.</p><div class="oh-row"><button type="button" class="oh-b" id="ohAgain">Try again</button></div></div></div>'); bind('ohAgain', ready); });
   }
-  function link() { return location.origin + '/?half=' + OH.code; }
+  function link() { return location.origin + '/other-half/' + OH.code; }
   function viewReady() {
     OH.phase = 'ready';
     body('<div class="oh-wrap"><div class="oh-col"><span class="oh-tag">other half</span>' + STAR + '<h1 class="oh-h1">Your half<br>is ready</h1>' +
@@ -6401,8 +6405,8 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
       { id: 'classicbw', label: 'CLASSIC B&W', desc: 'Timeless monochrome', params: { sat: 0, contrast: 1.18, bright: 2, grain: 6, vignette: 0.1 } },
       { id: 'mono', label: 'MONO', desc: 'Soft black and white', params: { sat: 0, contrast: 0.92, bright: 4, lift: 14, grain: 8 } },
       { id: 'noir', label: 'NOIR', desc: 'Dramatic monochrome', params: { sat: 0, contrast: 1.45, bright: -10, grain: 14, vignette: 0.45 } },
-      { id: 'vintage', label: 'VINTAGE', desc: 'Nostalgic film', params: { sat: 0.82, sepia: 0.55, contrast: 0.96, bright: 6, lift: 22, high: [10, 4, -8], grain: 14, vignette: 0.34 } },
-      { id: 'vintagebw', label: 'VINTAGE B&W', desc: 'Vintage black & white film', params: { sat: 0, contrast: 1.14, bright: 2, lift: 16, high: [6, 3, -4], grain: 16, vignette: 0.32 } },
+      { id: 'vintage', label: 'VINTAGE', desc: 'Warm analog photobooth film', params: { contrast: 1.1, bright: 3, tone: [[0, [30, 27, 23]], [0.3, [78, 69, 59]], [0.62, [146, 133, 117]], [1, [232, 224, 207]]], grain: 9, vignette: 0.24, css: 'grayscale(1) sepia(0.34) contrast(1.1) brightness(1.02)' } },
+      { id: 'vintagebw', label: 'VINTAGE B&W', desc: 'Warm analog photobooth film', params: { contrast: 1.1, bright: 3, tone: [[0, [30, 27, 23]], [0.3, [78, 69, 59]], [0.62, [146, 133, 117]], [1, [232, 224, 207]]], grain: 9, vignette: 0.24, css: 'grayscale(1) sepia(0.34) contrast(1.1) brightness(1.02)' } },
       { id: 'portra', label: 'PORTRA', desc: 'Warm film-inspired tones', params: { sat: 0.95, contrast: 1.02, bright: 6, lift: 8, shadow: [4, 2, -2], high: [14, 6, -6], grain: 8 } },
       { id: 'fuji', label: 'FUJI', desc: 'Cool film-inspired colors', params: { sat: 1.08, contrast: 1.06, bright: 2, shadow: [-4, 6, 8], high: [-4, 6, 10], grain: 10 } },
       { id: 'polaroid', label: 'POLAROID', desc: 'Instant-film aesthetic', params: { sat: 0.9, contrast: 0.94, bright: 4, lift: 20, shadow: [4, 4, 10], high: [10, 6, -8], grain: 12, vignette: 0.3 } },
@@ -6430,13 +6434,13 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
       { id: 'densq4', label: 'Square Grid', paint: 'strips', art: true, layouts: ['sq4'], noHeader: true, ownDate: true, lockBg: true, bg: '#FFFFFF', frame: '#000000', accent: 'ink', sample: true },
       { id: 'dengrid12k', label: 'Grid of 12 · Black', paint: 'strips', art: true, layouts: ['grid12'], noHeader: true, ownDate: true, lockBg: true, bg: '#000000', frame: '#000000', accent: 'ink', sample: true },
       { id: 'dengrid12w', label: 'Grid of 12 · White', paint: 'strips', art: true, layouts: ['grid12'], noHeader: true, ownDate: true, lockBg: true, bg: '#FFFFFF', frame: '#000000', accent: 'ink', sample: true },
-      { id: 'luxleopard', label: 'Leopard Print', paint: 'strips', art: true, layouts: ['luxe5'], noHeader: true, ownDate: true, lockBg: true, bg: '#FFFFFF', frame: '#000000', accent: 'ink', sample: true, autoFilter: 'vintagebw' },
-      { id: 'luxdalmatian', label: 'Dalmatian Spots', paint: 'strips', art: true, layouts: ['luxe5'], noHeader: true, ownDate: true, lockBg: true, bg: '#FFFFFF', frame: '#000000', accent: 'ink', sample: true, autoFilter: 'vintagebw' },
-      { id: 'luxzebra', label: 'Zebra Stripes', paint: 'strips', art: true, layouts: ['luxe5'], noHeader: true, ownDate: true, lockBg: true, bg: '#FFFFFF', frame: '#000000', accent: 'ink', sample: true, autoFilter: 'vintagebw' },
-      { id: 'luxvelvet', label: 'Red Velvet Curtain', paint: 'strips', art: true, layouts: ['luxe5'], noHeader: true, ownDate: true, lockBg: true, bg: '#FFFFFF', frame: '#000000', accent: 'ink', sample: true, autoFilter: 'vintagebw' },
-      { id: 'luxcroc', label: 'Burgundy Croc', paint: 'strips', art: true, layouts: ['luxe5'], noHeader: true, ownDate: true, lockBg: true, bg: '#FFFFFF', frame: '#000000', accent: 'ink', sample: true, autoFilter: 'vintagebw' },
-      { id: 'luxchrome', label: 'Liquid Chrome', paint: 'strips', art: true, layouts: ['luxe5'], noHeader: true, ownDate: true, lockBg: true, bg: '#FFFFFF', frame: '#000000', accent: 'ink', sample: true, autoFilter: 'vintagebw' },
-      { id: 'luxtile', label: 'Emerald Tiles', paint: 'strips', art: true, layouts: ['luxe5'], noHeader: true, ownDate: true, lockBg: true, bg: '#FFFFFF', frame: '#000000', accent: 'ink', sample: true, autoFilter: 'vintagebw' },
+      { id: 'luxleopard', label: 'Leopard Print', paint: 'strips', art: true, layouts: ['luxe5'], noHeader: true, ownDate: true, lockBg: true, bg: '#FFFFFF', frame: '#000000', accent: 'ink', sample: true, autoFilter: 'vintage' },
+      { id: 'luxdalmatian', label: 'Dalmatian Spots', paint: 'strips', art: true, layouts: ['luxe5'], noHeader: true, ownDate: true, lockBg: true, bg: '#FFFFFF', frame: '#000000', accent: 'ink', sample: true, autoFilter: 'vintage' },
+      { id: 'luxzebra', label: 'Zebra Stripes', paint: 'strips', art: true, layouts: ['luxe5'], noHeader: true, ownDate: true, lockBg: true, bg: '#FFFFFF', frame: '#000000', accent: 'ink', sample: true, autoFilter: 'vintage' },
+      { id: 'luxvelvet', label: 'Red Velvet Curtain', paint: 'strips', art: true, layouts: ['luxe5'], noHeader: true, ownDate: true, lockBg: true, bg: '#FFFFFF', frame: '#000000', accent: 'ink', sample: true, autoFilter: 'vintage' },
+      { id: 'luxcroc', label: 'Burgundy Croc', paint: 'strips', art: true, layouts: ['luxe5'], noHeader: true, ownDate: true, lockBg: true, bg: '#FFFFFF', frame: '#000000', accent: 'ink', sample: true, autoFilter: 'vintage' },
+      { id: 'luxchrome', label: 'Liquid Chrome', paint: 'strips', art: true, layouts: ['luxe5'], noHeader: true, ownDate: true, lockBg: true, bg: '#FFFFFF', frame: '#000000', accent: 'ink', sample: true, autoFilter: 'vintage' },
+      { id: 'luxtile', label: 'Emerald Tiles', paint: 'strips', art: true, layouts: ['luxe5'], noHeader: true, ownDate: true, lockBg: true, bg: '#FFFFFF', frame: '#000000', accent: 'ink', sample: true, autoFilter: 'vintage' },
       { id: 'dencal', label: 'Den Calendar', paint: 'strips', art: true, layouts: ['cal'], noHeader: true, ownDate: true, lockBg: true, bg: '#FFFFFF', frame: '#FFFFFF', accent: 'ink', sample: true },
       { id: 'denfull4', label: 'Full Frame', paint: 'strips', art: true, counts: [4], noHeader: true, ownDate: true, lockBg: true, bg: '#FFFFFF', frame: '#000000', accent: 'ink', sample: true, autoFilter: 'vintage' },
       { id: 'denhearts', label: 'Red Hearts', paint: 'strips', art: true, counts: [3], noHeader: true, ownDate: true, lockBg: true, bg: '#7E1517', frame: '#000000', accent: 'ink', sample: true, autoFilter: 'vintage' },
@@ -8539,7 +8543,7 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
     const img = ctx.getImageData(0, 0, w, h), d = img.data;
     const sat = p.sat != null ? p.sat : 1, sepia = p.sepia || 0, contrast = p.contrast != null ? p.contrast : 1;
     const bright = p.bright || 0, lift = p.lift || 0, grain = p.grain || 0, vig = p.vignette || 0;
-    const shadow = p.shadow || [0, 0, 0], high = p.high || [0, 0, 0];
+    const shadow = p.shadow || [0, 0, 0], high = p.high || [0, 0, 0], tone = p.tone || null;
     const cx = w / 2, cy = h / 2, maxD = Math.hypot(cx, cy);
     let seed = 2463534242;
     const rnd = () => { seed = (seed ^ (seed << 13)) >>> 0; seed ^= seed >>> 17; seed = (seed ^ (seed << 5)) >>> 0; return seed / 4294967296; };
@@ -8555,8 +8559,14 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
         }
         r = (r - 128) * contrast + 128 + bright; g = (g - 128) * contrast + 128 + bright; b = (b - 128) * contrast + 128 + bright;
         const t = Math.min(1, Math.max(0, (0.299 * r + 0.587 * g + 0.114 * b) / 255));
+        if (tone) {            // silver-gelatin photobooth tone: luminance -> warm espresso / taupe / ivory ramp
+          let k = 1; while (k < tone.length - 1 && t > tone[k][0]) k++;
+          const A = tone[k - 1], B = tone[k], f = Math.min(1, Math.max(0, (t - A[0]) / (B[0] - A[0])));
+          r = A[1][0] + (B[1][0] - A[1][0]) * f; g = A[1][1] + (B[1][1] - A[1][1]) * f; b = A[1][2] + (B[1][2] - A[1][2]) * f;
+        } else {
         r += shadow[0] * (1 - t) + high[0] * t; g += shadow[1] * (1 - t) + high[1] * t; b += shadow[2] * (1 - t) + high[2] * t;
         if (lift) { const k = lift / 255; r = r * (1 - k) + lift; g = g * (1 - k) + lift; b = b * (1 - k) + lift; }
+        }
         if (grain) { const n = (rnd() - 0.5) * grain * 2; r += n; g += n; b += n; }
         if (vig) { const dd = Math.hypot(x - cx, y - cy) / maxD; const v = 1 - vig * Math.max(0, dd - 0.35) / 0.65 * 1.2; r *= v; g *= v; b *= v; }
         d[i] = r < 0 ? 0 : r > 255 ? 255 : r; d[i + 1] = g < 0 ? 0 : g > 255 ? 255 : g; d[i + 2] = b < 0 ? 0 : b > 255 ? 255 : b;
@@ -8612,7 +8622,7 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
       box.dataset.wired = '1';
       box.addEventListener('change', (e) => {
         const el = e.target; if (!el || el.name !== 'filter') return;
-        state.filterId = el.value; applyCamFilter(); schedulePreview();
+        state.filterId = el.value; state.filterAuto = false; applyCamFilter(); schedulePreview();
       });
     }
     const src = traySample();
@@ -8626,7 +8636,7 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
   }
   /* live look of the chosen colour filter on the camera picture (CSS approximation of applyFilter; the saved strip uses the exact filter) */
   function camFilterCss(id) {
-    const p = (getFilter(id) || {}).params || {}; if (!Object.keys(p).length) return 'none';
+    const p = (getFilter(id) || {}).params || {}; if (!Object.keys(p).length) return 'none'; if (p.css) return p.css;
     const sat = p.sat != null ? p.sat : 1, ct = p.contrast != null ? p.contrast : 1, br = 1 + ((p.bright || 0) + (p.lift || 0) * 0.6) / 200;
     return (p.sepia ? `sepia(${p.sepia}) ` : '') + `saturate(${sat}) contrast(${ct}) brightness(${br.toFixed(3)})`;
   }
@@ -8635,7 +8645,7 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
   window.DenFilters = {
     list: () => CONFIG.filters.map((f) => ({ id: f.id, label: f.label, desc: f.desc })),
     get: () => state.filterId,
-    set: (id) => { if (CONFIG.filters.some((f) => f.id === id)) { state.filterId = id; applyCamFilter(); syncTray(); if (state.screen === 'edit') schedulePreview(); } },
+    set: (id) => { if (CONFIG.filters.some((f) => f.id === id)) { state.filterId = id; state.filterAuto = false; applyCamFilter(); syncTray(); if (state.screen === 'edit') schedulePreview(); } },
     thumb: (id, src) => trayThumb(getFilter(id), src),
     css: (id) => camFilterCss(id),                      // the exact CSS look the live viewfinder uses (also used by the live mini previews)
   };
@@ -9913,7 +9923,11 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
   function onTemplateChange(id) {
     const prevId = state.templateId; state.templateId = id; if (id === 'hirono') state.hQuotes = null;
     const t = getTemplate(id);
-    if (t.autoFilter && prevId !== id && CONFIG.filters.some((f) => f.id === t.autoFilter)) { state.filterId = t.autoFilter; try { applyCamFilter(); } catch (e) { /* camera not open */ } }   // e.g. Vintage Booth starts with the VINTAGE look; the user can still change it
+    if (prevId !== id) {            // the template decides its own default look; a look that was only applied automatically never sticks to the next template
+      if (t.autoFilter && CONFIG.filters.some((f) => f.id === t.autoFilter)) { state.filterId = t.autoFilter; state.filterAuto = true; }
+      else if (state.filterAuto) { state.filterId = 'original'; state.filterAuto = false; }
+      try { applyCamFilter(); } catch (e) { /* camera not open */ } try { if (typeof syncTray === 'function') syncTray(); } catch (e) { /* optional */ }
+    }   // e.g. Vintage Booth starts with the VINTAGE look; the user can still change it
     if (id !== 'plain') { state.stripColor = t.bg; state.frameColor = t.frame; }
     else state.frameColor = null;
     syncEditControls();
@@ -11222,7 +11236,7 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
     state.liveBlob = null; state.liveExt = ''; state.livePromise = null; state.liveToken++;
     state.layoutId = CONFIG.defaults.layout; state.delay = CONFIG.defaults.delay; state.tplFlow = null;
     state.hQuotes = null; state.photos = []; state.photoSeq = 0; state.activeSlot = -1; state.retakeSlot = -1; state.previewing = false; state.previewIdx = -1; if (typeof closePhotoPreview === 'function') closePhotoPreview(); state.running = false;
-    state.filterId = CONFIG.defaults.filter; state.lensId = null; applyCamFilter(); state.tplTints = {}; state.stripColor = (CONFIG.templates.find((t) => t.id === CONFIG.defaults.template) || {}).bg || CONFIG.strip.defaultColor;
+    state.filterId = CONFIG.defaults.filter; state.filterAuto = false; state.lensId = null; applyCamFilter(); state.tplTints = {}; state.stripColor = (CONFIG.templates.find((t) => t.id === CONFIG.defaults.template) || {}).bg || CONFIG.strip.defaultColor;
     state.showDate = CONFIG.defaults.showDate; state.customText = '';
     state.templateId = CONFIG.defaults.template; state.frameColor = (CONFIG.templates.find((t) => t.id === CONFIG.defaults.template) || {}).frame || null; state.tplText = (CONFIG.templates.find((t) => t.id === CONFIG.defaults.template) || {}).text || 'DEN SNAPBOX'; state.bgCanvas = null; state.bgName = '';
     state.stickers = []; state.strokes = []; state.selId = null; state.draw.on = false;
@@ -14047,14 +14061,34 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
       if (LC.touched) return;
       const r = Array.from(tr.querySelectorAll('input')).find((i) => i.value === 'four' && i.getAttribute('data-t') === 'denblack3x6');
       if (r && !r.checked) { r.checked = true; lcIdSync(); }
-      lcHealN = 0; lcSize(); lcCenter(true); lcHeal(900);
+      lcHealN = 0; lcSize(); lcCenter(true); if (window.__denLcMeasure) window.__denLcMeasure(); lcHeal(900);
       [90, 300, 700].forEach((ms) => lcEnterT.push(setTimeout(() => { if (!LC.touched) lcCenter(true); }, ms)));
     };
     requestAnimationFrame(place);
   }
+  /* Part 128: watchdog. Whatever happened on the way in (slow device, layout finishing late, the screen opened before the strip had a width), while nobody is touching the strip it is
+     checked every 0.4s: not built -> build, nothing chosen -> Black Border, chosen card not in the middle -> put it there. The strip can never sit blank or off to the side. */
+  let lcDogT = 0, lcDogN = 0;
+  function lcDog() {
+    if (lcDogT) return;
+    lcDogT = setInterval(() => {
+      if (document.body.dataset.screen !== 'setup') { lcDogN = 0; if (lcPrev === 'setup') lcPrev = ''; return; }
+      if (lcPrev !== 'setup') { lcPrev = 'setup'; lcEnter(); return; }                       // an entry the observer did not see
+      const tr = $('layoutChoices'); if (!tr || !tr.clientWidth) return;
+      if (!tr.children.length) { try { buildLayoutChoices(); } catch (e) { /* next tick */ } return; }
+      const n = performance.now(); if (LC.down || n - LC.act < 1500 || n < LC.lock) return;
+      const h = window.__rsLay; if (h && h.until > Date.now()) return;
+      let on = Array.from(tr.children).find((c) => c.querySelector('input').checked);
+      if (!on) { const r = Array.from(tr.querySelectorAll('input')).find((i) => i.value === 'four' && i.getAttribute('data-t') === 'denblack3x6') || tr.querySelector('input'); if (r) { r.checked = true; lcIdSync(); on = r.closest('.choice'); } }
+      if (!on) return;
+      const want = on.offsetLeft + on.offsetWidth / 2 - tr.clientWidth / 2; let moved = false;
+      if (Math.abs(tr.scrollLeft - want) > 2) { tr.scrollTo({ left: want, behavior: 'instant' }); moved = true; }
+      if ((moved || lcDogN++ < 16) && window.__denLcMeasure) window.__denLcMeasure();         // keep the lean / fade geometry in step with the real card positions
+    }, 400);
+  }
   function lcWatch() {
-    if (lcWatch.on) return; lcWatch.on = 1; lcPrev = document.body.dataset.screen || '';
-    try { new MutationObserver(() => { const sc = document.body.dataset.screen || ''; if (sc === lcPrev) return; lcPrev = sc; if (sc === 'setup') lcEnter(); }).observe(document.body, { attributes: true, attributeFilter: ['data-screen'] }); } catch (e) { /* optional */ }
+    if (lcWatch.on) return; lcWatch.on = 1; lcPrev = ''; lcDog();
+    try { new MutationObserver(() => { const sc = document.body.dataset.screen || ''; if (sc === lcPrev) return; lcPrev = sc; if (sc === 'setup') { lcDogN = 0; lcEnter(); } }).observe(document.body, { attributes: true, attributeFilter: ['data-screen'] }); } catch (e) { /* optional */ }
   }
   function lcInit() {
     const tr = $('layoutChoices');
@@ -14953,7 +14987,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
   function tplStart(lid, tid) {
     const L = CONFIG.layouts.find((l) => l.id === lid); if (!L || !CONFIG.templates.some((t) => t.id === tid)) return false;
     state.layoutId = L.id; state.photos = new Array(currentLayout().count).fill(null); state.tplFlow = { layout: L.id, tpl: tid };
-    { const tt = CONFIG.templates.find((t) => t.id === tid), af = tt && tt.autoFilter && CONFIG.filters.some((f) => f.id === tt.autoFilter) ? tt.autoFilter : 'original'; state.filterId = af; }   // the template's own look is already on for the camera and the shots (Normal for the rest); the editing page can still change it
+    { const tt = CONFIG.templates.find((t) => t.id === tid), af = tt && tt.autoFilter && CONFIG.filters.some((f) => f.id === tt.autoFilter) ? tt.autoFilter : 'original'; state.filterId = af; state.filterAuto = af !== 'original'; }   // the template's own look is already on for the camera and the shots (Normal for the rest); the editing page can still change it
     syncSetupForm(); state.capFrom = 'templates'; enterCapture(); try { applyCamFilter(); } catch (e) { /* camera not open yet */ } try { if (typeof syncTray === 'function') syncTray(); } catch (e) { /* optional */ } return true;
   }
   window.__denApp = { deliverStrip: async (c, n) => { const lid = n >= 4 ? 'oh4' : 'oh3', L = CONFIG.layouts.find((l) => l.id === lid); state.layoutId = lid; state.photos = state.photos || []; const blob = await new Promise((r) => c.toBlob(r, 'image/png')); if (!blob) throw new Error('strip'); await enterResult({ c, blob, dpi: Math.max(48, Math.round(c.width / L.widthIn)) }); return state.screen === 'result'; }, state, show, toast, runSequence, enterEdit, swapPhoto, redo, schedulePreview, syncStickerUI, tplList, tplThumb, tplStart, tplGroups, layoutCount: (lid) => { const L = CONFIG.layouts.find((l) => l.id === lid); return L ? L.count : 0; }, tplSig, commList, commRefresh, evOptions, evLayoutOn };
@@ -15641,7 +15675,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
   function pkCommit(o, tset, idOn) {
     let L = o.layouts.filter((l) => (l.id === 'idcard' ? idOn : o.templates.some((t) => tset.has(t.id) && t.fits.indexOf(l.id) >= 0))).map((l) => l.id); if (!L.length) L = o.layouts.map((l) => l.id);
     ev.pick = { layouts: L, templates: o.templates.map((t) => t.id).filter((id) => tset.has(id)), seen: o.templates.map((t) => t.id).slice(0, 400) };
-    save(); apply(); pkSummary();
+    pkSummary(); requestAnimationFrame(() => setTimeout(() => { save(); apply(); }, 0));   // the tick paints first; saving + re-applying run right after, so one tap is enough
   }
   function pkMsg(t) { const m = $('evPkMsg'); if (m) m.textContent = t || ''; }
   function pkRender() {
@@ -15964,7 +15998,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     $('evExit').addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); if (!ev.launched) return; if (PIN_OK(ev.pin)) { pinGateOpen(endEvent); try { PG.el.querySelector('#pinSub').textContent = 'Enter the host PIN to end the event.'; } catch (x) { /* cosmetic */ } } else endEvent(); });   // top-left X: ends the launched event; asks for the host PIN first when one is set
     $('evScreen').addEventListener('click', evStart);
     $('evScreen').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); evStart(); } });
-    $('evPinOn').onchange = () => { $('evPinRow').hidden = !$('evPinOn').checked; if ($('evPinOn').checked) $('evPin').focus(); else { ev.pin = ''; save(); } };
+    $('evPinOn').onchange = () => { $('evPinRow').hidden = !$('evPinOn').checked; if ($('evPinOn').checked) { if (matchMedia('(hover:hover) and (pointer:fine)').matches) $('evPin').focus({ preventScroll: true }); } else { ev.pin = ''; save(); } };   // touch: no auto-focus (the keyboard popping up swallowed the next tap)
     $('evPin').oninput = () => { const v = $('evPin').value.replace(/\D/g, '').slice(0, 4); if ($('evPin').value !== v) $('evPin').value = v; if (PIN_OK(v)) { ev.pin = v; save(); } };
     new MutationObserver(apply).observe(document.body, { attributes: true, attributeFilter: ['data-screen'] });
     addEventListener('resize', () => { if (!$('wsEd').hidden) { render(); } });
@@ -18024,7 +18058,7 @@ body.db-on[data-screen="edit"] #screen-edit,body.db-on[data-screen="result"] #sc
       '<div class="db-choices" id="dbChoices"><button type="button" class="btn btn--primary" id="dbCreate">Create</button><button type="button" class="btn" id="dbJoin">Join</button><button type="button" class="btn" id="dbHalf">Other Half</button></div>' +
       '<form id="dbNameForm" hidden autocomplete="off"><label class="db-lab"><span id="dbNmLab">Your name or nickname</span><input id="dbNm" maxlength="16" placeholder="e.g. Den" autocomplete="nickname" autocapitalize="words" spellcheck="false"></label>' +
       '<p class="db-lede" id="dbNmHint" hidden></p><div class="db-row"><button type="button" class="btn" id="dbNmBack">Back</button><button type="submit" class="btn btn--primary" id="dbNmGo">Next</button></div></form>' +
-      '<form id="dbJoinForm" hidden autocomplete="off"><label class="db-lab">Booth ID code<input id="dbCode" maxlength="8" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="e.g. DP3567" inputmode="text"></label>' +
+      '<form id="dbJoinForm" hidden autocomplete="off"><label class="db-lab">Booth ID or Group code<input id="dbCode" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="Duo or Group code, or paste a link" inputmode="text"></label>' +
       '<div class="db-row"><button type="button" class="btn" id="dbBackBtn">Back</button><button type="submit" class="btn btn--primary" id="dbGo">Join booth</button></div></form>' +
       '<p class="db-msg" id="dbMsg" role="status" aria-live="polite"></p>' +
       '<p class="db-fine">Your camera and voice go straight to your person. Allow the camera and microphone when asked.</p></div>';
@@ -18081,8 +18115,16 @@ body.db-on[data-screen="edit"] #screen-edit,body.db-on[data-screen="result"] #sc
       ls.set('den.booth.name', n); setMsg('');
       if (mode === 'create') doCreate(); else if (mode === 'link') doJoin(linkCode); else { $('dbNameForm').hidden = true; $('dbJoinForm').hidden = false; setTimeout(function () { $('dbCode').focus(); }, 30); }
     });
-    $('dbCode').addEventListener('input', function () { this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); });
-    $('dbJoinForm').addEventListener('submit', function (e) { e.preventDefault(); doJoin($('dbCode').value); });
+    $('dbCode').addEventListener('input', function () {      // a pasted invite link (?group=… or ?booth=…) is reduced to its code; the kind is remembered
+      var raw = this.value, m = raw.match(/[?&](group|booth|duo|half)=([A-Za-z0-9]+)/i) || raw.match(/\/(other-half|duo-booth|group-booth)\/([A-Za-z0-9]+)/i);
+      if (m) { var k = m[1].toLowerCase(); this.value = m[2].toUpperCase().slice(0, 8); this.dataset.kind = k === 'group' || k === 'group-booth' ? 'group' : k === 'half' || k === 'other-half' ? 'half' : 'booth'; } else { this.value = raw.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8); this.dataset.kind = ''; }
+    });
+    $('dbJoinForm').addEventListener('submit', function (e) {
+      e.preventDefault(); var c = $('dbCode').value;
+      if ($('dbCode').dataset.kind === 'group' && window.DenGroup && DenGroup.joinCode(c)) { closeModal(); return; }
+      if ($('dbCode').dataset.kind === 'half' && /^[A-Z0-9]{4,8}$/.test(c)) { location.assign('/other-half/' + c); return; }   // Other Half invites open through their own link
+      doJoin(c);
+    });
     $('dbNm').addEventListener('input', function () { if (mode === 'create') $('dbNmHint').textContent = 'Your booth will be called \u201C' + partyOf(this.value || 'Name') + '\u201D.'; });
     $('dbCopy').addEventListener('click', function () { copyInvite(); });
     $('dbMute').addEventListener('click', toggleMute);
@@ -18130,11 +18172,14 @@ body.db-on[data-screen="edit"] #screen-edit,body.db-on[data-screen="result"] #sc
     setMsg('Joining...'); busy(true);
     var saved = null; try { saved = JSON.parse(ss.get('den.booth.sess') || 'null'); } catch (e) { /* ignore */ }
     return api('/api/booth/join', { code: code, token: saved && saved.code === code ? saved.token : '' }).then(function (j) {
-      if (!j.ok) { setMsg(ERR[j.error] || 'Could not join. Check your connection.', true); busy(false); return; }
+      if (!j.ok) {
+        if (j.error === 'no_room' && window.DenGroup && DenGroup.joinCode) { busy(false); setMsg(''); if (DenGroup.joinCode(code)) { closeModal(); return; } }   // not a Duo booth: try it as a Group booth code
+        setMsg(ERR[j.error] || 'Could not join. Check your connection.', true); busy(false); return;
+      }
       enter({ code: j.code, token: j.token, role: j.role });
     }).catch(function () { setMsg('Could not reach the booth service. Check your connection.', true); busy(false); });
   }
-  function inviteUrl() { return location.origin + '/?booth=' + R.code; }
+  function inviteUrl() { return location.origin + '/duo-booth/' + R.code; }
   function enter(s) {
     R = { code: s.code, token: s.token, role: s.role, after: 0, pc: null, dc: null, polling: false, peerName: '', ice: [], iceT: 0, pendIce: [], conn: 'wait', shots: {}, mine: {}, seq: {}, vSender: null, aSender: null, remote: new MediaStream(), unread: 0, started: false, split: false, lastFull: null, lastFlash: null, applying: false, myFr: {}, theirFr: {} };
     ss.set('den.booth.sess', JSON.stringify({ code: R.code, token: R.token, role: R.role }));
@@ -22333,7 +22378,7 @@ html.reduce-motion .ln-evn { width: 20ch; } html.reduce-motion .ln-gif svg:first
     },
     bg: function () { return '<div class="ln-bgv" data-tg data-v="meadow">' + face('') + '</div>' + tabs([['meadow', 'Meadow'], ['night', 'Night'], ['sunset', 'Sunset']]) + cap('You stay, the room changes'); },
     tray: function () {
-      var T = [['None', '', '#f6c98f', '#8fb07f'], ['B&amp;W', 'grayscale(1)', '#ffffff', '#111111'], ['Vintage', 'sepia(.6) contrast(1.05) saturate(.85)', '#d9b98a', '#7a5a3c'], ['Mono', 'grayscale(1) contrast(1.35) brightness(.95)', '#dcdcdc', '#333333'], ['Warm', 'sepia(.45) saturate(1.35)', '#f0b27a', '#c98b63'], ['Cool', 'hue-rotate(-25deg) saturate(.9) brightness(1.05)', '#a8c5e0', '#6f93b6'], ['Rose', 'hue-rotate(-45deg) saturate(1.5)', '#f6d3d8', '#e0728a'], ['Sage', 'hue-rotate(55deg) saturate(.85)', '#cfe0c3', '#8fb07f'], ['Film', 'contrast(1.2) sepia(.3) saturate(1.1)', '#e3b95c', '#8a6b3c'], ['Fade', 'contrast(.85) brightness(1.1) saturate(.7)', '#ece3d3', '#b9a98e']];
+      var T = [['None', '', '#f6c98f', '#8fb07f'], ['B&amp;W', 'grayscale(1)', '#ffffff', '#111111'], ['Vintage', 'grayscale(1) sepia(.34) contrast(1.1) brightness(1.02)', '#d9b98a', '#7a5a3c'], ['Mono', 'grayscale(1) contrast(1.35) brightness(.95)', '#dcdcdc', '#333333'], ['Warm', 'sepia(.45) saturate(1.35)', '#f0b27a', '#c98b63'], ['Cool', 'hue-rotate(-25deg) saturate(.9) brightness(1.05)', '#a8c5e0', '#6f93b6'], ['Rose', 'hue-rotate(-45deg) saturate(1.5)', '#f6d3d8', '#e0728a'], ['Sage', 'hue-rotate(55deg) saturate(.85)', '#cfe0c3', '#8fb07f'], ['Film', 'contrast(1.2) sepia(.3) saturate(1.1)', '#e3b95c', '#8a6b3c'], ['Fade', 'contrast(.85) brightness(1.1) saturate(.7)', '#ece3d3', '#b9a98e']];
       return '<div class="ln-trayv"><div class="ln-pic" data-k="pic"></div><div class="ln-tray" role="group" aria-label="Colour filters">' + T.map(function (t, i) { return '<button type="button" class="ln-tile" data-f="' + t[1] + '" aria-pressed="' + (i === 0) + '"><s style="filter:' + (t[1] || 'none') + '"></s><u><em style="--c:' + t[2] + '"></em><em style="--c:' + t[3] + '"></em></u>' + t[0] + '</button>'; }).join('') + '</div></div>' + cap('Swatches scroll by. Tap one to see it on the photo');
     },
     stk: function () { return '<div class="ln-row"><div class="ln-strip" data-k="stk"><i></i><i></i><i></i></div><div class="ln-tabs" style="flex-direction:column"><button type="button" class="ln-act" data-s="&#9733;">&#9733; star</button><button type="button" class="ln-act" data-s="&#9829;">&#9829; heart</button><button type="button" class="ln-act" data-s="&#10047;">&#10047; flower</button><button type="button" class="ln-act" data-s="">clear</button></div></div>' + cap('Tap to stick them on'); },
@@ -24828,12 +24873,13 @@ html[data-navy] .gb-msg.is-bad{color:#ff9d8f}
       '<div class="gb-name"><label for="gbNameIn">Your name or nickname</label><input id="gbNameIn" type="text" maxlength="16" autocomplete="nickname" placeholder="Your name"><div class="gb-acts"><button type="button" class="gb-pill" id="gbNmBack">Back</button><button type="button" class="gb-pill gb-pri" id="gbNmGo">Join</button></div></div>' +
       '<div class="gb-lobby">' +
       '<div class="gb-link"><input id="gbLink" type="text" readonly value="" aria-label="Invite link" spellcheck="false"><button type="button" class="gb-pill" id="gbCopy">Copy</button><button type="button" class="gb-pill" id="gbShare">Share</button></div>' +
+      '<div class="gb-code"><span class="gb-code-l">Group code</span><strong class="gb-code-v" id="gbCodeTxt" aria-label="Group booth code"></strong><button type="button" class="gb-pill" id="gbCodeCopy">Copy code</button></div>' +
       '<ul class="gb-slots" id="gbSlots" aria-label="People in this booth"></ul>' +
       '<p class="gb-msg" id="gbMsg" role="status" aria-live="polite"></p>' +
       '<div class="gb-acts"><button type="button" class="gb-pill" id="gbSolo">Shoot solo instead</button><button type="button" class="gb-pill gb-pri" id="gbStart" disabled>Start shooting</button></div>' +
       '</div></div>';
     document.body.appendChild(m);
-    $('gbCopy').addEventListener('click', copyLink); $('gbShare').addEventListener('click', shareLink);
+    $('gbCopy').addEventListener('click', copyLink); $('gbShare').addEventListener('click', shareLink); $('gbCodeCopy').addEventListener('click', copyCode);
     $('gbSolo').addEventListener('click', function () { if (G && G.role === 'guest') leave('Left the group booth.'); else solo(); });
     $('gbStart').addEventListener('click', startShoot);
     $('gbNmBack').addEventListener('click', function () { leave(); });
@@ -24854,7 +24900,7 @@ html[data-navy] .gb-msg.is-bad{color:#ff9d8f}
   function camStop() { if (camStream) { camStream.getTracks().forEach(function (t) { t.stop(); }); camStream = null; } var v = $('gbBg'); if (v) v.srcObject = null; }
   function show(view, guest) { build(); var m = $('gbModal'); m.hidden = false; m.setAttribute('data-view', view); m.setAttribute('data-guest', guest ? '1' : '0'); document.body.classList.add('gb-open'); }
   function hide() { var m = $('gbModal'); if (m) m.hidden = true; document.body.classList.remove('gb-open'); camStop(); clearTimeout(pollT); pollT = 0; }
-  function inviteUrl() { return location.origin + '/?group=' + (G ? G.code : ''); }
+  function inviteUrl() { return location.origin + '/group-booth/' + (G ? G.code : ''); }
   function render() {
     if (!G) return; var host = G.role === 'host', ms = G.members || [], me = G.mid, rows = [];
     var hostM = ms.filter(function (x) { return x.mid === 0; })[0], others = ms.filter(function (x) { return x.mid !== 0; }).sort(function (a, b) { return a.mid - b.mid; });
@@ -24896,6 +24942,7 @@ html[data-navy] .gb-msg.is-bad{color:#ff9d8f}
     return new Promise(function (res, rej) { var a = $('gbLink'); try { a.focus(); a.select(); a.setSelectionRange(0, 999); var ok = document.execCommand('copy'); ok ? res() : rej(); } catch (e) { rej(e); } });
   }
   function flash(b, txt) { var o = b.getAttribute('data-o') || b.textContent; b.setAttribute('data-o', o); b.textContent = txt; clearTimeout(copyT); copyT = setTimeout(function () { b.textContent = b.getAttribute('data-o'); }, 1500); }
+  function copyCode() { if (!G || !G.code) return; var b = $('gbCodeCopy'); copyText(G.code).then(function () { flash(b, 'Copied!'); }, function () { setMsg('Could not copy. Press and hold the code to copy it.', true); }); }
   function copyLink() { if (!G) return; var b = $('gbCopy'); copyText(inviteUrl()).then(function () { flash(b, 'Copied!'); }, function () { setMsg('Could not copy. Press and hold the link to copy it.', true); }); }
   function shareLink() {
     if (!G) return; var url = inviteUrl(), b = $('gbShare');
@@ -24921,7 +24968,7 @@ html[data-navy] .gb-msg.is-bad{color:#ff9d8f}
     api('/api/booth/group/create', { name: myName() || 'Host' }).then(function (j) {
       if (G !== g) { if (j && j.ok) api('/api/booth/group/leave', { code: j.code, token: j.token }); return; }
       if (!j || !j.ok) { setMsg(ERR[j && j.error] || 'Could not create the group booth. Try again.', true); G = null; $('gbSolo').textContent = 'Close'; return; }
-      g.code = j.code; g.token = j.token; g.mid = 0; g.pending = false; g.members = [{ mid: 0, name: myName() || 'Host', on: true }]; $('gbLink').value = inviteUrl(); setMsg(''); render(); poll();
+      g.code = j.code; g.token = j.token; g.mid = 0; g.pending = false; g.members = [{ mid: 0, name: myName() || 'Host', on: true }]; $('gbLink').value = inviteUrl(); $('gbCodeTxt').textContent = g.code; setMsg(''); render(); poll();
     });
   }
   /* friend: opened the invite link */
@@ -24954,9 +25001,19 @@ html[data-navy] .gb-msg.is-bad{color:#ff9d8f}
   /* Part 2: once everybody is in, the shared capture takes over (it keeps the same seat token for the room's direct links) */
   function handoff() { var m = $('gbModal'); if (m) m.hidden = true; document.body.classList.remove('gb-open'); camStop(); clearTimeout(pollT); pollT = 0; if (G) G.handed = true; }
   function session() { return G && G.token ? { code: G.code, token: G.token, mid: G.mid, role: G.role, members: (G.members || []).map(function (m) { return { mid: m.mid, name: m.name }; }) } : null; }
-  window.DenGroup = { open: openHost, active: function () { return !!G; }, handoff: handoff, session: session, leave: function () { leave(); } };
+  window.DenGroup = { joinCode: function (c) { c = String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8); if (c.length < 4) return false; try { if (window.DenBooth && DenBooth.active && DenBooth.active()) { toast('Leave your online booth first.'); return false; } } catch (e) { /* ignore */ } if (G) { toast('You are already in a group booth.'); show('lobby', G.role === 'guest'); return true; } openGuest(c); return true; }, open: openHost, active: function () { return !!G; }, handoff: handoff, session: session, leave: function () { leave(); } };
 })();
 </script>
+<style id="den-p132-group-code">
+/* Part 132: Group booth code row + Join a Booth accepts Duo or Group codes (single tap, both themes) */
+.gb-code{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 14px;border:2px dashed var(--ink,#3a3f4a);border-radius:999px;background:rgba(0,0,0,.04)}
+.gb-code-l{font-size:.72rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;opacity:.75;white-space:nowrap}
+.gb-code-v{flex:1 1 auto;min-width:0;text-align:center;font:700 1.25rem/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.18em;user-select:all;-webkit-user-select:all}
+.gb-code .gb-pill{min-height:38px;padding:6px 14px;flex:none}
+.gb-m[data-guest="1"] .gb-code{display:none}
+#gbModal :is(button,input),#dbModal :is(button,input){pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+html[data-navy] .gb-code{border-color:rgba(247,251,255,.55);background:rgba(247,251,255,.06)}
+</style>
 <style id="den-group-cap-css">
 /* Group booth capture grid: sits INSIDE the camera viewport, under the countdown / flash / camera buttons, and never over the capture bar or Back. Presentation only. */
 .gc-grid{display:none;position:absolute;left:0;right:0;top:0;bottom:0;z-index:3;gap:3px;padding:3px;box-sizing:border-box;background:#14110f;border-radius:inherit;overflow:hidden;pointer-events:none;touch-action:manipulation}
@@ -26849,7 +26906,7 @@ html[data-navy] .fbp-gcard svg rect{fill:rgba(247,251,255,.14)}
   var FPRE=[
     {n:'Original',t:{}},
     {n:'B&W',t:{co:32,sa:-100,ex:2}},
-    {n:'Vintage',t:{ex:-4,co:-12,sa:-22,wa:28,ti:8,fa:38,vi:26,gr:22}},
+    {n:'Vintage',t:{ex:0,co:12,sa:-100,wa:30,ti:6,fa:20,vi:24,gr:20}},
     {n:'Warm Film',t:{ex:6,co:8,sa:12,wa:46,ti:5,fa:12,vi:14,gr:12}},
     {n:'Retro Sepia',t:{co:-4,sa:-72,wa:88,ti:8,fa:22,vi:20,gr:10}},
     {n:'Soft Pastel',t:{ex:14,co:-32,sa:-8,wa:6,ti:8,fa:42}},
@@ -27725,6 +27782,22 @@ button, a, [role="button"], label, summary, select, input { touch-action: manipu
 #qrCv{image-rendering:pixelated;image-rendering:crisp-edges;background:#fff}
 /* press feedback only (no hover state exists on touch, so there is nothing to "unlock" with a first tap) */
 @media (hover:none),(pointer:coarse){#evModal :is(.ev-b,.ev-cd,.ev-cal-nav,.ev-cm):hover{background-color:inherit}}
+</style>
+<style id="den-p129-event-tap">
+/* Part 129: event options respond to ONE tap. Switches are real 52x30 toggles with a 48px row; pills/buttons/x always receive the tap. */
+#evModal .ev-sw{min-height:48px;cursor:pointer;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent;position:relative;z-index:30}
+#evModal .ev-sw input[type="checkbox"]{-webkit-appearance:none;appearance:none;flex:none;width:52px;height:30px;min-height:30px;margin:0;border-radius:999px;border:2px solid var(--ink);background:var(--paper);position:relative;cursor:pointer;pointer-events:auto;touch-action:manipulation;transition:background .12s}
+#evModal .ev-sw input[type="checkbox"]::after{content:'';position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;background:var(--ink);transition:transform .12s}
+#evModal .ev-sw input[type="checkbox"]:checked{background:var(--blue-soft)}
+#evModal .ev-sw input[type="checkbox"]:checked::after{transform:translateX(22px);background:var(--blue-deep)}
+#evModal .ev-sw input[type="checkbox"]:focus-visible{outline:3px solid var(--blue-deep);outline-offset:2px}
+html[data-navy] #evModal .ev-sw input[type="checkbox"]{background:#0b3a66;border-color:rgba(247,251,255,.7)}
+html[data-navy] #evModal .ev-sw input[type="checkbox"]::after{background:#F7FBFF}
+html[data-navy] #evModal .ev-sw input[type="checkbox"]:checked{background:#2f7fc4}
+#evPkM,#evPkM :is(button,label,input,span,.evpk-pill){pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#evPkM .evpk-pill span,#evPkM .evpk-pill em{pointer-events:none}
+#evPkM :is(.evpk-x,.ev-b){position:relative;z-index:5}#evPkM .evpk-x{position:absolute}
+@media (hover:none),(pointer:coarse){#evPkM .ev-b:hover,#evModal .ev-b:hover{background-color:var(--paper)}#evPkM .ev-b.pri:hover,#evModal .ev-b.pri:hover{background-color:var(--blue-soft)}}
 </style>
 <script id="den-first-tap-v2">
 /* If a touch / pen tap on one of these controls ends without the browser producing a click (iPad Safari, PWA, Android WebView sometimes drop it
