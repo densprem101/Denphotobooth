@@ -385,7 +385,7 @@ async function diagnose(env, url) {
 
 /* ---------- 6b. Long-distance booth: signalling only. The video, voice and chat go straight between the two devices (WebRTC);
    this just passes the "hello, here is how to reach me" notes. It never reads or writes the login cookie or any account. ---------- */
-const BOOTH = { ttlMs: 8 * 3600e3, seenMs: 25e3, maxBody: 24000, perHour: 30, alphabet: 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789' };
+const BOOTH = { ttlMs: 30 * 24 * 3600e3, seenMs: 25e3, maxBody: 24000, perHour: 30, alphabet: 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789' };
 const boothCode = () => { const r = rand(6); return [...r].map((v) => BOOTH.alphabet[v % BOOTH.alphabet.length]).join(''); };
 const boothNorm = (c) => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
 async function boothLimit(env, k, max, win) {                  // true = over the limit; counts this call
@@ -394,7 +394,7 @@ async function boothLimit(env, k, max, win) {                  // true = over th
   await env.DB.prepare('INSERT INTO auth_throttle (k, n, ts) VALUES (?, 1, ?) ON CONFLICT(k) DO UPDATE SET n = CASE WHEN ? - ts > ? THEN 1 ELSE n + 1 END, ts = CASE WHEN ? - ts > ? THEN ? ELSE ts END').bind(k, t, t, win, t, win, t).run();
   return false;
 }
-async function boothSweep(env) { const old = now() - BOOTH.ttlMs; try { await env.DB.batch([env.DB.prepare('DELETE FROM booth_msgs WHERE ts < ?').bind(old), env.DB.prepare('DELETE FROM booth_rooms WHERE created < ?').bind(old)]); } catch (e) { /* tidy-up only */ } }
+async function boothSweep(env) { const old = now() - BOOTH.ttlMs; try { await env.DB.batch([env.DB.prepare('DELETE FROM booth_msgs WHERE ts < ?').bind(old), env.DB.prepare('DELETE FROM booth_rooms WHERE MAX(created, COALESCE(host_seen, 0), COALESCE(guest_seen, 0)) < ?').bind(old)]); } catch (e) { /* tidy-up only */ } }
 async function boothRoute(req, env, url, path) {
   if (!sameSiteOk(req, url)) return fail(403, 'forbidden');
   const t = now();
@@ -411,7 +411,7 @@ async function boothRoute(req, env, url, path) {
   let body = {}; if (req.method === 'POST') { try { body = await req.json(); } catch (e) { return fail(400, 'bad_json'); } }
   const code = boothNorm(body.code || url.searchParams.get('code')); if (code.length < 4) return fail(400, 'bad_code');
   const room = await env.DB.prepare('SELECT * FROM booth_rooms WHERE code = ?').bind(code).first();
-  if (!room || t - room.created > BOOTH.ttlMs) return fail(404, 'no_room');
+  if (!room || t - Math.max(room.created || 0, room.host_seen || 0, room.guest_seen || 0) > BOOTH.ttlMs) return fail(404, 'no_room');   // 30 days since the room was last used
   if (path === '/api/booth/join' && req.method === 'POST') {
     if (await boothLimit(env, 'j:' + (netOf(req) || '?'), 120, 3600e3)) return fail(429, 'too_many');
     const tok = String(body.token || '');

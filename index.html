@@ -5253,15 +5253,52 @@ html[data-navy] .oh-stage{border-color:#f4f8fc33}
 .oh-msg{margin:0;font-size:.9rem;min-height:1.3em;text-align:center}
 .oh-msg.bad{color:#c0392b;font-weight:700}html[data-navy] .oh-msg.bad{color:#ff9a8f}
 /* pop-up + pill */
-.oh-pop{position:fixed;left:50%;top:14px;transform:translate(-50%,-140%);z-index:2147483601;display:flex;gap:12px;align-items:center;max-width:min(94vw,460px);padding:14px 20px;border-radius:18px;border:2px solid #1b1610;background:#fff;color:#1b1610;box-shadow:0 12px 34px rgba(0,0,0,.3);font:700 .98rem/1.3 system-ui;text-align:left;cursor:pointer;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .35s cubic-bezier(.2,.9,.3,1.2)}
-.oh-pop.show{transform:translate(-50%,0)}
+.oh-pop{position:fixed;left:max(12px,env(safe-area-inset-left,0px));bottom:max(12px,env(safe-area-inset-bottom,0px));top:auto;transform:translateY(180%);z-index:2147483601;display:flex;gap:12px;align-items:center;max-width:min(calc(100vw - 24px),340px);padding:14px 20px;border-radius:18px;border:2px solid #1b1610;background:#fff;color:#1b1610;box-shadow:0 12px 34px rgba(0,0,0,.3);font:700 .98rem/1.3 system-ui;text-align:left;cursor:pointer;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .35s cubic-bezier(.2,.9,.3,1.2)}
+.oh-pop.show{transform:translateY(0)}
+.oh-pop.oh-pop--up small{display:none}.oh-pop.oh-pop--up{padding:9px 14px;left:calc(max(12px,env(safe-area-inset-left,0px)) + 124px);max-width:min(calc(100vw - 144px),340px)}
+.oh-pill{bottom:max(12px,env(safe-area-inset-bottom,0px))}
 .oh-pop small{display:block;font-weight:500;opacity:.7;margin-top:2px}
 .oh-pop svg{width:30px;height:30px;flex:none}
 html[data-navy] .oh-pop{background:#0b3a63;color:#f4f8fc;border-color:#f4f8fc}
 .oh-pill{position:fixed;left:12px;bottom:12px;z-index:2147483300;min-height:44px;padding:0 16px;border-radius:999px;border:2px solid #1b1610;background:#fff;color:#1b1610;font:800 .82rem/1 system-ui;cursor:pointer;pointer-events:auto;touch-action:manipulation;box-shadow:0 6px 18px rgba(0,0,0,.22)}
 .oh-pill[hidden]{display:none}
+/* Part 121: Other Half pill stays until Print my strip. Whimsical + Deep Navy. */
+.oh-pop.oh-pop--stack{bottom:calc(max(12px,env(safe-area-inset-bottom,0px)) + 58px)}
+.oh-pill,.oh-pop,.oh-b,.oh-x{pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.oh-pill{left:max(12px,env(safe-area-inset-left,0px))}
+
 html[data-navy] .oh-pill{background:#0b3a63;color:#f4f8fc;border-color:#f4f8fc}
 @media (max-width:760px){.oh-wrap{flex-direction:column;align-items:flex-start}.oh-col{max-width:none;width:100%}.oh-strip{align-self:center}.oh-strip img{height:min(52vh,460px)}.oh-body{align-items:flex-start;padding-top:70px}}
+
+/* Part 119: Other Half live chat (bottom-left) */
+.oh-body{padding-bottom:calc(86px + var(--ohc,0px) + env(safe-area-inset-bottom,0px))}
+.oh-cpill{position:fixed;left:max(12px,env(safe-area-inset-left,0px));bottom:max(12px,env(safe-area-inset-bottom,0px));z-index:4;min-height:48px;padding:0 18px 0 14px;display:inline-flex;align-items:center;gap:8px;border-radius:999px;border:2px solid #1b1610;background:#fff;color:#1b1610;font:800 .9rem/1 system-ui,sans-serif;cursor:pointer;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent;box-shadow:0 6px 18px rgba(0,0,0,.22)}
+.oh-cpill[hidden],.oh-cbox[hidden]{display:none}
+.oh-cpill svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.oh-cpill .oh-cdot{position:absolute;top:-6px;right:-4px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#e0334f;color:#fff;font:800 .72rem/22px system-ui;text-align:center;border:2px solid #fff}
+.oh-cpill .oh-cdot[hidden]{display:none}
+.oh-cbox{position:fixed;left:max(12px,env(safe-area-inset-left,0px));bottom:calc(max(12px,env(safe-area-inset-bottom,0px)) + 58px);z-index:5;width:min(340px,calc(100vw - 24px));height:min(36vh,320px);display:flex;flex-direction:column;border-radius:18px;border:2px solid #1b1610;background:#fffdf8;color:#1b1610;box-shadow:0 14px 34px rgba(0,0,0,.32);overflow:hidden}
+.oh-chd{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 8px 8px 14px;border-bottom:2px solid rgba(27,22,16,.12);font:800 .9rem/1.1 system-ui}
+.oh-chd small{display:block;font-weight:600;opacity:.65;margin-top:2px}
+.oh-cx{width:44px;height:44px;margin:-6px -2px -6px 0;border:0;background:transparent;color:inherit;font:700 1.4rem/1 system-ui;cursor:pointer;pointer-events:auto;touch-action:manipulation}
+.oh-clog{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px;display:flex;flex-direction:column;gap:6px}
+.oh-cm{max-width:82%;padding:7px 11px;border-radius:14px;font:500 .92rem/1.3 system-ui;word-break:break-word;white-space:pre-wrap}
+.oh-cm.me{align-self:flex-end;background:#1b1610;color:#fff;border-bottom-right-radius:4px}
+.oh-cm.them{align-self:flex-start;background:#ece3d4;color:#1b1610;border-bottom-left-radius:4px}
+.oh-cem{margin:auto;text-align:center;font:500 .85rem/1.35 system-ui;opacity:.6;padding:0 14px}
+.oh-cf{display:flex;gap:8px;padding:8px;border-top:2px solid rgba(27,22,16,.12)}
+.oh-cf input{flex:1;min-width:0;min-height:44px;padding:0 14px;border-radius:999px;border:2px solid #1b1610;background:#fff;color:#1b1610;font:500 16px/1 system-ui;outline:none}
+.oh-cf button{min-width:64px;min-height:44px;padding:0 16px;border-radius:999px;border:2px solid #1b1610;background:#1b1610;color:#fff;font:800 .85rem/1 system-ui;cursor:pointer;pointer-events:auto;touch-action:manipulation}
+.oh-cf button[disabled],.oh-cf input[disabled]{opacity:.5}
+html[data-navy] .oh-cpill{background:#0b3a63;color:#f4f8fc;border-color:#f4f8fc}
+html[data-navy] .oh-cpill .oh-cdot{border-color:#0b3a63}
+html[data-navy] .oh-cbox{background:#0b3a63;color:#f4f8fc;border-color:#f4f8fc}
+html[data-navy] .oh-chd,html[data-navy] .oh-cf{border-color:rgba(244,248,252,.2)}
+html[data-navy] .oh-cm.me{background:#f4f8fc;color:#062B4D}
+html[data-navy] .oh-cm.them{background:#08467a;color:#f4f8fc}
+html[data-navy] .oh-cf input{background:#062B4D;color:#f4f8fc;border-color:#f4f8fc}
+html[data-navy] .oh-cf button{background:#f4f8fc;color:#062B4D;border-color:#f4f8fc}
+@media (max-height:520px){.oh-cbox{height:calc(100vh - 90px - env(safe-area-inset-bottom,0px));max-height:260px}}
 @media (prefers-reduced-motion:reduce){.oh-stat i,.oh-flash.go,.oh-pop{animation:none;transition:none}}
 </style>
 <script id="den-oh">
@@ -5275,6 +5312,10 @@ html[data-navy] .oh-pill{background:#0b3a63;color:#f4f8fc;border-color:#f4f8fc}
   var $ = function (id) { return document.getElementById(id); };
   var ss = { get: function (k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: function (k, v) { try { if (v == null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) { /* optional */ } } };
   var ls = { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } } };
+  var LIFE = 30 * 24 * 3600e3;                                         /* Part 121: a waiting link lasts 30 days from its last use; a finished strip never expires until Print my strip is tapped */
+  function fresh(x) { return !!x && (!!x.done || !!x.fs || Date.now() - (x.seen || x.ts || 0) < LIFE); }
+  var pst = { get: function (k) { try { var v = localStorage.getItem(k); if (v != null) return v; } catch (e) { /* fall back */ } return ss.get(k); },
+    set: function (k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { ss.set(k, v); return; } if (v == null) ss.set(k, null); } };
   var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
   var myName = function () { return (ls.get('den.booth.name') || '').slice(0, 16); };
@@ -5288,8 +5329,10 @@ html[data-navy] .oh-pill{background:#0b3a63;color:#f4f8fc;border-color:#f4f8fc}
     return fetch(path, o).then(function (r) { return r.json().catch(function () { return { ok: false, error: 'bad_reply' }; }).then(function (j) { j.status = r.status; return j; }); });
   }
   function sig(obj) { return OH && OH.code ? api('/api/booth/send', { code: OH.code, token: OH.token, msg: JSON.stringify(obj) }).catch(function () { /* the poll loop recovers */ }) : Promise.resolve(); }
-  function newState(role) { return { role: role, code: '', token: '', after: 0, pc: null, dc: null, polling: false, n: 4, L: [], R: [], buf: {}, pend: [], ice: [], name: '', partnerName: '', done: false, sent: false, phase: 'intro' }; }
-  function persist() { if (!OH || OH.role !== 'host' || !OH.code) return; ss.set('den.half.h', JSON.stringify({ code: OH.code, token: OH.token, n: OH.n, L: OH.L, R: OH.R, done: OH.done, pn: OH.partnerName })); }
+  function newState(role) { return { role: role, code: '', token: '', after: 0, pc: null, dc: null, polling: false, n: 4, L: [], R: [], buf: {}, pend: [], ice: [], name: '', chat: [], unread: 0, partnerName: '', done: false, sent: false, phase: 'intro' }; }
+  function persist() { if (!OH || !OH.code) return; if (!OH.ts) OH.ts = Date.now();
+    if (OH.role === 'host') pst.set('den.half.h', JSON.stringify({ code: OH.code, token: OH.token, n: OH.n, L: OH.L, R: OH.R, done: OH.done, pn: OH.partnerName, ts: OH.ts, seen: Date.now() }));
+    else pst.set('den.half.g', JSON.stringify({ code: OH.code, token: OH.token, n: OH.n, L: OH.L, R: OH.R, sent: !!OH.sent || !!OH.finishedSend, fs: !!OH.finishedSend, pn: OH.partnerName, ts: OH.ts, seen: Date.now() })); }
   function dcOpen() { return !!(OH && OH.dc && OH.dc.readyState === 'open'); }
   function dcSend(o) { try { if (dcOpen()) OH.dc.send(JSON.stringify(o)); } catch (e) { /* ignore */ } }
   function sendHalves(kind, arr) {                                       // a half is a small JPEG, sent in 14 000-character pieces
@@ -5342,10 +5385,18 @@ html[data-navy] .oh-pill{background:#0b3a63;color:#f4f8fc;border-color:#f4f8fc}
       if (OH !== o || !o.polling) return;
       api('/api/booth/poll?code=' + encodeURIComponent(o.code) + '&token=' + encodeURIComponent(o.token) + '&after=' + o.after).then(function (j) {
         if (OH !== o) return;
-        if (!j.ok) { if (j.status === 404 || j.status === 403) { o.polling = false; if (o.role === 'host') { ss.set('den.half.h', null); } note('This Other Half link has expired.', true); return; } }
+        if (!j.ok) { if (j.status === 404 || j.status === 403) { o.polling = false; expire(o); return; } }
         else (j.msgs || []).forEach(function (m) { o.after = Math.max(o.after, m.id); try { onSig(JSON.parse(m.body)); } catch (e) { /* skip */ } });
-      }).catch(function () { /* offline for a moment */ }).then(function () { if (OH === o && o.polling) o.t = setTimeout(loop, dcOpen() ? 7000 : 1000); });
+      }).catch(function () { /* offline for a moment */ }).then(function () { if (OH === o && o.polling) o.t = setTimeout(loop, o.done ? 120000 : dcOpen() ? 7000 : 1000); });
     })();
+  }
+  function expire(o) {                                                  // the service dropped the room (8 hours old, or already finished)
+    if (OH !== o) return;
+    var both = o.L.filter(Boolean).length >= o.n && o.R.filter(Boolean).length >= o.n;
+    if (o.done || both || o.finishedSend) { o.polling = false; clearTimeout(o.t); o.done = o.done || both; persist(); pillSync(); return; }   // Part 121: both halves are saved on this device, so the strip stays until it is printed
+    pst.set('den.half.h', null); pst.set('den.half.g', null); hidePop(); var pl = $('ohPill'); if (pl) pl.hidden = true;
+    try { window.__denApp.toast('This Other Half link is no longer available. Start a new one.'); } catch (e) { /* cosmetic */ }
+    OH = null; if (root && !root.hidden) { closeView(); }
   }
   function hiLoop() {                                                    // the partner keeps knocking until the creator's page answers
     if (!OH || OH.role !== 'guest') return; var o = OH; clearTimeout(o.hiT); o.knocks = 0;
@@ -5355,12 +5406,13 @@ html[data-navy] .oh-pill{background:#0b3a63;color:#f4f8fc;border-color:#f4f8fc}
   /* ---------- messages ---------- */
   function onMsg(m) {
     if (!OH) return;
+    if (m.t === 'chat') { chatAdd(false, m.m); return; }
     if (OH.role === 'guest') {
       if (m.t === 'meta') { OH.n = Math.max(2, Math.min(6, +m.n || 4)); OH.partnerName = String(m.name || '').slice(0, 16); OH.L = []; OH.buf = {}; OH.gotL = false; }
       else if (m.t === 'h') take(m, OH.L);
-      else if (m.t === 'end') { if (OH.L.filter(Boolean).length >= OH.n) { OH.gotL = true; if (OH.phase === 'wait' || OH.phase === 'ref') viewRef(); } }
+      else if (m.t === 'end') { if (OH.L.filter(Boolean).length >= OH.n) { OH.gotL = true; persist(); if (OH.phase === 'wait' || OH.phase === 'ref' || OH.phase === 'final') viewRef(); } }
     } else {
-      if (m.t === 'ready') { OH.partnerHere = true; paintStat(); }
+      if (m.t === 'ready') { OH.partnerHere = true; paintStat(); chatState(); }
       else if (m.t === 'busy') { OH.partnerBusy = true; paintStat(); }
       else if (m.t === 'f') take(m, OH.R);
       else if (m.t === 'done') {
@@ -5368,7 +5420,7 @@ html[data-navy] .oh-pill{background:#0b3a63;color:#f4f8fc;border-color:#f4f8fc}
       }
     }
   }
-  function setLink(up) { if (OH) { OH.up = up; paintStat(); } }
+  function setLink(up) { if (OH) { OH.up = up; paintStat(); chatState(); } }
   function paintStat() {
     var e = $('ohStat'); if (!e || !OH) return; var up = OH.partnerHere && dcOpen();
     e.className = 'oh-stat' + (up ? ' is-up' : ''); e.querySelector('b').textContent = OH.done ? 'Your person finished their half' : OH.partnerBusy ? 'Your person is taking their half…' : up ? 'Your person opened the link' : 'Waiting for your person… keep this page open';
@@ -5423,20 +5475,23 @@ html[data-navy] .oh-pill{background:#0b3a63;color:#f4f8fc;border-color:#f4f8fc}
     if (root) return;
     root = document.createElement('div'); root.id = 'ohRoot'; root.className = 'oh'; root.hidden = true; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', 'Other Half');
     root.innerHTML = '<button type="button" class="oh-x" id="ohX" aria-label="Close">&times;</button><div class="oh-body" id="ohBody"></div>';
-    document.body.appendChild(root);
+    document.body.appendChild(root); chatBuild();
     $('ohX').addEventListener('click', function () { closeView(); });
     var pop = document.createElement('button'); pop.type = 'button'; pop.id = 'ohPop'; pop.className = 'oh-pop'; pop.setAttribute('role', 'status'); document.body.appendChild(pop);
-    pop.addEventListener('click', function () { pop.classList.remove('show'); if (OH && OH.done) { openRoot(); viewFinal(); } });
+    pop.addEventListener('click', function () { if (OH && OH.done) { openRoot(); viewFinal(); } });
     var pill = document.createElement('button'); pill.type = 'button'; pill.id = 'ohPill'; pill.className = 'oh-pill'; pill.hidden = true; document.body.appendChild(pill);
-    pill.addEventListener('click', function () { if (!OH) return; openRoot(); if (OH.done) viewFinal(); else if (OH.role === 'host' && OH.L.length) viewReady(); else if (OH.role === 'guest') (OH.gotL ? viewRef() : viewWait()); else viewIntro(); });
+    pill.addEventListener('click', function () { if (!OH) return; openRoot(); if (OH.done || (OH.role === 'guest' && OH.finishedSend && OH.R.filter(Boolean).length >= OH.n)) viewFinal(); else if (OH.role === 'host' && OH.L.length) viewReady(); else if (OH.role === 'guest') (OH.finishedSend ? viewFinal() : OH.R.length >= OH.n && OH.L.length ? viewSend() : OH.gotL ? viewRef() : viewWait()); else viewIntro(); });
   }
-  function openRoot() { ensureRoot(); root.hidden = false; document.body.style.overflow = 'hidden'; $('ohPill').hidden = true; }
-  function closeView() {                                                // hides the screen; a waiting session keeps running and shows a small pill
-    runId++; stopCam(); if (root) root.hidden = true; document.body.style.overflow = '';
-    var pill = $('ohPill'); if (pill && OH && OH.code && !OH.finished) { pill.textContent = OH.done ? 'Other Half · strip ready' : OH.role === 'guest' ? 'Other Half · tap to continue' : 'Other Half · waiting'; pill.hidden = false; }
-    else if (OH && !OH.code) OH = null;
+  function openRoot() { ensureRoot(); if (root.hidden) { try { history.pushState({ ohHalf: 1 }, '', location.href); pushedH = true; } catch (e) { pushedH = false; } } root.hidden = false; chatState(); chatRender(); popPlace(); document.body.style.overflow = 'hidden'; $('ohPill').hidden = true; popPlace(); }
+  var pushedH = false;
+  function closeView(fromPop) {                                         // hides the screen; the session keeps running, is saved, and shows a small pill
+    runId++; stopCam(); if (root) root.hidden = true; document.body.style.overflow = ''; popPlace();
+    if (pushedH) { pushedH = false; if (fromPop !== true) { try { history.back(); } catch (e) { /* ignore */ } } }
+    if (OH && !OH.code) OH = null;
+    pillSync();
   }
-  function body(html) { runId++; stopCam(); var b = $('ohBody'); b.innerHTML = html; var sc = root; if (sc) sc.scrollTop = 0; return b; }
+  window.addEventListener('popstate', function () { if (root && !root.hidden) { pushedH = false; closeView(true); } });
+  function body(html) { runId++; stopCam(); var b = $('ohBody'); b.innerHTML = html; var sc = root; if (sc) sc.scrollTop = 0; chatState(); return b; }
   function bind(id, fn) { var e = $(id); if (e) e.addEventListener('click', fn); }
 
   function viewIntro() {
@@ -5484,7 +5539,7 @@ html[data-navy] .oh-pill{background:#0b3a63;color:#f4f8fc;border-color:#f4f8fc}
     body('<div class="oh-wrap"><div class="oh-col"><h1 class="oh-h1">Getting your link ready</h1><p class="oh-msg" id="ohMsg">One moment…</p></div></div>');
     api('/api/booth/create', {}).then(function (j) {
       if (!OH) return; if (!j.ok) { note(j.error === 'too_many' ? 'Too many tries. Please wait a little and try again.' : 'Could not make the link right now. Check your connection.', true); body('<div class="oh-wrap"><div class="oh-col"><h1 class="oh-h1">Almost there</h1><p class="oh-msg bad" id="ohMsg">Could not make the link right now. Check your connection and try again.</p><div class="oh-row"><button type="button" class="oh-b" id="ohAgain">Try again</button></div></div></div>'); bind('ohAgain', ready); return; }
-      OH.code = j.code; OH.token = j.token; persist(); poll(); go();
+      OH.code = j.code; OH.token = j.token; OH.ts = Date.now(); persist(); poll(); go();
     }).catch(function () { body('<div class="oh-wrap"><div class="oh-col"><h1 class="oh-h1">Almost there</h1><p class="oh-msg bad" id="ohMsg">Could not reach the booth service. Check your connection.</p><div class="oh-row"><button type="button" class="oh-b" id="ohAgain">Try again</button></div></div></div>'); bind('ohAgain', ready); });
   }
   function link() { return location.origin + '/?half=' + OH.code; }
@@ -5501,31 +5556,50 @@ html[data-navy] .oh-pill{background:#0b3a63;color:#f4f8fc;border-color:#f4f8fc}
       var done = function () { note('Link copied. Send it to your person.'); };
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done).catch(function () { prompt('Copy this link', url); }); else prompt('Copy this link', url);
     });
-    bind('ohRetake', function () { OH.R = []; OH.done = false; OH.partnerBusy = false; viewShoot('left'); });
+    bind('ohRetake', function () { OH.R = []; OH.done = false; OH.partnerBusy = false; hidePop(); persist(); viewShoot('left'); });
   }
-  function gotIt() {                                                    // the creator's pop-up
-    var pop = $('ohPop'); if (!pop) return; var who = OH.partnerName || 'Your person';
-    pop.innerHTML = STAR.replace('class="oh-star"', 'width="30" height="30"') + '<span>' + esc(who) + ' finished their half!<small>Tap to see your strip together</small></span>'; pop.classList.add('show');
+  function pillSync() {                                                // Part 121: the pill stays until Print my strip finishes the session (never hidden just because the strip is ready)
+    var pl = $('ohPill'); if (!pl) return; var open = !!(root && !root.hidden), live = !!(OH && OH.code && !OH.finished);
+    var rdy = live && (OH.done || (OH.role === 'guest' && OH.finishedSend && OH.L.filter(Boolean).length >= OH.n && OH.R.filter(Boolean).length >= OH.n));
+    pl.textContent = rdy ? 'Other Half · strip ready' : live && OH.role === 'guest' ? 'Other Half · tap to continue' : 'Other Half · waiting';
+    pl.hidden = open || !live; popPlace();
+  }
+  function hidePop() { var p = $('ohPop'); if (p) p.classList.remove('show'); }
+  function popPlace() { var p = $('ohPop'), pl = $('ohPill'); if (p) { p.classList.toggle('oh-pop--up', !!(root && !root.hidden)); p.classList.toggle('oh-pop--stack', !!(pl && !pl.hidden && !(root && !root.hidden))); } }
+  function gotIt() {                                                    // the creator's notification: stays at the bottom-left until Print my strip is tapped
+    ensureRoot(); var pop = $('ohPop'); if (!pop) return; var who = OH.partnerName || 'Your person';
+    pop.innerHTML = STAR.replace('class="oh-star"', 'width="30" height="30"') + '<span>' + esc(who) + ' finished their half!<small>Tap to see your strip. It stays here until you print it.</small></span>'; popPlace(); pop.classList.add('show');
     try { if (document.hidden) { document.title = '★ Your strip is ready!'; document.addEventListener('visibilitychange', function f() { if (!document.hidden) { document.title = 'Den Collective'; document.removeEventListener('visibilitychange', f); } }); } } catch (e) { /* cosmetic */ }
     try { if (window.Notification && Notification.permission === 'granted' && document.hidden) new Notification('Other Half', { body: who + ' finished their half. Your strip is ready.' }); } catch (e) { /* optional */ }
-    paintStat(); var pl = $('ohPill'); if (pl && !pl.hidden) pl.textContent = 'Other Half · strip ready';
-    clearTimeout(popT); popT = setTimeout(function () { /* stays until tapped */ }, 0);
+    paintStat(); pillSync();
+    
   }
   function viewFinal() {
     OH.phase = 'final'; var host = OH.role === 'host';
     body('<div class="oh-wrap"><div class="oh-col"><span class="oh-tag">other half</span>' + STAR + '<h1 class="oh-h1">Together<br>at last</h1><p class="oh-p">Both halves, one strip.</p>' +
-      '<div class="oh-row"><button type="button" class="oh-b" id="ohPrint">Print my strip</button><button type="button" class="oh-b oh-b--ghost" id="ohSave">Save picture</button></div>' +
-      '<div class="oh-row"><button type="button" class="oh-b oh-b--ghost" id="ohFin">Finish</button></div><p class="oh-msg" id="ohMsg"></p></div><div class="oh-strip"><img id="ohStripImg" alt="" width="260" height="640"></div></div>');
+      '<div class="oh-row"><button type="button" class="oh-b" id="ohPrint">Print my strip</button><button type="button" class="oh-b oh-b--ghost" id="ohRetakeF">Retake</button></div>' +
+      '<p class="oh-msg" id="ohMsg"></p></div><div class="oh-strip"><img id="ohStripImg" alt="" width="260" height="640"></div></div>');
     var cv = null; stripImg(OH.L, OH.R, OH.n, function (c) { cv = c; });
-    bind('ohPrint', function () { buildStrip(OH.L, OH.R, OH.n).then(printStrip); }); bind('ohSave', function () { buildStrip(OH.L, OH.R, OH.n).then(saveStrip); });
-    bind('ohFin', function () { viewDone(host); });
+    bind('ohPrint', function () {
+      var btn = $('ohPrint'); if (btn.disabled) return; btn.disabled = true; note('Sending your strip to the final page\u2026');
+      buildStrip(OH.L, OH.R, OH.n).then(function (c) { var A = window.__denApp; if (!A || !A.deliverStrip) throw new Error('app'); return A.deliverStrip(c, OH.n); }).then(function (ok) {
+        if (!ok) throw new Error('final'); endSession(); hidePop(); closeView(); OH = null; var pl = $('ohPill'); if (pl) pl.hidden = true;
+      }).catch(function () { btn.disabled = false; note('Could not open the final page. Try again.', true); });
+    });
+    bind('ohRetakeF', function () { if (host) { OH.R = []; OH.done = false; OH.partnerBusy = false; hidePop(); persist(); viewShoot('left'); } else { OH.R = []; OH.sent = false; OH.finishedSend = false; persist(); viewShoot('right'); } });
+  }
+  function endSession() {                                              // the room is no longer needed: leave it (never touches a login)
+    var o = OH; if (!o) return; o.finished = true;
+    try { if (o.code) api('/api/booth/leave', { code: o.code, token: o.token }); } catch (e) { /* ignore */ }
+    pst.set('den.half.h', null); pst.set('den.half.g', null); try { if (o.pc) o.pc.close(); } catch (e) { /* ignore */ } o.polling = false; clearTimeout(o.t); clearTimeout(o.hiT);
+    try { var u = new URL(location.href); if (u.searchParams.has('half')) { u.searchParams.delete('half'); history.replaceState(null, '', u.pathname + (u.search || '') + u.hash); } } catch (e) { /* ignore */ }
   }
   function viewDone(host) {
     OH.finished = true; OH.phase = 'done';
     body('<div class="oh-wrap"><div class="oh-col" style="align-items:flex-start">' + STAR + '<h1 class="oh-h1">All done</h1><p class="oh-p">Your Other Half strip is finished. Thanks for taking it together.</p>' +
       '<div class="oh-row"><button type="button" class="oh-b" id="ohClose">Close</button>' + (host ? '<button type="button" class="oh-b oh-b--ghost" id="ohNew">Make another</button>' : '') + '</div></div></div>');
     var o = OH; try { if (o.code) api('/api/booth/leave', { code: o.code, token: o.token }); } catch (e) { /* ignore */ }
-    ss.set('den.half.h', null); ss.set('den.half.g', null); try { if (o.pc) o.pc.close(); } catch (e) { /* ignore */ } o.polling = false;
+    pst.set('den.half.h', null); pst.set('den.half.g', null); try { if (o.pc) o.pc.close(); } catch (e) { /* ignore */ } o.polling = false;
     try { var u = new URL(location.href); if (u.searchParams.has('half')) { u.searchParams.delete('half'); history.replaceState(null, '', u.pathname + (u.search || '') + u.hash); } } catch (e) { /* ignore */ }
     bind('ohClose', function () { OH = null; closeView(); var pl = $('ohPill'); if (pl) pl.hidden = true; });
     bind('ohNew', function () { OH = newState('host'); viewIntro(); });
@@ -5547,14 +5621,56 @@ html[data-navy] .oh-pill{background:#0b3a63;color:#f4f8fc;border-color:#f4f8fc}
     OH.phase = 'send';
     body('<div class="oh-wrap"><div class="oh-col"><span class="oh-tag">other half</span>' + STAR + '<h1 class="oh-h1">Looking<br>good</h1><p class="oh-p">Send your half back so ' + esc(OH.partnerName || 'your friend') + ' can see the strip together.</p>' +
       '<div class="oh-row"><button type="button" class="oh-b" id="ohSendBack">Send it back</button><button type="button" class="oh-b oh-b--ghost" id="ohRe">Retake</button></div><p class="oh-msg" id="ohMsg"></p></div><div class="oh-strip"><img id="ohStripImg" alt="" width="260" height="640"></div></div>');
-    stripImg(OH.L, OH.R, OH.n); bind('ohRe', function () { viewShoot('right'); });
+    persist(); stripImg(OH.L, OH.R, OH.n); bind('ohRe', function () { viewShoot('right'); });
     bind('ohSendBack', function () { OH.sent = true; $('ohSendBack').disabled = true; if (!dcOpen()) { note('Reconnecting to your friend… it will send as soon as they are back.', true); hiLoop(); return; } pushBack(); });
   }
   function pushBack() {
-    if (!dcOpen() || !OH.R.length) return; sendHalves('f', OH.R); dcSend({ t: 'done', name: myName() }); OH.sent = false; OH.finishedSend = true;
+    if (!dcOpen() || !OH.R.length) return; sendHalves('f', OH.R); dcSend({ t: 'done', name: myName() }); OH.sent = false; OH.finishedSend = true; persist();
     setTimeout(function () { if (OH && OH.role === 'guest') viewFinal(); }, 500);
   }
 
+
+  /* ---------- live chat (bottom-left), over the same data channel ---------- */
+  var CHAT_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>';
+  function chatBuild() {
+    var pill = document.createElement('button'); pill.type = 'button'; pill.id = 'ohCPill'; pill.className = 'oh-cpill'; pill.setAttribute('aria-label', 'Open chat'); pill.setAttribute('aria-expanded', 'false'); pill.hidden = true;
+    pill.innerHTML = CHAT_ICON + 'Chat<span class="oh-cdot" id="ohCDot" hidden>0</span>';
+    var box = document.createElement('div'); box.id = 'ohCBox'; box.className = 'oh-cbox'; box.hidden = true; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Chat');
+    box.innerHTML = '<div class="oh-chd"><div>Chat<small id="ohCSub"></small></div><button type="button" class="oh-cx" id="ohCX" aria-label="Close chat">&times;</button></div><div class="oh-clog" id="ohCLog" role="log" aria-live="polite"></div>' +
+      '<form class="oh-cf" id="ohCForm" autocomplete="off"><input id="ohCIn" type="text" maxlength="300" enterkeyhint="send" aria-label="Message" placeholder="Say something…"><button type="submit" id="ohCSend">Send</button></form>';
+    root.appendChild(pill); root.appendChild(box);
+    pill.addEventListener('click', function () { chatToggle(box.hidden); });
+    $('ohCX').addEventListener('click', function () { chatToggle(false); });
+    $('ohCForm').addEventListener('submit', function (e) {
+      e.preventDefault(); var inp = $('ohCIn'), t = inp.value.replace(/\s+/g, ' ').trim().slice(0, 300); if (!t || !OH) return;
+      if (!dcOpen()) { chatState(); return; } dcSend({ t: 'chat', m: t }); chatAdd(true, t); inp.value = ''; inp.focus();
+    });
+  }
+  function chatToggle(on) {
+    var box = $('ohCBox'), pill = $('ohCPill'); if (!box) return; box.hidden = !on; pill.setAttribute('aria-expanded', String(on));
+    root.style.setProperty('--ohc', on ? Math.min(window.innerHeight * 0.36, 320) + 'px' : '0px');
+    if (on) { if (OH) OH.unread = 0; chatDot(); chatRender(); setTimeout(function () { var l = $('ohCLog'); if (l) l.scrollTop = l.scrollHeight; }, 30); }
+  }
+  function chatDot() { var d = $('ohCDot'); if (!d) return; var n = OH ? OH.unread : 0; d.hidden = !n; d.textContent = n > 9 ? '9+' : n; var pl = $('ohPill'); if (pl && !pl.hidden) pl.textContent = pl.textContent.replace(/ · \d+ new$/, '') + (n ? ' · ' + n + ' new' : ''); }
+  function chatRender() {
+    var l = $('ohCLog'); if (!l) return; l.textContent = '';
+    if (!OH || !OH.chat.length) { var e = document.createElement('p'); e.className = 'oh-cem'; e.textContent = dcOpen() ? 'Say hi and plan your poses.' : 'Chat opens as soon as your person joins the link.'; l.appendChild(e); return; }
+    OH.chat.forEach(function (c) { var d = document.createElement('div'); d.className = 'oh-cm ' + (c.me ? 'me' : 'them'); d.textContent = c.t; l.appendChild(d); });
+    l.scrollTop = l.scrollHeight;
+  }
+  function chatAdd(me, t) {
+    if (!OH) return; t = String(t == null ? '' : t).slice(0, 300); if (!t) return; OH.chat.push({ me: me, t: t }); if (OH.chat.length > 200) OH.chat.shift();
+    var box = $('ohCBox'), open = box && !box.hidden && root && !root.hidden;
+    if (!me && !open) { OH.unread++; chatDot(); } chatRender();
+  }
+  function chatState() {
+    var pill = $('ohCPill'); if (!pill) return; var show = !!OH && OH.phase !== 'done' && !OH.finished; pill.hidden = !show;
+    if (!show) { var b = $('ohCBox'); if (b && !b.hidden) chatToggle(false); return; }
+    var up = dcOpen() && (OH.role === 'guest' || OH.partnerHere), sub = $('ohCSub'), inp = $('ohCIn'), btn = $('ohCSend');
+    if (sub) sub.textContent = up ? (OH.partnerName || 'Your person') + ' is here' : 'Waiting for your person';
+    if (inp) { inp.disabled = !up; inp.placeholder = up ? 'Say something…' : 'Waiting for your person…'; } if (btn) btn.disabled = !up;
+    var bx = $('ohCBox'); if (bx && !bx.hidden && OH && !OH.chat.length) chatRender();
+  }
   /* ---------- starts ---------- */
   function start() {                                                    // creator
     ensureRoot(); if (OH && OH.role === 'host' && OH.code && !OH.finished) { openRoot(); if (OH.done) viewFinal(); else viewReady(); return; }
@@ -5562,19 +5678,31 @@ html[data-navy] .oh-pill{background:#0b3a63;color:#f4f8fc;border-color:#f4f8fc}
   }
   function guestStart(code) {
     ensureRoot(); OH = newState('guest'); openRoot(); viewWait();
-    var saved = null; try { saved = JSON.parse(ss.get('den.half.g') || 'null'); } catch (e) { /* ignore */ }
-    api('/api/booth/join', { code: code, token: saved && saved.code === code ? saved.token : '' }).then(function (j) {
+    var saved = null; try { saved = JSON.parse(pst.get('den.half.g') || 'null'); } catch (e) { /* ignore */ }
+    if (saved && (saved.code !== code || !fresh(saved))) saved = null;
+    if (saved) { OH.n = saved.n || 4; OH.L = saved.L || []; OH.R = saved.R || []; OH.sent = !!saved.sent && !saved.fs; OH.finishedSend = !!saved.fs; OH.partnerName = saved.pn || ''; OH.ts = saved.ts; OH.gotL = OH.L.filter(Boolean).length >= OH.n; }
+    api('/api/booth/join', { code: code, token: saved ? saved.token : '' }).then(function (j) {
       if (!OH) return;
       if (!j.ok) { viewWait(j.error === 'full' ? 'Someone already opened this link.' : j.error === 'too_many' ? 'Too many tries. Please wait a little and try again.' : 'This link has expired or is not valid. Ask your friend for a new one.'); return; }
-      OH.code = j.code; OH.token = j.token; ss.set('den.half.g', JSON.stringify({ code: j.code, token: j.token }));
+      OH.code = j.code; OH.token = j.token; if (!OH.ts) OH.ts = Date.now(); persist();
+      if (OH.finishedSend) viewFinal(); else if (OH.R.length >= OH.n && OH.gotL) viewSend(); else if (OH.gotL) viewRef();
       poll(); hiLoop();
     }).catch(function () { viewWait('Could not reach the booth service. Check your connection.'); });
   }
-  function resume() {
-    var s = null; try { s = JSON.parse(ss.get('den.half.h') || 'null'); } catch (e) { /* ignore */ }
-    if (!s || !s.code || !s.token || !(s.L && s.L.length)) return; ensureRoot();
-    OH = newState('host'); OH.code = s.code; OH.token = s.token; OH.n = s.n || 4; OH.L = s.L; OH.R = s.R || []; OH.done = !!s.done; OH.partnerName = s.pn || '';
-    poll(); var pl = $('ohPill'); pl.textContent = OH.done ? 'Other Half · strip ready' : 'Other Half · waiting'; pl.hidden = false; if (OH.done) gotIt();
+  function resume(skipGuest) {                                          // back on the site (any screen, even after the tab was closed): pick the session up where it was
+    var s = null; try { s = JSON.parse(pst.get('den.half.h') || 'null'); } catch (e) { /* ignore */ }
+    if (s && s.code && s.token && s.L && s.L.length && fresh(s)) {
+      ensureRoot(); OH = newState('host'); OH.code = s.code; OH.token = s.token; OH.n = s.n || 4; OH.L = s.L; OH.R = s.R || []; OH.done = !!s.done && OH.R.filter(Boolean).length >= OH.n; OH.partnerName = s.pn || ''; OH.ts = s.ts;
+      poll(); pillSync(); if (OH.done) gotIt(); return true;
+    }
+    if (s) { pst.set('den.half.h', null); }
+    if (skipGuest) return false;
+    var g = null; try { g = JSON.parse(pst.get('den.half.g') || 'null'); } catch (e) { /* ignore */ }
+    if (g && g.code && g.token && fresh(g)) {
+      ensureRoot(); OH = newState('guest'); OH.code = g.code; OH.token = g.token; OH.n = g.n || 4; OH.L = g.L || []; OH.R = g.R || []; OH.sent = !!g.sent && !g.fs; OH.finishedSend = !!g.fs; OH.partnerName = g.pn || ''; OH.ts = g.ts; OH.gotL = OH.L.filter(Boolean).length >= OH.n;
+      poll(); hiLoop(); pillSync(); return true;
+    }
+    if (g) pst.set('den.half.g', null); return false;
   }
   document.addEventListener('click', function (e) {
     var t = e.target && e.target.closest ? e.target.closest('#ldrHalf, #dbHalf') : null; if (!t) return; e.preventDefault();
@@ -5582,7 +5710,7 @@ html[data-navy] .oh-pill{background:#0b3a63;color:#f4f8fc;border-color:#f4f8fc}
   });
   window.DenOtherHalf = { start: start, _state: function () { return OH; } };
   function boot() {
-    try { var u = new URL(location.href), c = (u.searchParams.get('half') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8); if (c.length >= 4) { guestStart(c); return; } } catch (e) { /* no link */ }
+    try { var u = new URL(location.href), c = (u.searchParams.get('half') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8); if (c.length >= 4) { var hs = null; try { hs = JSON.parse(pst.get('den.half.h') || 'null'); } catch (e2) { /* ignore */ } if (hs && hs.code === c && resume(true)) { openRoot(); if (OH.done) viewFinal(); else viewReady(); return; } guestStart(c); return; } } catch (e) { /* no link */ }
     resume();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(boot, 400); }); else setTimeout(boot, 400);
@@ -6252,6 +6380,8 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
       { id: 'four', label: '2x6 (4 photos)', hint: 'classic four-frame strip', count: 4, bottomIn: 0.55, customText: false, smallText: true },
       { id: 'six', label: '4x6 (6 photos)', hint: 'two columns, three rows on a 4 x 6 in print', count: 6, widthIn: 4, heightIn: 6, bottomIn: 0.626, customText: false, frames: [{"x":0.10277,"y":0.05988,"w":0.38889,"h":0.27037,"r":0},{"x":0.53055,"y":0.05988,"w":0.38981,"h":0.27037,"r":0},{"x":0.10277,"y":0.34259,"w":0.38889,"h":0.27037,"r":0},{"x":0.53055,"y":0.34259,"w":0.38981,"h":0.27037,"r":0},{"x":0.10277,"y":0.6253,"w":0.38889,"h":0.27037,"r":0},{"x":0.53055,"y":0.6253,"w":0.38981,"h":0.27037,"r":0}] },
       { id: 'cal', label: 'Calendar', hint: 'one photo above a month calendar', count: 1, widthIn: 4, heightIn: 6, bottomIn: 0, customText: false, tplOnly: true, frames: [{"x":0.04167,"y":0.02778,"w":0.91583,"h":0.45722,"r":0}] },
+      { id: 'oh4', label: 'Other Half (4 photos)', hint: 'together strip', count: 4, widthIn: 2.1639, heightIn: 6, bottomIn: 0, customText: false, tplOnly: true, frames: [{"x":0.045,"y":0.016,"w":0.91,"h":0.2277,"r":0},{"x":0.045,"y":0.2587,"w":0.91,"h":0.2277,"r":0},{"x":0.045,"y":0.5,"w":0.91,"h":0.2277,"r":0},{"x":0.045,"y":0.7413,"w":0.91,"h":0.2277,"r":0}] },
+      { id: 'oh3', label: 'Other Half (3 photos)', hint: 'together strip', count: 3, widthIn: 2.8319, heightIn: 6, bottomIn: 0, customText: false, tplOnly: true, frames: [{"x":0.045,"y":0.0215,"w":0.91,"h":0.2979,"r":0},{"x":0.045,"y":0.3511,"w":0.91,"h":0.2979,"r":0},{"x":0.045,"y":0.6806,"w":0.91,"h":0.2979,"r":0}] },
       { id: 'big5', label: '4x6 (5 photos)', hint: 'one big frame and four small ones', count: 5, widthIn: 4, heightIn: 6, bottomIn: 0, customText: false, tplOnly: true, frames: [{"x":0.0,"y":0.0,"w":0.7,"h":1.0,"r":0},{"x":0.705,"y":0.0,"w":0.29083,"h":0.24944,"r":0},{"x":0.705,"y":0.25167,"w":0.29083,"h":0.24833,"r":0},{"x":0.705,"y":0.50278,"w":0.29083,"h":0.24778,"r":0},{"x":0.705,"y":0.75111,"w":0.29083,"h":0.24889,"r":0}] },
       { id: 'sq4', label: '4x4 (4 photos)', hint: 'four square frames', count: 4, widthIn: 4, heightIn: 4, bottomIn: 0, customText: false, tplOnly: true, frames: [{"x":0.0,"y":0.0,"w":0.5,"h":0.5,"r":0},{"x":0.5,"y":0.0,"w":0.5,"h":0.5,"r":0},{"x":0.0,"y":0.5,"w":0.5,"h":0.5,"r":0},{"x":0.5,"y":0.5,"w":0.5,"h":0.5,"r":0}] },
       { id: 'grid12', label: '4x6 (12 photos)', hint: 'twelve small frames', count: 12, widthIn: 4, heightIn: 6, bottomIn: 0, customText: false, tplOnly: true, frames: [{"x":1e-05,"y":0.0,"w":0.33333,"h":0.22056,"r":0},{"x":0.3375,"y":0.0,"w":0.33333,"h":0.22056,"r":0},{"x":0.675,"y":0.0,"w":0.325,"h":0.22056,"r":0},{"x":1e-05,"y":0.22334,"w":0.33333,"h":0.22111,"r":0},{"x":0.3375,"y":0.22334,"w":0.33333,"h":0.22111,"r":0},{"x":0.675,"y":0.22334,"w":0.325,"h":0.22111,"r":0},{"x":1e-05,"y":0.44667,"w":0.33333,"h":0.22111,"r":0},{"x":0.3375,"y":0.44667,"w":0.33333,"h":0.22111,"r":0},{"x":0.675,"y":0.44667,"w":0.325,"h":0.22111,"r":0},{"x":1e-05,"y":0.67056,"w":0.33333,"h":0.22,"r":0},{"x":0.3375,"y":0.67056,"w":0.33333,"h":0.22,"r":0},{"x":0.675,"y":0.67056,"w":0.325,"h":0.22,"r":0}] },
@@ -10571,13 +10701,13 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
     throw lastErr || new Error('render failed');
   }
 
-  async function enterResult() {
+  async function enterResult(pre) {
     if (state.rendering) return;
     state.rendering = true;
     $('printBtn').disabled = true;
     try {
       await ensureFonts();
-      const R = await renderStripSafe(), c = R.c, blob = R.blob;
+      const R = pre && pre.c && pre.blob ? pre : await renderStripSafe(), c = R.c, blob = R.blob;
       if (state.finalUrl) URL.revokeObjectURL(state.finalUrl);
       state.finalBlob = blob;                          // single strip: preview + print only
       let sheet = null; try { sheet = await makeSheetBlob(c, R.dpi); } catch (e) { sheet = null; }
@@ -14755,7 +14885,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     { const tt = CONFIG.templates.find((t) => t.id === tid), af = tt && tt.autoFilter && CONFIG.filters.some((f) => f.id === tt.autoFilter) ? tt.autoFilter : 'original'; state.filterId = af; }   // the template's own look is already on for the camera and the shots (Normal for the rest); the editing page can still change it
     syncSetupForm(); state.capFrom = 'templates'; enterCapture(); try { applyCamFilter(); } catch (e) { /* camera not open yet */ } try { if (typeof syncTray === 'function') syncTray(); } catch (e) { /* optional */ } return true;
   }
-  window.__denApp = { state, show, toast, runSequence, enterEdit, swapPhoto, redo, schedulePreview, syncStickerUI, tplList, tplThumb, tplStart, tplGroups, layoutCount: (lid) => { const L = CONFIG.layouts.find((l) => l.id === lid); return L ? L.count : 0; }, tplSig, commList, commRefresh, evOptions, evLayoutOn };
+  window.__denApp = { deliverStrip: async (c, n) => { const lid = n >= 4 ? 'oh4' : 'oh3', L = CONFIG.layouts.find((l) => l.id === lid); state.layoutId = lid; state.photos = state.photos || []; const blob = await new Promise((r) => c.toBlob(r, 'image/png')); if (!blob) throw new Error('strip'); await enterResult({ c, blob, dpi: Math.max(48, Math.round(c.width / L.widthIn)) }); return state.screen === 'result'; }, state, show, toast, runSequence, enterEdit, swapPhoto, redo, schedulePreview, syncStickerUI, tplList, tplThumb, tplStart, tplGroups, layoutCount: (lid) => { const L = CONFIG.layouts.find((l) => l.id === lid); return L ? L.count : 0; }, tplSig, commList, commRefresh, evOptions, evLayoutOn };
   setTimeout(() => { commRefresh(true); }, 1500); window.addEventListener('online', () => { commRefresh(true); });   // the only door between the booth and the online-booth module
 
   function initExtras() {
