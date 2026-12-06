@@ -5263,7 +5263,12 @@ html[data-navy] .oh-pop{background:#0b3a63;color:#f4f8fc;border-color:#f4f8fc}
 .oh-pill{position:fixed;left:12px;bottom:12px;z-index:2147483300;min-height:44px;padding:0 16px;border-radius:999px;border:2px solid #1b1610;background:#fff;color:#1b1610;font:800 .82rem/1 system-ui;cursor:pointer;pointer-events:auto;touch-action:manipulation;box-shadow:0 6px 18px rgba(0,0,0,.22)}
 .oh-pill[hidden]{display:none}
 /* Part 121: Other Half pill stays until Print my strip. Whimsical + Deep Navy. */
-.oh-pop.oh-pop--stack{bottom:calc(max(12px,env(safe-area-inset-bottom,0px)) + 58px)}
+.oh-pop.show.oh-pop--stack{bottom:calc(max(12px,env(safe-area-inset-bottom,0px)) + 58px)}
+/* Part 122: the notification bubble is fully out of the way until it is shown (never a stray box over the pill); the pill always sits on the top layer inside the safe area */
+.oh-pop:not(.show){visibility:hidden;pointer-events:none;opacity:0}
+.oh-pop.show{visibility:visible;opacity:1}
+.oh-pill{z-index:2147483602;bottom:max(12px,env(safe-area-inset-bottom,0px));left:max(12px,env(safe-area-inset-left,0px));max-width:calc(100vw - 24px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px));white-space:nowrap;overflow:visible}
+@media (max-width:360px){.oh-pill{font-size:.76rem;padding:0 12px}}
 .oh-pill,.oh-pop,.oh-b,.oh-x{pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .oh-pill{left:max(12px,env(safe-area-inset-left,0px))}
 
@@ -6740,7 +6745,7 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
      5. SETUP
      ====================================================================== */
   function buildSetup() {
-    buildLayoutChoices(); lcInit();
+    buildLayoutChoices(); lcInit(); lcWatch();
 
     const chips = $('delayChips');
     let html = '';
@@ -6752,7 +6757,7 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
   }
 
   function syncSetupForm() {
-    const cur0 = document.querySelector('input[name="layout"]:checked'), l = (cur0 && cur0.value === state.layoutId) ? null : document.querySelector(`input[name="layout"][value="${state.layoutId}"]`);   // a template card of this layout is already chosen: keep it
+    const cur0 = document.querySelector('input[name="layout"]:checked'), l = (cur0 && (cur0.value === state.layoutId || !LC.touched)) ? null : document.querySelector(`input[name="layout"][value="${state.layoutId}"]`);   // a template card of this layout is already chosen: keep it
     if (l) l.checked = true;
     const d = document.querySelector(`input[name="delay"][value="${state.delay}"]`);
     if (d) d.checked = true;
@@ -6934,9 +6939,12 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
   function camsClose() { $('camsPanel').hidden = true; $('camsScrim').hidden = true; camsStopPv(); }
   async function camsRestart() { camsSave(); camsStopPv(); if (state.screen === 'capture' && state.stream) await startCamera(); if (!$('camsPanel').hidden && state.stream) { const pv = $('camsPv'); pv.srcObject = state.stream; pv.hidden = false; pv.play().catch(() => {}); camsApply(); } }
   /** Mirror Camera: ON flips the feed horizontally (selfie style); OFF shows the true orientation. Applies to the preview, saved photos, GIF frames and the background cut-out. */
+  /* Part 124: a rear (environment) camera is never flipped; the front camera follows the Mirror setting. Preview and saved photo always use the SAME answer. */
+  const camRear = () => { const t = camsTrack(); if (!t) return false; try { const f = (t.getSettings && t.getSettings().facingMode) || ''; if (f === 'environment') return true; if (f === 'user') return false; } catch (e) { /* ignore */ } return /back|rear|environment/i.test(t.label || ''); };
+  const camMirrorOn = () => !!CAMS.mirror && !camRear();
   function camsApplyMirror() {
-    CONFIG.camera.mirrorOutput = !!CAMS.mirror;
-    ['viewfinder', 'camsPv'].forEach((id) => { const e = $(id); if (e) e.classList.toggle('no-mirror', !CAMS.mirror); });
+    const mOn = camMirrorOn(); CONFIG.camera.mirrorOutput = mOn;
+    ['viewfinder', 'camsPv'].forEach((id) => { const e = $(id); if (e) e.classList.toggle('no-mirror', !mOn); });
     if ($('camsMirror')) $('camsMirror').checked = !!CAMS.mirror;
     if ($('camsMirrorNote')) $('camsMirrorNote').textContent = CAMS.mirror ? 'ON: the preview and your saved photos are flipped like a mirror.' : 'OFF: true orientation (text on shirts reads correctly).';
   }
@@ -6970,7 +6978,7 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
       ]);
       try { await v.play(); } catch (e) { /* autoplay can be refused; the stream still renders once visible */ }
       setCamStatus(v.videoWidth ? 'ready' : 'unavailable');
-      if (state.camStatus === 'ready') { setupCamZoom(); bgOnReady(); camsApply(); try { if (window.DenBooth) DenBooth.cam(); } catch (e2) { /* optional */ } }
+      if (state.camStatus === 'ready') { camsApplyMirror(); setupCamZoom(); bgOnReady(); camsApply(); try { if (window.DenBooth) DenBooth.cam(); } catch (e2) { /* optional */ } }
     } catch (err) {
       setCamStatus(err && (err.name === 'NotAllowedError' || err.name === 'SecurityError') ? 'denied' : 'unavailable');
     }
@@ -13906,11 +13914,11 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
         want.push(lab); jobs.push({ lab, c: lab.querySelector('canvas'), lid: l.id, tid: t.id });
       });
     });
-    const keepSet = new Set(want); Array.from(tr.children).forEach((c) => { if (!keepSet.has(c)) c.remove(); });
+    const keepSet = new Set(want); Array.from(tr.children).forEach((c) => { if (!keepSet.has(c)) { try { const cv0 = c.querySelector('canvas'); if (c.dataset.k && cv0 && cv0.getAttribute('data-ok') === '1') { LC.cache.set(c.dataset.k, { c: cv0, ver: LC.ver }); while (LC.cache.size > 40) LC.cache.delete(LC.cache.keys().next().value); } } catch (e) { /* ignore */ } c.remove(); } });
     want.forEach((c, i) => { if (tr.children[i] !== c) tr.insertBefore(c, tr.children[i] || null); if (i > 0) c.style.marginLeft = ''; if (i < want.length - 1) c.style.marginRight = ''; });
     const all = Array.from(tr.querySelectorAll('input')), r = all.find((i) => i.value === keep && (i.getAttribute('data-t') || '') === keepT) || all.find((i) => i.value === keep) || all[0]; if (r) r.checked = true;
     lcCenter(true); lcIdSync();
-    jobs.forEach((j) => { const hit = LC.cache.get(j.lid + '|' + j.tid); if (hit && hit.ver === LC.ver) { try { j.c.width = hit.c.width; j.c.height = hit.c.height; j.c.getContext('2d').drawImage(hit.c, 0, 0); j.lab.style.setProperty('--ar', (hit.c.width / hit.c.height).toFixed(4)); j.c.setAttribute('data-ok', '1'); } catch (e) { /* redrawn below */ } } });
+    jobs.forEach((j) => { const hit = LC.cache.get(j.lid + '|' + j.tid); if (hit && hit.ver === LC.ver) { try { j.c.width = hit.c.width; j.c.height = hit.c.height; j.c.getContext('2d').drawImage(hit.c, 0, 0); j.lab.style.setProperty('--ar', (hit.c.width / hit.c.height).toFixed(4)); j.c.setAttribute('data-ok', '1'); j.c.setAttribute('data-sv', hit.c.getAttribute('data-sv') || ''); } catch (e) { /* redrawn below */ } } });
     lcSize(); lcCenter(true);
     lcPaint(jobs.filter((j) => j.c.getAttribute('data-ok') !== '1'), all, r);
   }
@@ -13918,10 +13926,10 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
   function lcPaint(jobs, all, r) {
     const tr = $('layoutChoices'); all = all || Array.from(tr.querySelectorAll('input')); r = r || all.find((i) => i.checked);
     const tok = ++lcDrawTok, at = Math.max(0, all.indexOf(r)); jobs.forEach((j) => { j.d = Math.abs(all.indexOf(j.lab.querySelector('input')) - at); }); jobs.sort((a, b) => a.d - b.d);
-    let n = 0; const step = () => {
+    let n = 0; LC.busy = true; const st0 = lcStamp(); const step = () => {
       if (tok !== lcDrawTok) return; const t0 = performance.now();
-      while (n < jobs.length && performance.now() - t0 < 22) { const j = jobs[n++]; try { tplThumb(j.c, j.lid, j.tid); if (j.c.width > 1 && j.c.height > 1) { j.lab.style.setProperty('--ar', (j.c.width / j.c.height).toFixed(4)); j.c.setAttribute('data-ok', '1'); const cp = document.createElement('canvas'); cp.width = j.c.width; cp.height = j.c.height; cp.getContext('2d').drawImage(j.c, 0, 0); LC.cache.set(j.lid + '|' + j.tid, { c: cp, ver: LC.ver }); } } catch (e) { /* the card keeps its blank paper */ } }
-      lcSize(); if (n < jobs.length) setTimeout(step, 14); else lcCenter(true);
+      while (n < jobs.length && performance.now() - t0 < 22) { const j = jobs[n++]; try { tplThumb(j.c, j.lid, j.tid); if (j.c.width > 1 && j.c.height > 1) { j.lab.style.setProperty('--ar', (j.c.width / j.c.height).toFixed(4)); j.c.setAttribute('data-ok', '1'); j.c.setAttribute('data-sv', st0); } } catch (e) { /* the card keeps its blank paper */ } }
+      lcSize(); if (n < jobs.length) setTimeout(step, 14); else { LC.busy = false; lcCenter(true); lcHeal(700); }
     };
     setTimeout(step, 30);
   }
@@ -13958,6 +13966,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
         base = Math.max(96, base - Math.max(4, over + 2)); apply(base);
       }
     }
+    lcKeep();
   }
   /* the focused card (and its two neighbours) get a sharper redraw so every detail inside the photo frames stays crisp at the bigger size */
   const LCH = { t: 0, set: [] };
@@ -13968,10 +13977,10 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
       LCH.set.slice().forEach((c) => { if (!want.has(c)) { const r = c.querySelector('input'); try { tplThumb(c.querySelector('canvas'), r.value, r.getAttribute('data-t'), 1); } catch (e) { /* keep */ } LCH.set.splice(LCH.set.indexOf(c), 1); } });
       want.forEach((c) => {
         const r = c.querySelector('input'), cv = c.querySelector('canvas'), tid = r.getAttribute('data-t'); if (!tid || r.value === 'idcard' || LCH.set.indexOf(c) >= 0) return;
-        const ch = parseFloat(cv.style.height) || 0, target = Math.min(1500, ch * dpr * (c === all[on] ? 1.15 : 0.9)); if (!ch || !cv.height || target <= cv.height * 1.25) return;
+        const ch = parseFloat(cv.style.height) || 0, target = Math.min(1280, ch * dpr * (c === all[on] ? 1.15 : 0.9)); if (!ch || !cv.height || target <= cv.height * 1.25) return;
         try { const keepFx = c.style.transform; tplThumb(cv, r.value, tid, target / cv.height); c.style.transform = keepFx; LCH.set.push(c); } catch (e) { /* keep the normal preview */ }
       });
-      lcSize();
+      lcSize(); lcKeep();
     }, 260);
   }
   function lcCenter(force) {
@@ -13984,6 +13993,68 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     const last = cards[cards.length - 1]; last.style.marginRight = Math.max(0, (tr.clientWidth - last.offsetWidth) / 2) + 'px';
     const on = cards.find((c) => c.querySelector('input').checked) || cards[0];
     lcGo(on, false); lcFx(); lcHi(); try { if (window.__denLcMeasure) window.__denLcMeasure(); } catch (e) { /* cosmetic */ }
+  }
+  /* Part 125: one calm entry. Every time Set up your layout opens, Black Border · 4 Photos is chosen and centred (once the strip has a real size), and while nobody is touching the strip,
+     previews painting / resizing can never drift it off the chosen card. */
+  function lcKeep() {
+    const tr = $('layoutChoices'); if (!tr || !tr.clientWidth) return;
+    const n = performance.now(); if (LC.down || n - LC.act < 1400 || n < LC.lock) return;
+    const h = window.__rsLay; if (h && h.until > Date.now()) return;                         // a room-mate's scroll is gliding the strip: leave it
+    const on = Array.from(tr.children).find((c) => c.querySelector('input').checked); if (!on) return;
+    const want = on.offsetLeft + on.offsetWidth / 2 - tr.clientWidth / 2;
+    if (Math.abs(tr.scrollLeft - want) > 1.5) tr.scrollTo({ left: want, behavior: 'instant' });
+  }
+  /* Part 126: self-healing previews. A card whose canvas came out blank / flat white (a failed or half-finished draw, samples not ready yet, the browser dropping canvas memory
+     while the tab was in the background) is quietly redrawn - the strip never keeps a blank card. At most 3 tries per card, only for cards near the chosen one. */
+  let lcHealT = 0, lcProbe = null, lcHealN = 0;
+  /* what the sample people / photos looked like when a card was painted: a card painted before they existed is repainted as soon as they do (never left with empty slots) */
+  const lcStamp = () => { const D = window.DenSamples; return (D ? (D.isReady ? (D.isReady() ? 'R' : 'L') : 'N') : 'X') + (D && D.photoFor ? 'F' : 'p') + LC.ver; };
+  function lcBlank(cv) {
+    if (!cv || cv.width < 4 || cv.height < 4) return true;
+    try {
+      const w = 24, h = Math.max(4, Math.min(96, Math.round(24 * cv.height / cv.width))); lcProbe = lcProbe || document.createElement('canvas'); lcProbe.width = w; lcProbe.height = h;
+      const x = lcProbe.getContext('2d', { willReadFrequently: true }); x.clearRect(0, 0, w, h); x.drawImage(cv, 0, 0, w, h); const d = x.getImageData(0, 0, w, h).data; let wh = 0, vis = 0, n = 0;
+      for (let k = 0; k < d.length; k += 4) { n++; if (d[k + 3] < 20) continue; vis++; if (d[k] > 238 && d[k + 1] > 238 && d[k + 2] > 238) wh++; }
+      return vis < n * 0.05 || wh > vis * 0.72;
+    } catch (e) { return false; }
+  }
+  function lcHeal(delay) {
+    clearTimeout(lcHealT);
+    lcHealT = setTimeout(() => {
+      const tr = $('layoutChoices'); if (!tr || !tr.clientWidth || document.body.dataset.screen !== 'setup') return;
+      if (LC.busy || LC.down || performance.now() - LC.act < 900) { lcHeal(500); return; }
+      const cur = lcStamp(), ready = cur.charAt(0) === 'R', cards = Array.from(tr.children), on = Math.max(0, cards.findIndex((c) => c.querySelector('input').checked)), jobs = [];
+      cards.forEach((c, i) => {
+        const inp = c.querySelector('input'), cv = c.querySelector('canvas'), tid = inp.getAttribute('data-t'); if (!tid || inp.value === 'idcard') return;
+        if (ready && cv.getAttribute('data-sv') !== cur) { cv.removeAttribute('data-ok'); jobs.push({ lab: c, c: cv, lid: inp.value, tid }); return; }
+        if (Math.abs(i - on) > 8) return;
+        if (cv.getAttribute('data-ok') === '1' && !lcBlank(cv)) return;
+        const rt = +(c.dataset.rt || 0); if (rt >= 3) return; c.dataset.rt = String(rt + 1); cv.removeAttribute('data-ok'); jobs.push({ lab: c, c: cv, lid: inp.value, tid });
+      });
+      if (jobs.length) lcPaint(jobs);
+      else if (!ready && ++lcHealN < 24) lcHeal(700);                                    // sample people are still loading: look again soon
+    }, delay || 500);
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { try { Array.from(($('layoutChoices') || { children: [] }).children).forEach((c) => { c.dataset.rt = '0'; }); } catch (e) { /* ignore */ } lcHeal(250); } });
+  let lcEnterT = [], lcPrev = '';
+  function lcEnter() {
+    const tr = $('layoutChoices'); if (!tr) return;
+    LC.touched = false; LC.down = false; LC.act = 0; LC.lock = 0; LC.w = 0; clearTimeout(LC.defT); lcEnterT.forEach(clearTimeout); lcEnterT = [];
+    try { buildLayoutChoices(); } catch (e) { /* keep what is there */ }
+    let tries = 0;
+    const place = () => {
+      if (!tr.clientWidth || !tr.children.length) { if (++tries < 60) requestAnimationFrame(place); return; }
+      if (LC.touched) return;
+      const r = Array.from(tr.querySelectorAll('input')).find((i) => i.value === 'four' && i.getAttribute('data-t') === 'denblack3x6');
+      if (r && !r.checked) { r.checked = true; lcIdSync(); }
+      lcHealN = 0; lcSize(); lcCenter(true); lcHeal(900);
+      [90, 300, 700].forEach((ms) => lcEnterT.push(setTimeout(() => { if (!LC.touched) lcCenter(true); }, ms)));
+    };
+    requestAnimationFrame(place);
+  }
+  function lcWatch() {
+    if (lcWatch.on) return; lcWatch.on = 1; lcPrev = document.body.dataset.screen || '';
+    try { new MutationObserver(() => { const sc = document.body.dataset.screen || ''; if (sc === lcPrev) return; lcPrev = sc; if (sc === 'setup') lcEnter(); }).observe(document.body, { attributes: true, attributeFilter: ['data-screen'] }); } catch (e) { /* optional */ }
   }
   function lcInit() {
     const tr = $('layoutChoices');
@@ -14854,7 +14925,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     } catch (e) { /* the booth keeps working with what it has */ }
   }
   window.addEventListener('den-event-pick', evRefresh);
-  window.addEventListener('den-samples-ready', () => { try { LC.ver++; LC.redraw = true; if (state.screen === 'setup') buildLayoutChoices(); renderTemplateMinis(); } catch (e) { /* thumbnails repaint on their next visit */ } });
+  window.addEventListener('den-samples-ready', () => { try { LC.ver++; LC.redraw = true; if (state.screen === 'setup') buildLayoutChoices(); renderTemplateMinis(); lcHealN = 0; lcHeal(400); } catch (e) { /* thumbnails repaint on their next visit */ } });
   function tplList(lid) { const L = CONFIG.layouts.find((l) => l.id === lid); if (!L) return []; return tplOrder(CONFIG.templates).filter((t) => templateFits(t, L)).map((t) => ({ id: t.id, label: t.label, community: !!t.community, creator: t.creator || '', ig: t.ig || '' })); }
   /* extra groups for the Templates page: every other layout that has the person's own templates, plus templates whose layout no longer exists, so nothing saved is ever left out */
   function tplGroups() {
@@ -18213,9 +18284,9 @@ body.db-on[data-screen="edit"] #screen-edit,body.db-on[data-screen="result"] #sc
       default: try { if (window.DenRoomSync && m && m.t === 'rs') DenRoomSync.recv(m); } catch (e) { /* optional */ } break;
     }
   }
-  function syncSetup() { if (A && R && R.role === 'host') dcSend({ t: 'setup', layout: A.state.layoutId, delay: A.state.delay, go: false }); }
+  function syncSetup() { if (A && R && R.role === 'host') dcSend({ t: 'setup', layout: A.state.layoutId, tid: (function(){var c=document.querySelector('input[name="layout"]:checked');return c&&c.value===A.state.layoutId?c.getAttribute('data-t')||'':'';})(), delay: A.state.delay, go: false }); }
   function followSetup(m) {
-    var lay = document.querySelector('input[name="layout"][value="' + m.layout + '"]'), del = document.querySelector('input[name="delay"][value="' + m.delay + '"]');
+    var ck0 = document.querySelector('input[name="layout"]:checked'), lay = (m.tid && document.querySelector('input[name="layout"][value="' + m.layout + '"][data-t="' + m.tid + '"]')) || (ck0 && ck0.value === m.layout ? ck0 : null) || document.querySelector('input[name="layout"][value="' + m.layout + '"]'), del = document.querySelector('input[name="delay"][value="' + m.delay + '"]');
     if (!lay) { toast('Your host picked a layout this device does not have. Ask them for a standard one.'); return; }
     lay.checked = true; if (del) del.checked = true;
     if (m.go) { R.following = true; try { $('setupForm').dispatchEvent(new Event('submit', { cancelable: true, bubbles: true })); } finally { R.following = false; } }
@@ -18229,7 +18300,7 @@ body.db-on[data-screen="edit"] #screen-edit,body.db-on[data-screen="result"] #sc
     if (R.role === 'host' && !dcOpen()) { toast('Your person is not connected yet. Wait for the green dot.'); return false; }
     return true;
   }
-  function setupDone() { if (R && R.role === 'host' && dcOpen() && A.state.layoutId !== 'idcard') dcSend({ t: 'setup', layout: A.state.layoutId, delay: A.state.delay, go: true }); }
+  function setupDone() { if (R && R.role === 'host' && dcOpen() && A.state.layoutId !== 'idcard') dcSend({ t: 'setup', layout: A.state.layoutId, tid: (function(){var c=document.querySelector('input[name="layout"]:checked');return c&&c.value===A.state.layoutId?c.getAttribute('data-t')||'':'';})(), delay: A.state.delay, go: true }); }
   function onCap(idx) { if (R && dcOpen() && A.state.layoutId !== 'idcard') dcSend({ t: 'cap', idx: idx }); }
   function onNav() { if (R && dcOpen()) dcSend({ t: 'nav', to: 'edit' }); }
 
@@ -18380,7 +18451,7 @@ body.db-on[data-screen="edit"] #screen-edit,body.db-on[data-screen="result"] #sc
     ['printBtn', 'editBack'].forEach(function (id) { var b = $(id); if (b) b.addEventListener('click', function () { if (R && !R.applying && dcOpen()) dcSend({ t: 'nav', to: id === 'printBtn' ? 'result' : 'capture' }); }, true); });
     setInterval(function () { var sc = document.body.dataset.screen; if (R && R.conn === 'up' && (sc === 'setup' || sc === 'edit' || sc === 'result')) ensureSelf(); }, 1500);
     setInterval(function () {
-      if (!R || !dcOpen() || !A || A.state.screen !== 'edit') return; var fp = artFp(); if (fp === R.artFp) return;
+      if (window.__rsArt || !R || !dcOpen() || !A || A.state.screen !== 'edit') return; var fp = artFp(); if (fp === R.artFp) return;
       R.artFp = fp; clearTimeout(R.artT); R.artT = setTimeout(function () { bigSend('art', { stickers: A.state.stickers, strokes: A.state.strokes }); }, 250);
     }, 400);
   }
@@ -25058,7 +25129,7 @@ html.gc-on body[data-screen="setup"] .gc-chip,html.gc-on body[data-screen="edit"
     }
   }
   function followSetup(m) {
-    var lay = document.querySelector('input[name="layout"][value="' + m.layout + '"]'), del = document.querySelector('input[name="delay"][value="' + m.delay + '"]');
+    var ck0 = document.querySelector('input[name="layout"]:checked'), lay = (m.tid && document.querySelector('input[name="layout"][value="' + m.layout + '"][data-t="' + m.tid + '"]')) || (ck0 && ck0.value === m.layout ? ck0 : null) || document.querySelector('input[name="layout"][value="' + m.layout + '"]'), del = document.querySelector('input[name="delay"][value="' + m.delay + '"]');
     if (!lay || !STD[m.layout]) return; lay.checked = true; if (del) del.checked = true;
     if (m.go) { S.following = true; try { $('setupForm').dispatchEvent(new Event('submit', { cancelable: true, bubbles: true })); } finally { S.following = false; } }
   }
@@ -25079,7 +25150,7 @@ html.gc-on body[data-screen="setup"] .gc-chip,html.gc-on body[data-screen="edit"
     }
     return true;
   }
-  function setupDone() { if (active() && S.role === 'host' && stdLayout()) bcast({ t: 'setup', layout: A.state.layoutId, delay: A.state.delay, go: true }); }
+  function setupDone() { if (active() && S.role === 'host' && stdLayout()) bcast({ t: 'setup', layout: A.state.layoutId, tid: (function(){var c=document.querySelector('input[name="layout"]:checked');return c&&c.value===A.state.layoutId?c.getAttribute('data-t')||'':'';})(), delay: A.state.delay, go: true }); }
   function onCap(idx) { if (!active() || !stdLayout()) return; S.run = Date.now().toString(36) + S.mid; bcast({ t: 'cap', idx: idx, run: S.run }); }
   function onNav() { if (active() && !S.applying) bcast({ t: 'nav', to: 'edit' }); }
   function onRedo(i) { if (active() && !S.applying) bcast({ t: 'redo', i: i }); }
@@ -25681,12 +25752,14 @@ html:has(body[data-screen="ldr"]) :is(#screen-ldr,#screen-tpl,#screen-spot),html
    It only rides the peer-to-peer data channels the booth already opened (no new server, no requests), and never reads or writes cookies, tokens or logins. */
 (function () {
   'use strict';
-  var A = null, applying = false, stopSent = false, lastCtl = {}, art = { fp: '', t: 0, got: {} };
+  var A = null, applying = false, stopSent = false, lastCtl = {}, art = { fp: '', t: 0, got: {} }, SID = Math.random().toString(36).slice(2, 8), clock = 0, ctlU = {}, rec = Object.keys;
+  function tick() { clock = Math.max(Date.now(), clock + 1); return clock; }
+  window.__rsArt = true;
   var $ = function (id) { return document.getElementById(id); };
   function app() { if (!A && window.__denApp) A = window.__denApp; return A; }
   function two() { try { return !!(window.DenBooth && DenBooth.active() && DenBooth.connected()); } catch (e) { return false; } }
   function grp() { try { return !!(window.DenGroupCap && DenGroupCap.active()); } catch (e) { return false; } }
-  function send(o) { o.t = 'rs'; try { if (two()) DenBooth.raw(o); else if (grp()) DenGroupCap.raw(o); } catch (e) { /* ignore */ } }
+  function send(o) { o.t = 'rs'; o.sid = SID; o.u = tick(); try { if (two()) DenBooth.raw(o); else if (grp()) DenGroupCap.raw(o); } catch (e) { /* ignore */ } }
   function live() { return two() || grp(); }
 
   /* 1) countdown: whoever stops it (Cancel, X, Esc or the High-5 gesture) stops it for everybody */
@@ -25705,7 +25778,7 @@ html:has(body[data-screen="ldr"]) :is(#screen-ldr,#screen-tpl,#screen-spot),html
     if (type === 'radio') { o.name = t.name; o.value = t.value; }
     else if (!t.id) return; else o.id = t.id;
     if (type === 'checkbox') o.checked = t.checked; else if (type !== 'radio') o.value = t.value;
-    send(o);
+    send(o); ctlU[(o.name || o.id) + '|' + type] = clock;
   }
   function onCtl(e) {
     if (applying || !live()) return; var t = edEl(e); if (!t || t.tagName === 'BUTTON' || t.type === 'file' || t.type === 'button') return;
@@ -25717,7 +25790,7 @@ html:has(body[data-screen="ldr"]) :is(#screen-ldr,#screen-tpl,#screen-spot),html
   }
   document.addEventListener('input', onCtl, true); document.addEventListener('change', onCtl, true);
   function applyCtl(m) {
-    var a = app(); if (!a || a.state.screen !== 'edit') return; var el = null, esc = function (v) { return String(v).replace(/["\\]/g, ''); };
+    var a = app(); if (!a || a.state.screen !== 'edit') return; var ck = (m.name || m.id) + '|' + m.type; if ((ctlU[ck] || 0) >= (m.u || 0)) return; ctlU[ck] = m.u || 0; var el = null, esc = function (v) { return String(v).replace(/["\\]/g, ''); };
     if (m.type === 'radio') el = document.querySelector('#screen-edit input[type="radio"][name="' + esc(m.name) + '"][value="' + esc(m.value) + '"]'); else if (m.id) el = $(String(m.id));
     if (!el || !el.closest('#screen-edit')) return; applying = true;
     try {
@@ -25738,7 +25811,7 @@ html:has(body[data-screen="ldr"]) :is(#screen-ldr,#screen-tpl,#screen-spot),html
   var BAD = /^(puff-|gh-|gem-|gs-|fl-|bow-|bub-|sp-|burst-|bf-|gheart-|pearl|chrome|moon$)/;
   function artFp(st) { return JSON.stringify(st.stickers || []) + '|' + (st.strokes || []).length + ':' + ((st.strokes && st.strokes.length && st.strokes[st.strokes.length - 1].p.length) || 0); }
   setInterval(function () {
-    var a = app(); if (!a || !grp() || two() || a.state.screen !== 'edit') return;
+    var a = app(); if (true || !a || !grp() || two() || a.state.screen !== 'edit') return;
     var fp = artFp(a.state); if (fp === art.fp) return; art.fp = fp; clearTimeout(art.t);
     art.t = setTimeout(function () {
       var d = JSON.stringify({ stickers: a.state.stickers, strokes: a.state.strokes }), n = Math.max(1, Math.ceil(d.length / 12000)), id = 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
@@ -25761,13 +25834,129 @@ html:has(body[data-screen="ldr"]) :is(#screen-ldr,#screen-tpl,#screen-spot),html
   var posFp = '';
   setInterval(function () { var a = app(); if (!a || !live() || a.state.screen !== 'edit' || !a.state.ldPos) return; var sc = +a.state.ldScale || 1, cp = (a.state.ldCopies || []).slice(0, 3).map(function (q) { return { x: Math.round(q.x * 1000) / 1000, y: Math.round(q.y * 1000) / 1000, s: Math.round((+q.s || 1) * 1000) / 1000 }; }), f = a.state.ldPos.x + ',' + a.state.ldPos.y + ',' + sc + ',' + JSON.stringify(cp); if (f === posFp) return; posFp = f; send({ k: 'pos', v: { x: a.state.ldPos.x, y: a.state.ldPos.y, s: sc, c: cp } }); }, 250);
   function recv(m) {
-    var a = app(); if (!a || !m) return;
+    var a = app(); if (!a || !m) return; if (m.sid === SID) return; if (m.u && m.u > clock) clock = m.u;
+    if (m.k === 'art2') rs2.art(m); else if (m.k === 'lay') rs2.lay(m); else if (m.k === 'scr') rs2.scr(m); else
     if (m.k === 'stop') { if (a.state.running && !a.state.cancel) { stopSent = true; a.state.cancel = true; } }
     else if (m.k === 'ctl') applyCtl(m);
     else if (m.k === 'art') gotArt(m);
     else if (m.k === 'pos') { var v = m.v; if (v && isFinite(v.x) && isFinite(v.y) && a.state.screen === 'edit') { var rs = isFinite(v.s) ? Math.max(0.45, Math.min(1.45, +v.s)) : 1; a.state.ldPos = { x: Math.max(0, Math.min(1, +v.x)), y: Math.max(0, Math.min(1, +v.y)) }; a.state.ldScale = rs; var cc = Array.isArray(v.c) ? v.c.slice(0, 3).filter(function (q) { return q && isFinite(q.x) && isFinite(q.y); }).map(function (q) { return { x: Math.max(0, Math.min(1, +q.x)), y: Math.max(0, Math.min(1, +q.y)), s: isFinite(q.s) ? Math.max(0.45, Math.min(1.45, +q.s)) : 1 }; }) : []; a.state.ldCopies = cc; if ((a.state.ldAct | 0) > cc.length) a.state.ldAct = 0; posFp = a.state.ldPos.x + ',' + a.state.ldPos.y + ',' + rs + ',' + JSON.stringify(cc.map(function (q) { return { x: Math.round(q.x * 1000) / 1000, y: Math.round(q.y * 1000) / 1000, s: Math.round(q.s * 1000) / 1000 }; })); try { a.schedulePreview(); } catch (e) { /* ignore */ } } }
     else if (m.k === 'nav') { applying = true; try { var b = m.to === 'result' && a.state.screen === 'edit' ? $('printBtn') : m.to === 'capture' && a.state.screen === 'edit' ? $('editBack') : null; if (b) b.click(); } finally { applying = false; } }
   }
+
+  /* ===== Part 123: tight room sync (Duo + Group) =====
+     Every message carries senderId (sid) + a hybrid, monotonic updatedAt (u): own echoes are dropped, older updates never overwrite newer ones,
+     and stickers / scribbles are merged one item at a time (uid + per-item u + delete marks) so two people editing at once never clobber each other.
+     Layout carousel (scroll, centred card, delay), "back" from Capture and the Edit controls ride the same peer-to-peer channels. No server, cookies or logins are touched. */
+  var rs2 = (function () {
+    var tr = null, now = Date.now;
+    var seq = 0, dead = { s: {}, k: {} }, fpm = { s: {}, k: {} }, base = false, pDown = 0, lay = window.__rsLay = { until: 0, touch: 0, t: 0, fin: 0, pend: null, sent: 0 }, scrUntil = 0, lastScr = '';
+    function uid() { return SID + ':' + (++seq).toString(36); }
+    function itemFp(o) { var c = {}, k; for (k in o) if (k !== '_u' && k !== 'id' && k !== 'uid' && k !== 'p') c[k] = o[k]; if (o.p && o.p.length != null) { c.pn = o.p.length; c.pl = JSON.stringify(o.p[o.p.length - 1]); } return JSON.stringify(c); }
+    function okSticker(s) { return s && !BAD.test(s.k || ''); }
+    function lists() { var st = app().state; return { s: st.stickers || (st.stickers = []), k: st.strokes || (st.strokes = []) }; }
+
+    /* --- stickers / scribbles: detect my changes, send only what changed --- */
+    var artT = 0;
+    function scanArt() {
+      var a = app(); if (!a || !live() || a.state.screen !== 'edit') { base = false; return; }
+      var L = lists(), ch = { s: [], k: [] }, rm = { s: [], k: [] }, any = false;
+      ['s', 'k'].forEach(function (kind) {
+        var arr = L[kind], seen = {}, firstBase = !base;
+        arr.forEach(function (o) {
+          if (!o || (kind === 's' && !okSticker(o))) return;
+          if (!o.uid || seen[o.uid]) { if (firstBase && !o.uid) { o.uid = 'i' + kind + (o.id != null ? o.id : arr.indexOf(o)); o._u = 0; } else { o.uid = uid(); o._u = 0; fpm[kind][o.uid] = null; } }
+          seen[o.uid] = 1; var f = itemFp(o);
+          if (fpm[kind][o.uid] !== f) { var was = fpm[kind][o.uid]; fpm[kind][o.uid] = f; if (firstBase && was === undefined) return; o._u = tick(); ch[kind].push(o); any = true; }
+        });
+        Object.keys(fpm[kind]).forEach(function (id) { if (!seen[id]) { delete fpm[kind][id]; var u = tick(); dead[kind][id] = u; rm[kind].push({ uid: id, u: u }); any = true; } });
+      });
+      base = true; if (!any) return;
+      var d = JSON.stringify({ s: ch.s, k: ch.k, rs: rm.s, rk: rm.k }), n = Math.max(1, Math.ceil(d.length / 12000)), id = 'a' + SID + Date.now().toString(36);
+      for (var i = 0; i < n; i++) send({ k: 'art2', id: id, i: i, n: n, d: d.slice(i * 12000, (i + 1) * 12000) });
+    }
+    setInterval(scanArt, 120);
+
+    function selUid() { var a = app(), st = a && a.state, s = st && (st.stickers || []).find(function (x) { return x.id === st.selId; }); return s ? s.uid : ''; }
+    document.addEventListener('pointerdown', function (e) { if (e.target && e.target.closest && e.target.closest('#screen-edit')) pDown = 1; }, true);
+    ['pointerup', 'pointercancel'].forEach(function (n) { document.addEventListener(n, function () { setTimeout(function () { pDown = 0; }, 60); }, true); });
+
+    var got = {};
+    function gotArt2(m) {
+      var a = app(); if (!a || a.state.screen !== 'edit' || typeof m.n !== 'number' || m.n > 400) return;
+      var b = got[m.id] = got[m.id] || { n: m.n, p: [], c: 0, u: m.u }; if (b.p[m.i] == null) { b.p[m.i] = String(m.d || ''); b.c++; } if (b.c < b.n) return; delete got[m.id];
+      var o; try { o = JSON.parse(b.p.join('')); } catch (e) { return; } applyArt(o);
+    }
+    function applyArt(o) {
+      var a = app(), st = a.state, L = lists(), sel = pDown ? selUid() : '', dirty = false; applying = true;
+      try {
+        ['s', 'k'].forEach(function (kind) {
+          var arr = L[kind], inc = kind === 's' ? o.s : o.k, rm = kind === 's' ? o.rs : o.rk;
+          (rm || []).forEach(function (r) {
+            if (!r || !r.uid) return; if ((dead[kind][r.uid] || 0) < r.u) dead[kind][r.uid] = r.u;
+            for (var i = arr.length - 1; i >= 0; i--) if (arr[i] && arr[i].uid === r.uid && (arr[i]._u || 0) <= r.u) { arr.splice(i, 1); dirty = true; }
+            delete fpm[kind][r.uid];
+          });
+          (inc || []).forEach(function (x) {
+            if (!x || !x.uid || (kind === 's' && !okSticker(x)) || (dead[kind][x.uid] || 0) >= (x._u || 0)) return;
+            var loc = arr.find(function (y) { return y && y.uid === x.uid; });
+            if (!loc) { var c = Object.assign({}, x); if (kind === 's') c.id = ++st.stickerSeq; arr.push(c); fpm[kind][c.uid] = itemFp(c); dirty = true; return; }
+            if ((x._u || 0) <= (loc._u || 0) || loc.uid === sel) return;                 // mine is newer (or I'm holding it right now)
+            var keep = loc.id; Object.keys(loc).forEach(function (k) { if (!(k in x) && k !== 'id') delete loc[k]; }); Object.assign(loc, x); if (keep != null) loc.id = keep; fpm[kind][loc.uid] = itemFp(loc); dirty = true;
+          });
+        });
+        if (!(st.stickers || []).some(function (s) { return s.id === st.selId; })) st.selId = null;
+        if (dirty) { a.syncStickerUI(); a.schedulePreview(); }
+      } finally { applying = false; }
+    }
+
+    /* --- layout carousel on the Set-up screen: scroll, centred card, delay --- */
+    function track() { return tr || (tr = $('layoutChoices')); }
+    function curCard() { var c = document.querySelector('input[name="layout"]:checked'); return c ? { lid: c.value, tid: c.getAttribute('data-t') || '' } : { lid: '', tid: '' }; }
+    function sendLay(fin) {
+      var t = track(); if (!t || !live() || document.body.dataset.screen !== 'setup') return;
+      var mx = Math.max(1, t.scrollWidth - t.clientWidth), c = curCard(), d = document.querySelector('input[name="delay"]:checked');
+      send({ k: 'lay', f: Math.round(t.scrollLeft / mx * 10000) / 10000, lid: c.lid, tid: c.tid, d: d ? d.value : '', fin: fin ? 1 : 0 });
+    }
+    function userTouch() { lay.touch = now() + 700; }
+    function bindLay() {
+      var t = track(); if (!t || t._rs2) return; t._rs2 = 1;
+      ['pointerdown', 'touchstart', 'wheel', 'keydown'].forEach(function (n) { t.addEventListener(n, userTouch, { passive: true, capture: true }); });
+      t.addEventListener('scroll', function () {
+        var n = now(); if (n < lay.until) { lay.until = Math.min(lay.max, n + 260); return; }
+        if (lay.t) return; lay.t = setTimeout(function () { lay.t = 0; sendLay(false); }, 70);
+        clearTimeout(lay.fin); lay.fin = setTimeout(function () { sendLay(true); }, 220);
+      }, { passive: true });
+      t.addEventListener('change', function (e) { if (e.target && e.target.name === 'layout' && now() >= lay.until) { clearTimeout(lay.fin); lay.fin = setTimeout(function () { sendLay(true); }, 60); } });
+      var dl = $('delayChips'); if (dl) dl.addEventListener('change', function () { if (now() >= lay.until) sendLay(true); });
+    }
+    function applyLay(m) {
+      var t = track(); if (!t || document.body.dataset.screen !== 'setup') { lay.pend = m; return; } lay.pend = null;
+      if (now() < lay.touch) return;                                                  // I'm scrolling it myself right now
+      var n = now(); lay.until = n + 400; lay.max = n + 3500;
+      var d = m.d && document.querySelector('input[name="delay"][value="' + String(m.d).replace(/["\\]/g, '') + '"]'); if (d && !d.checked) d.checked = true;
+      var q = 'input[name="layout"][value="' + String(m.lid || '').replace(/["\\]/g, '') + '"]' + (m.tid ? '[data-t="' + String(m.tid).replace(/["\\]/g, '') + '"]' : ''), inp = m.lid ? document.querySelector(q) : null, card = inp && inp.closest('.choice');
+      if (m.fin && card) { inp.checked = true; t.scrollTo({ left: Math.max(0, card.offsetLeft + card.offsetWidth / 2 - t.clientWidth / 2), behavior: 'smooth' }); }
+      else if (isFinite(m.f)) { var mx = Math.max(0, t.scrollWidth - t.clientWidth); t.scrollLeft = Math.max(0, Math.min(1, +m.f)) * mx; }
+    }
+    setInterval(function () { bindLay(); if (lay.pend && document.body.dataset.screen === 'setup') applyLay(lay.pend); }, 400);
+
+    /* --- Back from Capture to Set-up: everybody goes back together --- */
+    var prev = document.body.dataset.screen || '';
+    try {
+      new MutationObserver(function () {
+        var s = document.body.dataset.screen || ''; if (s === prev) return; var was = prev; prev = s;
+        if (was === 'capture' && s === 'setup' && now() > scrUntil && live()) send({ k: 'scr', to: 'setup' });
+        if (s !== 'edit') base = false;
+        if (s === 'edit' && was !== 'edit') { fpm = { s: {}, k: {} }; }
+      }).observe(document.body, { attributes: true, attributeFilter: ['data-screen'] });
+    } catch (e) { /* optional */ }
+    function applyScr(m) {
+      var a = app(); if (!a || m.to !== 'setup' || a.state.screen !== 'capture' || a.state.running) return;
+      scrUntil = now() + 900; var b = $('captureBack'); if (b) b.click();
+    }
+    return { art: gotArt2, lay: applyLay, scr: applyScr };
+  })();
+
   window.DenRoomSync = { recv: recv };
 })();
 </script>
@@ -27674,6 +27863,28 @@ html[data-navy] #screen-setup .setup-back,html[data-navy] #screen-tpl .btn--quie
 #screen-setup .setup-actions .btn{width:auto;flex:1 1 150px;min-width:0;padding-left:8px;padding-right:8px;gap:6px;white-space:nowrap;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 #surpriseBtn,#proceedBtn,#delayChips .chip,#delayChips label,#delayChips input,#setupBack{pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 </style>
+<style id="den-p124-cam">
+/* Part 124: bigger live camera on phones. Same shape as the saved photo, wider box, tighter chrome; a soft guide shows the exact area that gets saved. */
+@media (max-width:640px) and (orientation:portrait){
+html body #screen-capture{padding-left:max(2vw,env(safe-area-inset-left,0px));padding-right:max(2vw,env(safe-area-inset-right,0px))}
+html body #screen-capture .capture-grid,html body #screen-capture .stage{width:100%;max-width:100%}
+html body #screen-capture .frame{width:min(96vw,560px,calc((100dvh - 285px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)) * min(var(--ar,1.37),1.1) + 12px));max-width:100%;min-width:0;padding:5px;box-sizing:border-box;align-self:center;margin-inline:auto}
+html body #screen-capture:not(.cam-full) .viewfinder{aspect-ratio:min(var(--ar,1.37),1.1);width:100%}
+html body #screen-capture:not(.cam-full) .viewfinder video,html body #screen-capture:not(.cam-full) .viewfinder .bg-view{object-fit:cover}
+html body #screen-capture:not(.cam-full) .viewfinder::after{content:"";position:absolute;left:0;right:0;top:50%;width:100%;aspect-ratio:var(--ar,1.37);max-height:100%;transform:translateY(-50%);box-sizing:border-box;border-radius:3px;box-shadow:0 0 0 100vmax rgba(0,0,0,.28),inset 0 0 0 2px rgba(255,255,255,.7);pointer-events:none;z-index:2}
+}
+@media (max-height:500px) and (orientation:landscape){
+html body #screen-capture .frame{width:min(100%,560px,calc((100dvh - 112px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)) * var(--ar,1.37)))}
+}
+html body #screen-capture :is(#captureBtn,#captureBack,#uploadBtn,#cancelBtn,#toEditBtn,.cam-zoom button,.cam-flash,.cam-bg,.pose-shuf,.redo){pointer-events:auto;touch-action:manipulation}
+</style>
+<style id="den-p125-setup">
+/* Part 125: the strip scrolls on the compositor, never fights the page, and keeps its place while previews load */
+#screen-setup #layoutChoices.lc-track{touch-action:pan-x;overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;overflow-anchor:none;contain:layout style}
+#screen-setup #layoutChoices .choice,#screen-setup #layoutChoices .choice input{pointer-events:auto;touch-action:manipulation}
+#screen-setup #layoutChoices .choice{touch-action:pan-x}
+#screen-setup :is(#delayChips .chip,#delayChips input,.setup-actions .btn,.setup-actions button,#setupBack,#setupForm button){pointer-events:auto;touch-action:manipulation}
+</style>
 <script id="den-p98-surprise">
 (function () {
   'use strict';
@@ -27717,6 +27928,7 @@ html[data-navy] #screen-setup .setup-back,html[data-navy] #screen-tpl .btn--quie
     return null;
   }
   D.kindFor = kindFor;
+  D.isReady = function () { return pending === 0; };                                  /* Part 127: the setup previews ask this before trusting a painted card */
   D.photoFor = function (t, L, k, asp) {
     var kd = kindFor(t, L); if (!kd) return null; var im = IM[kd] && IM[kd][k]; if (!im || !im.complete || !im.naturalWidth) return null;
     asp = Math.round(Math.max(0.4, Math.min(3, asp || 1)) * 20) / 20; var key = kd + '|' + k + '|' + asp; if (cache[key]) return cache[key];
