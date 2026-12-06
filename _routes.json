@@ -1,1 +1,1 @@
-{ "version": 1, "include": ["/api/*", "/other-half/*", "/duo-booth/*", "/group-booth/*"], "exclude": [] }
+{ "version": 1, "include": ["/api/*", "/other-half/*", "/duo-booth/*", "/group-booth/*", "/long-distance", "/templates", "/spotlight", "/settings", "/setup", "/capture", "/editing", "/final"], "exclude": [] }

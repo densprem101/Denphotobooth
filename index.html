@@ -1,5 +1,6 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><script id="den-p133-route">/* booth-named links: /other-half/CODE, /duo-booth/CODE, /group-booth/CODE open exactly like the older ?half= / ?booth= (?duo=) / ?group= links (those keep working). Runs first, changes only the address bar. */
-(function(){try{var P={'other-half':'half','duo-booth':'booth','group-booth':'group'},m=location.pathname.match(/^\/(other-half|duo-booth|group-booth)\/([A-Za-z0-9]{4,8})\/?$/i);
+<!doctype html><html lang="en"><head><meta charset="utf-8"><style id="den-p137-boot">html.den-route-boot #screen-landing{visibility:hidden!important}</style><script id="den-p133-route">/* booth-named links: /other-half/CODE, /duo-booth/CODE, /group-booth/CODE open exactly like the older ?half= / ?booth= (?duo=) / ?group= links (those keep working). Runs first, changes only the address bar. */
+(function(){try{if(/^\/(long-distance|templates|spotlight|settings|setup|capture|editing|final)\/?$/i.test(location.pathname)){document.documentElement.classList.add('den-route-boot');setTimeout(function(){document.documentElement.classList.remove('den-route-boot')},12000);}
+var P={'other-half':'half','duo-booth':'booth','group-booth':'group'},m=location.pathname.match(/^\/(other-half|duo-booth|group-booth)\/([A-Za-z0-9]{4,8})\/?$/i);
 if(m){history.replaceState(null,'','/?'+P[m[1].toLowerCase()]+'='+m[2].toUpperCase()+location.hash);}
 else if(/[?&]duo=/i.test(location.search)){history.replaceState(null,'',location.pathname+location.search.replace(/([?&])duo=/i,'$1booth=')+location.hash);}}catch(e){}})();
 </script><script id="den-qr-local">/* Den local QR encoder (Kazuhiko Arase QRCode, MIT) - inline, no network needed */
@@ -6698,6 +6699,7 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
     el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
     window.scrollTo(0, 0);
     if (typeof fcSync === 'function') fcSync();
+    try { if (window.__denRoute) window.__denRoute(name); } catch (e) { /* the address bar is optional */ }
   }
 
   /* ======================================================================
@@ -11203,6 +11205,7 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
   }
   /* Auto-print: once per finished strip, when the final preview has loaded. Same path as the Print button (exact @page paper size, native print window). Signed-in only, like Print Setup. */
   function prAutoRun() {
+    if (window.__denRestoring) return;            // a refreshed result page never prints by itself
     if (!PR.autoPrint || document.documentElement.getAttribute('data-auth') !== 'in') return;
     const tok = state.finalUrl;
     setTimeout(() => { if (state.screen === 'result' && state.finalUrl === tok && tok) printStrip().catch(() => {}); }, 500);
@@ -13986,7 +13989,8 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
   const LCH = { t: 0, set: [] };
   function lcHi() {
     clearTimeout(LCH.t); LCH.t = setTimeout(() => {
-      const tr = $('layoutChoices'); if (!tr || !tr.clientWidth) return; const all = Array.from(tr.children), on = all.findIndex((c) => c.querySelector('input').checked); if (on < 0) return;
+      const tr = $('layoutChoices'); if (!tr || !tr.clientWidth) return; if (LC.down || performance.now() - (LC.sc || 0) < 450) { lcHi(); return; }          // sharper redraws wait until the strip is completely still
+      const all = Array.from(tr.children), on = all.findIndex((c) => c.querySelector('input').checked); if (on < 0) return;
       const dpr = Math.min(window.devicePixelRatio || 1, 2.5), want = new Set([on - 1, on, on + 1].filter((k) => k >= 0 && k < all.length).map((k) => all[k]));
       LCH.set.slice().forEach((c) => { if (!want.has(c)) { const r = c.querySelector('input'); try { tplThumb(c.querySelector('canvas'), r.value, r.getAttribute('data-t'), 1); } catch (e) { /* keep */ } LCH.set.splice(LCH.set.indexOf(c), 1); } });
       want.forEach((c) => {
@@ -13999,6 +14003,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
   }
   function lcCenter(force) {
     const tr = $('layoutChoices'); if (!tr || !tr.clientWidth) return;
+    if (LC.down || performance.now() - (LC.sc || 0) < 350) { clearTimeout(LC.cT); LC.cT = setTimeout(() => lcCenter(force), 400); return; }      // re-centring waits for the swipe to finish: it never fights the finger
     if (!force && Math.abs(tr.clientWidth - LC.w) < 2 && LC.w) return;   /* only a real width change (rotation, resize) re-centres; height jitter from re-sizing the previews never does */
     LC.w = tr.clientWidth;
     lcSize();
@@ -14012,7 +14017,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
      previews painting / resizing can never drift it off the chosen card. */
   function lcKeep() {
     const tr = $('layoutChoices'); if (!tr || !tr.clientWidth) return;
-    const n = performance.now(); if (LC.down || n - LC.act < 1400 || n < LC.lock) return;
+    const n = performance.now(); if (LC.down || n - LC.act < 1400 || n < LC.lock || n - (LC.sc || 0) < 450) return;      // never while a finger is down, a swipe is gliding (momentum), or the strip is moving at all
     const h = window.__rsLay; if (h && h.until > Date.now()) return;                         // a room-mate's scroll is gliding the strip: leave it
     const on = Array.from(tr.children).find((c) => c.querySelector('input').checked); if (!on) return;
     const want = on.offsetLeft + on.offsetWidth / 2 - tr.clientWidth / 2;
@@ -14036,7 +14041,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     clearTimeout(lcHealT);
     lcHealT = setTimeout(() => {
       const tr = $('layoutChoices'); if (!tr || !tr.clientWidth || document.body.dataset.screen !== 'setup') return;
-      if (LC.busy || LC.down || performance.now() - LC.act < 900) { lcHeal(500); return; }
+      if (LC.busy || LC.down || performance.now() - LC.act < 900 || performance.now() - (LC.sc || 0) < 500) { lcHeal(500); return; }
       const cur = lcStamp(), ready = cur.charAt(0) === 'R', cards = Array.from(tr.children), on = Math.max(0, cards.findIndex((c) => c.querySelector('input').checked)), jobs = [];
       cards.forEach((c, i) => {
         const inp = c.querySelector('input'), cv = c.querySelector('canvas'), tid = inp.getAttribute('data-t'); if (!tid || inp.value === 'idcard') return;
@@ -14053,7 +14058,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
   let lcEnterT = [], lcPrev = '';
   function lcEnter() {
     const tr = $('layoutChoices'); if (!tr) return;
-    LC.touched = false; LC.down = false; LC.act = 0; LC.lock = 0; LC.w = 0; clearTimeout(LC.defT); lcEnterT.forEach(clearTimeout); lcEnterT = [];
+    LC.touched = false; LC.down = false; LC.act = 0; LC.lock = 0; LC.sc = 0; LC.w = 0; clearTimeout(LC.defT); lcEnterT.forEach(clearTimeout); lcEnterT = [];
     try { buildLayoutChoices(); } catch (e) { /* keep what is there */ }
     let tries = 0;
     const place = () => {
@@ -14076,7 +14081,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
       if (lcPrev !== 'setup') { lcPrev = 'setup'; lcEnter(); return; }                       // an entry the observer did not see
       const tr = $('layoutChoices'); if (!tr || !tr.clientWidth) return;
       if (!tr.children.length) { try { buildLayoutChoices(); } catch (e) { /* next tick */ } return; }
-      const n = performance.now(); if (LC.down || n - LC.act < 1500 || n < LC.lock) return;
+      const n = performance.now(); if (LC.down || n - LC.act < 1500 || n < LC.lock || n - (LC.sc || 0) < 600) return;      // a long swipe keeps gliding after the finger lifts: the watchdog never pulls it back
       const h = window.__rsLay; if (h && h.until > Date.now()) return;
       let on = Array.from(tr.children).find((c) => c.querySelector('input').checked);
       if (!on) { const r = Array.from(tr.querySelectorAll('input')).find((i) => i.value === 'four' && i.getAttribute('data-t') === 'denblack3x6') || tr.querySelector('input'); if (r) { r.checked = true; lcIdSync(); on = r.closest('.choice'); } }
@@ -14094,12 +14099,13 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     const tr = $('layoutChoices');
     tr.addEventListener('scroll', () => {
       if (LC.raf) return;
-      LC.raf = requestAnimationFrame(() => { LC.raf = 0; if (performance.now() < LC.lock || !(LC.down || performance.now() - LC.act < 1400)) return; const b = lcFx(); if (b) { const r = b.querySelector('input'); if (!r.checked) { r.checked = true; lcIdSync(); lcHi(); } } });
+      LC.raf = requestAnimationFrame(() => { LC.raf = 0; if (performance.now() < LC.lock) return; const b = lcFx(); if (b) { const r = b.querySelector('input'); if (!r.checked) { r.checked = true; lcIdSync(); lcHi(); } } });   // the centred card is always the chosen one, however long the swipe glides
     }, { passive: true });
+    tr.addEventListener('scroll', () => { LC.sc = performance.now(); }, { passive: true });             // marks "the strip is moving" for every helper that could otherwise move it
     ['pointerdown', 'touchstart', 'wheel', 'keydown'].forEach((ev) => tr.addEventListener(ev, () => { LC.touched = true; LC.act = performance.now(); if (ev !== 'wheel' && ev !== 'keydown') LC.down = true; }, { passive: true }));
     ['pointerup', 'pointercancel', 'touchend', 'touchcancel'].forEach((ev) => window.addEventListener(ev, () => { LC.down = false; LC.act = performance.now(); }, { passive: true }));
     tr.addEventListener('change', (e) => { if (e.target && e.target.name === 'layout') { LC.touched = true; lcGo(e.target.closest('.choice'), true); lcIdSync(); lcHi(); } });
-    tr.addEventListener('wheel', (e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { tr.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
+    tr.addEventListener('wheel', (e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { tr.scrollLeft += e.deltaY * (e.deltaMode === 1 ? 32 : 1); e.preventDefault(); } }, { passive: false });
     let rz = 0; const later = () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(() => lcCenter()); };
     if (window.ResizeObserver) new ResizeObserver(later).observe(tr);
     window.addEventListener('resize', later);
@@ -14991,6 +14997,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     syncSetupForm(); state.capFrom = 'templates'; enterCapture(); try { applyCamFilter(); } catch (e) { /* camera not open yet */ } try { if (typeof syncTray === 'function') syncTray(); } catch (e) { /* optional */ } return true;
   }
   window.__denApp = { deliverStrip: async (c, n) => { const lid = n >= 4 ? 'oh4' : 'oh3', L = CONFIG.layouts.find((l) => l.id === lid); state.layoutId = lid; state.photos = state.photos || []; const blob = await new Promise((r) => c.toBlob(r, 'image/png')); if (!blob) throw new Error('strip'); await enterResult({ c, blob, dpi: Math.max(48, Math.round(c.width / L.widthIn)) }); return state.screen === 'result'; }, state, show, toast, runSequence, enterEdit, swapPhoto, redo, schedulePreview, syncStickerUI, tplList, tplThumb, tplStart, tplGroups, layoutCount: (lid) => { const L = CONFIG.layouts.find((l) => l.id === lid); return L ? L.count : 0; }, tplSig, commList, commRefresh, evOptions, evLayoutOn };
+  Object.assign(window.__denApp, { enterCapture, enterResult, stopCamera, syncSetupForm });
   setTimeout(() => { commRefresh(true); }, 1500); window.addEventListener('online', () => { commRefresh(true); });   // the only door between the booth and the online-booth module
 
   function initExtras() {
@@ -18022,6 +18029,18 @@ body.db-on[data-screen="edit"] #screen-edit,body.db-on[data-screen="result"] #sc
 @media (prefers-reduced-motion:reduce){#dbLbNext:not(:disabled){animation:none}}
 @media (max-width:420px){.db-lb-card h2{font-size:1.55rem}}
 </style>
+<style id="den-p136-duo-link">
+/* Part 136: Duo lobby shows the share link (Copy link / Share) next to the code; the lobby fully covers the page behind it (no welcome-page content peeking at the bottom). Visual only. */
+.db-lb-link{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 12px;border:2px solid var(--ink);border-radius:999px;background:rgba(0,0,0,.05)}
+.db-lb-link[hidden]{display:none}
+.db-lb-link input{flex:1 1 auto;min-width:0;width:100%;border:0;outline:0;background:transparent;color:inherit;font:inherit;font-size:.82rem;padding:8px 2px;text-overflow:ellipsis}
+.db-lb-link .db-mini,.db-lb-code .db-mini{min-height:40px;padding:4px 14px;flex:none}
+#dbLobby :is(button,input){pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.db-lobby{height:100vh;height:100dvh;min-height:100%;box-sizing:border-box;background:var(--paper,#fbf7ee)}
+html:has(body.db-lobby-on){background:var(--paper,#fbf7ee)}
+body.db-lobby-on > :not(#dbLobby):not(script):not(style):not(link):not([id*="oast" i]):not([class*="oast" i]){visibility:hidden!important}
+html[data-navy] .db-lb-link{border-color:rgba(247,251,255,.55);background:rgba(247,251,255,.06)}
+</style>
 <script id="den-booth">
 /* Long-distance booth. Two devices talk straight to each other (WebRTC): video, voice, chat and the shared countdown never pass through a server.
    The Cloudflare Worker only relays the short "here is how to reach me" notes (D1 table), so there is nothing to host and nothing extra to set up.
@@ -18092,12 +18111,20 @@ body.db-on[data-screen="edit"] #screen-edit,body.db-on[data-screen="result"] #sc
       '<p class="db-lede" id="dbLbSub" role="status" aria-live="polite"></p>' +
       '<div class="db-lb-vids"><figure class="db-lb-v" id="dbLbMeBox"><div class="db-lb-fr"><video id="dbLbSelf" playsinline autoplay muted></video><span class="db-lb-off" id="dbLbSelfOff">Camera is off</span></div><figcaption id="dbLbMe"></figcaption></figure>' +
       '<figure class="db-lb-v is-off" id="dbLbThemBox"><div class="db-lb-fr"><video id="dbLbRemote" playsinline autoplay muted></video><span class="db-lb-off" id="dbLbWait">Waiting for your person...</span></div><figcaption id="dbLbThem"></figcaption></figure></div>' +
-      '<div class="db-lb-code"><span>Invite code</span><strong id="dbLbCode"></strong><button type="button" class="db-mini" id="dbLbCopy" aria-label="Copy invite link">Copy</button></div>' +
+      '<div class="db-lb-code"><span>Invite code</span><strong id="dbLbCode"></strong><button type="button" class="db-mini" id="dbLbCopy" aria-label="Copy invite code">Copy code</button></div>' +
+      '<div class="db-lb-link" id="dbLbLinkRow"><input id="dbLbLink" type="text" readonly aria-label="Invite link" spellcheck="false" value=""><button type="button" class="db-mini" id="dbLbCopyLink">Copy link</button><button type="button" class="db-mini" id="dbLbShare">Share</button></div>' +
       '<div class="db-lb-ctl"><button type="button" class="db-mini" id="dbLbMic" aria-pressed="false">Mic on</button><button type="button" class="db-mini" id="dbLbCam" aria-pressed="false">Camera on</button></div>' +
       '<button type="button" class="btn btn--primary" id="dbLbNext" disabled>Next</button><p class="db-msg" id="dbLbMsg" role="status" aria-live="polite"></p></div>';
     document.body.appendChild(lb);
     $('dbLbX').addEventListener('click', function () { if (confirm('Leave this booth?')) leave(true); });
-    $('dbLbCopy').addEventListener('click', function () { copyInvite($('dbLbCopy')); });
+    $('dbLbCopy').addEventListener('click', function () { copyPlain(R && R.code, $('dbLbCopy'), 'Copied!'); });
+    $('dbLbCopyLink').addEventListener('click', function () { copyPlain(R && inviteUrl(), $('dbLbCopyLink'), 'Copied!'); });
+    $('dbLbShare').addEventListener('click', function () {
+      if (!R) return; var url = inviteUrl(), b = $('dbLbShare');
+      if (navigator.share) navigator.share({ title: 'Duo Booth \u00b7 Den Collective', text: 'Join my Duo booth at Den Collective Photobooth.', url: url }).catch(function (e) { if (!e || e.name !== 'AbortError') copyPlain(url, b, 'Copied!'); });
+      else copyPlain(url, b, 'Copied!');
+    });
+    $('dbLbLink').addEventListener('focus', function () { this.select(); });
     $('dbLbMic').addEventListener('click', toggleMute);
     $('dbLbCam').addEventListener('click', toggleCam);
     $('dbLbNext').addEventListener('click', lobbyNext);
@@ -18522,6 +18549,12 @@ body.db-on[data-screen="edit"] #screen-edit,body.db-on[data-screen="result"] #sc
     i.addEventListener('keydown', function (e) { if (e.key === 'Enter') done(true); else if (e.key === 'Escape') done(false); });
     i.addEventListener('blur', function () { done(true); });
   }
+  function copyPlain(text, btn, doneTxt) {
+    if (!text || !btn) return; var old = btn.getAttribute('data-t') || btn.textContent; btn.setAttribute('data-t', old);
+    var ok = function () { btn.textContent = doneTxt; setTimeout(function () { btn.textContent = old; }, 1600); };
+    var fall = function () { try { window.prompt('Copy this:', text); } catch (e) { /* ignore */ } };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok, fall); else fall();
+  }
   function copyInvite(btn0) {
     if (!R) return; var url = inviteUrl(), btn = (btn0 && btn0.tagName === 'BUTTON') ? btn0 : $('dbCopy'), old = btn.getAttribute('data-t') || btn.textContent, ok = function () { btn.setAttribute('data-t', old); btn.textContent = 'Copied!'; setTimeout(function () { btn.textContent = old; }, 1600); };
     var text = 'Join my Den Collective photo booth: ' + url + '  (code ' + R.code + ')';
@@ -18553,7 +18586,7 @@ body.db-on[data-screen="edit"] #screen-edit,body.db-on[data-screen="result"] #sc
   /* ---------- the lobby: own live camera, invite code, mic / camera, and a Next that waits for the guest ---------- */
   function showLobby() {
     buildUI(); var lb = $('dbLobby'); if (!lb || !R) return; closeModal(); lb.hidden = false; document.body.classList.add('db-lobby-on');
-    $('dbLbCode').textContent = R.code; var gst = R.role === 'guest'; $('dbLbMsg').textContent = '';
+    $('dbLbCode').textContent = R.code; var gst = R.role === 'guest'; $('dbLbLink').value = inviteUrl(); $('dbLbLinkRow').hidden = gst; $('dbLbMsg').textContent = '';
     lobbyPaint();
   }
   function hideLobby() { var lb = $('dbLobby'); if (lb) lb.hidden = true; document.body.classList.remove('db-lobby-on'); }
@@ -24926,9 +24959,11 @@ html[data-navy] .gb-msg.is-bad{color:#ff9d8f}
       if (!g.handed) pollT = setTimeout(poll, document.hidden ? 6000 : 2500);
     });
   }
-  function teardown() { var g = G; G = null; clearTimeout(pollT); pollT = 0; if (g) { var s = $('gbStart'); if (s) s.disabled = true; } }
+  function gSave(c, t, m, r) { try { sessionStorage.setItem('den.group.sess', JSON.stringify({ code: c, token: t, mid: m, role: r })); } catch (e) { /* ignore */ } }
+  function gClear() { try { sessionStorage.removeItem('den.group.sess'); } catch (e) { /* ignore */ } }
+  function teardown() { gClear(); var g = G; G = null; clearTimeout(pollT); pollT = 0; if (g) { var s = $('gbStart'); if (s) s.disabled = true; } }
   function leave(msg) {
-    var g = G; G = null; hide();
+    var g = G; G = null; gClear(); hide();
     if (g && g.token) api('/api/booth/group/leave', { code: g.code, token: g.token });
     if (msg) toast(msg);
     var sc = document.body.dataset.screen; if (sc === 'landing' && A() && false) A().show('ldr');
@@ -24968,7 +25003,7 @@ html[data-navy] .gb-msg.is-bad{color:#ff9d8f}
     api('/api/booth/group/create', { name: myName() || 'Host' }).then(function (j) {
       if (G !== g) { if (j && j.ok) api('/api/booth/group/leave', { code: j.code, token: j.token }); return; }
       if (!j || !j.ok) { setMsg(ERR[j && j.error] || 'Could not create the group booth. Try again.', true); G = null; $('gbSolo').textContent = 'Close'; return; }
-      g.code = j.code; g.token = j.token; g.mid = 0; g.pending = false; g.members = [{ mid: 0, name: myName() || 'Host', on: true }]; $('gbLink').value = inviteUrl(); $('gbCodeTxt').textContent = g.code; setMsg(''); render(); poll();
+      gSave(j.code, j.token, 0, 'host'); g.code = j.code; g.token = j.token; g.mid = 0; g.pending = false; g.members = [{ mid: 0, name: myName() || 'Host', on: true }]; $('gbLink').value = inviteUrl(); $('gbCodeTxt').textContent = g.code; setMsg(''); render(); poll();
     });
   }
   /* friend: opened the invite link */
@@ -24983,7 +25018,7 @@ html[data-navy] .gb-msg.is-bad{color:#ff9d8f}
     api('/api/booth/group/join', { code: g.code, name: nm }).then(function (j) {
       $('gbNmGo').disabled = false; if (G !== g) { if (j && j.ok) api('/api/booth/group/leave', { code: j.code, token: j.token }); return; }
       if (!j || !j.ok) { setMsg(ERR[j && j.error] || 'Could not join. Try again.', true); return; }
-      g.token = j.token; g.mid = j.mid; setMsg(''); show('lobby', true); render(); poll();
+      gSave(g.code, j.token, j.mid, 'guest'); g.token = j.token; g.mid = j.mid; setMsg(''); show('lobby', true); render(); poll();
     });
   }
   window.addEventListener('pagehide', function () { if (G && G.token) { try { api('/api/booth/group/leave', { code: G.code, token: G.token }); } catch (e) { /* ignore */ } } });
@@ -24999,8 +25034,16 @@ html[data-navy] .gb-msg.is-bad{color:#ff9d8f}
     }, 400);
   })();
   /* Part 2: once everybody is in, the shared capture takes over (it keeps the same seat token for the room's direct links) */
-  function handoff() { var m = $('gbModal'); if (m) m.hidden = true; document.body.classList.remove('gb-open'); camStop(); clearTimeout(pollT); pollT = 0; if (G) G.handed = true; }
+  function handoff() { gClear(); var m = $('gbModal'); if (m) m.hidden = true; document.body.classList.remove('gb-open'); camStop(); clearTimeout(pollT); pollT = 0; if (G) G.handed = true; }
   function session() { return G && G.token ? { code: G.code, token: G.token, mid: G.mid, role: G.role, members: (G.members || []).map(function (m) { return { mid: m.mid, name: m.name }; }) } : null; }
+  /* refresh safety: a group lobby you were in comes back (same seat) after a reload */
+  (function () {
+    var sv = null; try { sv = JSON.parse(sessionStorage.getItem('den.group.sess') || 'null'); } catch (e) { /* ignore */ } if (!sv || !sv.code || !sv.token) return;
+    var tries = 0, t = setInterval(function () {
+      if (++tries > 60) { clearInterval(t); return; } if (!A() || document.body.classList.contains('intro-on') || document.documentElement.classList.contains('den-wait')) return; clearInterval(t); if (G) return;
+      build(); G = { role: sv.role, code: sv.code, token: sv.token, mid: sv.mid, members: [], started: false, fail: 0 }; show('lobby', sv.role === 'guest'); camStart(); $('gbLink').value = inviteUrl(); $('gbCodeTxt').textContent = sv.code; setMsg(''); render(); poll();
+    }, 400);
+  })();
   window.DenGroup = { joinCode: function (c) { c = String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8); if (c.length < 4) return false; try { if (window.DenBooth && DenBooth.active && DenBooth.active()) { toast('Leave your online booth first.'); return false; } } catch (e) { /* ignore */ } if (G) { toast('You are already in a group booth.'); show('lobby', G.role === 'guest'); return true; } openGuest(c); return true; }, open: openHost, active: function () { return !!G; }, handoff: handoff, session: session, leave: function () { leave(); } };
 })();
 </script>
@@ -27799,6 +27842,14 @@ html[data-navy] #evModal .ev-sw input[type="checkbox"]:checked{background:#2f7fc
 #evPkM :is(.evpk-x,.ev-b){position:relative;z-index:5}#evPkM .evpk-x{position:absolute}
 @media (hover:none),(pointer:coarse){#evPkM .ev-b:hover,#evModal .ev-b:hover{background-color:var(--paper)}#evPkM .ev-b.pri:hover,#evModal .ev-b.pri:hover{background-color:var(--blue-soft)}}
 </style>
+<style id="den-p138-carousel">
+/* Part 138: calm native swiping. Touch keeps the card-by-card snap; mouse / trackpad use "proximity" so small wheel steps are never pulled back. Cards keep one fixed size (no layout shift while swiping). */
+@media (hover:hover) and (pointer:fine){#screen-setup #layoutChoices.lc-track{scroll-snap-type:x proximity}}
+#screen-setup #layoutChoices.lc-track{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-x;overscroll-behavior-x:contain;overflow-anchor:none;scroll-behavior:auto}
+#screen-setup #layoutChoices .choice,#screen-setup #layoutChoices .choice *{box-sizing:border-box}
+#screen-setup #layoutChoices .choice-card{border-width:2px}
+#screen-setup :is(#surpriseBtn,#setupBack,#setupForm button,.timer-btn,[name="delay"]+*,#startBtn){pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+</style>
 <script id="den-first-tap-v2">
 /* If a touch / pen tap on one of these controls ends without the browser producing a click (iPad Safari, PWA, Android WebView sometimes drop it
    after a keyboard or layout change), the control is clicked ONCE, ~60 ms later. A normal click cancels the backup, and a late duplicate is swallowed,
@@ -28014,6 +28065,107 @@ html body #screen-capture :is(#captureBtn,#captureBack,#uploadBtn,#cancelBtn,#to
   Object.keys(SRC).forEach(function (kd) {
     IM[kd] = SRC[kd].map(function (u) { pending++; var im = new Image(); im.onload = im.onerror = function () { if (--pending === 0) { try { window.dispatchEvent(new Event('den-samples-ready')); } catch (e) { /* ignore */ } } }; im.src = u; return im; });
   });
+})();
+</script>
+<script id="den-p137-router">
+/* Part 137: every page has its own address (/templates, /setup, /capture, /editing, /final ...) and a refresh stays on that page with the in-progress booth kept (photos in this browser's IndexedDB, settings with them).
+   Browser Back / Forward follow the pages. Nothing here reads or changes cookies, tokens or sign-in; no network requests are made. */
+(function () {
+  'use strict';
+  var ROUTES = { landing: '/', ldr: '/long-distance', tpl: '/templates', spot: '/spotlight', set: '/settings', setup: '/setup', capture: '/capture', edit: '/editing', result: '/final' }, REV = {};
+  Object.keys(ROUTES).forEach(function (k) { REV[ROUTES[k]] = k; });
+  var SESS = { setup: 1, capture: 1, edit: 1, result: 1 }, A = null, booted = false, silent = 0, DB = null, savedIds = {}, lastSig = '', saving = false, TTL = 24 * 3600e3;
+  var norm = function (p) { p = String(p || '/').replace(/\/+$/, ''); return p || '/'; };
+  var ssGet = function (k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } };
+  window.__denRoute = function (name) {                                  // called by the app's show(): keep the address bar in step with the page
+    if (!booted || silent) return; var p = ROUTES[name]; if (!p || norm(location.pathname) === p) return;
+    try { history.pushState({ den: name }, '', p); } catch (e) { /* ignore */ }
+  };
+  function syncUrl() { try { var p = ROUTES[A.state.screen]; if (p && norm(location.pathname) !== p) history.replaceState({ den: A.state.screen }, '', p); } catch (e) { /* ignore */ } }
+  /* ---- storage (IndexedDB, this browser only) ---- */
+  function idb() {
+    if (DB) return DB;
+    DB = new Promise(function (res, rej) { try { var q = indexedDB.open('den-session-v1', 1); q.onupgradeneeded = function () { q.result.createObjectStore('kv'); }; q.onsuccess = function () { res(q.result); }; q.onerror = function () { rej(q.error); }; } catch (e) { rej(e); } });
+    return DB;
+  }
+  function kv(mode, fn) { return idb().then(function (db) { return new Promise(function (res, rej) { var tx = db.transaction('kv', mode), st = tx.objectStore('kv'), r = fn(st); tx.oncomplete = function () { res(r && r.result); }; tx.onerror = tx.onabort = function () { rej(tx.error); }; }); }); }
+  var kvGet = function (k) { return kv('readonly', function (s) { return s.get(k); }); }, kvPut = function (k, v) { return kv('readwrite', function (s) { return s.put(v, k); }); }, kvDel = function (k) { return kv('readwrite', function (s) { return s.delete(k); }); };
+  /* ---- save ---- */
+  function online() { return document.body.classList.contains('db-on') || !!ssGet('den.booth.sess') || !!ssGet('den.group.sess'); }
+  function metaOf() {
+    var s = A.state, m = { v: 1, screen: s.screen, layoutId: s.layoutId, templateId: s.templateId, delay: s.delay, filterId: s.filterId, lensId: s.lensId, stripColor: s.stripColor, frameColor: s.frameColor, tplText: s.tplText, customText: s.customText, showDate: s.showDate, tplTints: s.tplTints, stickers: s.stickers, stickerSeq: s.stickerSeq, strokes: s.strokes, photoSeq: s.photoSeq, uploadMode: !!s.uploadMode, photoIds: (s.photos || []).map(function (p) { return p ? p.id : 0; }) };
+    return m;
+  }
+  function blobOf(c) { return new Promise(function (res) { try { c.toBlob(function (b) { res(b); }, 'image/jpeg', 0.92); } catch (e) { res(null); } }); }
+  async function save(force) {
+    if (!A || !booted || saving) return; var s = A.state; if (!SESS[s.screen] || online()) return;
+    var meta; try { meta = metaOf(); } catch (e) { return; } var sig; try { sig = JSON.stringify(meta); } catch (e) { return; }
+    var need = (s.photos || []).filter(function (p) { return p && p.canvas && savedIds[p.id + ':' + p.canvas.width] !== 1; });
+    if (!force && sig === lastSig && !need.length) return; saving = true;
+    try {
+      for (var i = 0; i < need.length; i++) { var p = need[i], b = await blobOf(p.canvas), w = p.wide ? await blobOf(p.wide) : null; if (b) { await kvPut('ph-' + p.id, { b: b, w: w, cw: p.canvas.width }); savedIds[p.id + ':' + p.canvas.width] = 1; } }
+      meta.t = Date.now(); await kvPut('meta', meta); lastSig = sig;
+    } catch (e) { /* storage full or blocked: the booth keeps working, it just will not survive a refresh */ } finally { saving = false; }
+  }
+  /* ---- restore ---- */
+  async function loadMeta() { try { var m = await kvGet('meta'); if (m && m.v === 1 && Date.now() - (m.t || 0) < TTL) return m; } catch (e) { /* ignore */ } return null; }
+  async function toCanvas(blob) {
+    var bmp = await createImageBitmap(blob), c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height; c.getContext('2d').drawImage(bmp, 0, 0); try { bmp.close(); } catch (e) { /* ignore */ } return c;
+  }
+  async function loadPhotos(meta) {
+    var out = [];
+    for (var i = 0; i < meta.photoIds.length; i++) {
+      var id = meta.photoIds[i]; if (!id) { out.push(null); continue; }
+      try {
+        var r = await kvGet('ph-' + id); if (!r || !r.b) { out.push(null); continue; }
+        var c = await toCanvas(r.b), w = r.w ? await toCanvas(r.w) : null, t = document.createElement('canvas'), k = 160 / Math.max(c.width, c.height); t.width = Math.max(1, Math.round(c.width * k)); t.height = Math.max(1, Math.round(c.height * k)); t.getContext('2d').drawImage(c, 0, 0, t.width, t.height);
+        out.push({ id: id, canvas: c, wide: w, thumb: t.toDataURL('image/jpeg', 0.82) }); savedIds[id + ':' + c.width] = 1;
+      } catch (e) { out.push(null); }
+    }
+    return out;
+  }
+  function applyMeta(m, photos) {
+    var s = A.state;
+    ['layoutId', 'templateId', 'delay', 'filterId', 'lensId', 'stripColor', 'frameColor', 'tplText', 'customText', 'showDate', 'tplTints', 'stickers', 'stickerSeq', 'strokes', 'uploadMode'].forEach(function (k) { if (m[k] !== undefined) s[k] = m[k]; });
+    s.photoSeq = Math.max(s.photoSeq || 0, m.photoSeq || 0); s.bundleApplied = s.layoutId; s.tplFlow = null; s.selId = null;
+    if (photos) s.photos = photos;
+    try { A.syncSetupForm(); } catch (e) { /* ignore */ }
+  }
+  var hasPhotos = function () { return (A.state.photos || []).some(Boolean); };
+  async function go(name, boot) {
+    silent++; var s = A.state, ended = name;
+    try {
+      if (s.screen === 'capture' && name !== 'capture') { try { if (s.running) s.cancel = true; A.stopCamera(); } catch (e) { /* ignore */ } }
+      if (name === 'landing') { A.show('landing'); }
+      else if (name === 'ldr' || name === 'tpl' || name === 'spot' || name === 'set') { var b = document.querySelector('#denNav button[data-nav="' + name + '"]'); if (b) b.click(); else A.show(name); }
+      else if (name === 'setup') { var m0 = boot ? await loadMeta() : null; if (m0) applyMeta(m0, null); A.show('setup'); }
+      else {                                                           // capture / editing / final need the booth in progress
+        var m = null; if (!hasPhotos() || boot) { m = await loadMeta(); }
+        if (m && (boot || !hasPhotos())) { var ph = await loadPhotos(m); applyMeta(m, ph); }
+        var have = hasPhotos();
+        if (name === 'capture') { if (m || s.layoutId) { A.enterCapture(); } else { A.show('setup'); ended = 'setup'; } }
+        else if (name === 'edit') { if (have) A.enterEdit(); else if (m) { A.enterCapture(); ended = 'capture'; } else { A.show('setup'); ended = 'setup'; } }
+        else if (name === 'result') { if (have) { if (boot) A.show('result'); window.__denRestoring = true; setTimeout(function () { window.__denRestoring = false; }, 6000); await A.enterResult(); if (A.state.screen !== 'result') ended = A.state.screen; } else if (m) { A.enterCapture(); ended = 'capture'; } else { A.show('setup'); ended = 'setup'; } }
+      }
+    } catch (e) { try { console.warn('[Den route]', e); } catch (e2) { /* ignore */ } } finally { silent--; }
+    if (boot) { try { history.replaceState({ den: ended }, '', ROUTES[ended] || '/'); } catch (e) { /* ignore */ } }
+  }
+  /* ---- start ---- */
+  function start() {
+    var name = REV[norm(location.pathname)]; booted = true; var unveil = function () { document.documentElement.classList.remove('den-route-boot'); };
+    if (!name || name === 'landing') { unveil(); return; }
+    if (SESS[name] && online()) { unveil(); setTimeout(syncUrl, 3000); return; }          // an online booth resumes itself (its own saved room); the address follows the page it lands on
+    booted = false; go(name, true).then(function () { booted = true; unveil(); setTimeout(syncUrl, 800); });
+  }
+  var tries = 0, t = setInterval(function () {
+    if (++tries > 80) { clearInterval(t); return; }
+    A = window.__denApp; if (!A || !A.show || !A.enterCapture || !A.enterResult || !A.stopCamera || !document.getElementById('screen-edit')) return;
+    clearInterval(t); setTimeout(start, 250);
+  }, 150);
+  window.addEventListener('popstate', function () { if (!A) return; var name = REV[norm(location.pathname)] || 'landing'; go(name, false); });
+  setInterval(function () { save(false); }, 1200);
+  document.addEventListener('visibilitychange', function () { if (document.hidden) save(true); });
+  window.addEventListener('pagehide', function () { save(true); });
 })();
 </script>
 </body></html>

@@ -1125,6 +1125,9 @@ async function boothSharePage(req, env, url, path) {
 export default {
   async fetch(req, env) {
     const url = new URL(req.url), path = url.pathname.replace(/\/+$/, '');
+    if ((req.method === 'GET' || req.method === 'HEAD') && env.ASSETS && /^\/(long-distance|templates|spotlight|settings|setup|capture|editing|final)$/i.test(path)) {   // the app's own pages: always the app itself (never a 404), the page script then opens the matching view
+      const pg = await env.ASSETS.fetch(new Request(url.origin + '/', { method: 'GET', headers: req.headers })), out = new Response(pg.body, { status: pg.status, headers: pg.headers }); out.headers.set('Cache-Control', 'no-cache'); return out;
+    }
     if ((req.method === 'GET' || req.method === 'HEAD') && env.ASSETS && /^\/(other-half|duo-booth|group-booth)(\/[A-Za-z0-9]{4,8})?$/i.test(path)) return boothSharePage(req, env, url, path);   // booth-named invite links: same app, booth-specific link preview
     if (!path.startsWith('/api/')) return env.ASSETS ? env.ASSETS.fetch(req) : new Response('Not found', { status: 404 });   // everything that is not /api is the normal website
     try {

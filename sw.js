@@ -1,5 +1,5 @@
 /* Den Collective: offline-ready app (PWA). Bump VERSION every time you upload a new index.html so installed apps update. */
-const VERSION = 'den-v412';
+const VERSION = 'den-v415';
 const SHELL = ['/', '/index.html', '/manifest.json', '/favicon-32x32.png?v=6', '/favicon-48x48.png?v=6', '/favicon.ico', '/apple-touch-icon.png?v=6', '/icon-192.png?v=5', '/icon-512.png?v=5', '/icon-maskable-512.png?v=5', '/logo.png', '/icon-maskable-192.png', '/assets/den-art.js?v=202', '/assets/den-wav.js?v=202'];
 const EXTRA = [   // third-party files cached on install so they also work offline (fonts are added the first time the app is opened online)
   'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,400;1,500&family=Caveat:wght@500;600&family=Special+Elite&display=swap',
@@ -17,7 +17,8 @@ self.addEventListener('fetch', (e) => {
   if (u.origin === location.origin && u.pathname.startsWith('/api/')) return;   // cloud sign-in + sync always go straight to the network (never cached, never intercepted)
   if (r.method !== 'GET') return;
   if (u.pathname.endsWith('.apk')) return;   // the Android installer is always downloaded straight from the network, never stored in the app cache
-  if (r.mode === 'navigate' && u.origin === location.origin && u.pathname !== '/' && u.pathname !== '/index.html') return;   // /privacy and /terms are real pages: open them from the network, never the app shell
+  const APP_ROUTE = /^\/(long-distance|templates|spotlight|settings|setup|capture|editing|final|other-half|duo-booth|group-booth)(\/[A-Za-z0-9]{4,8})?\/?$/i.test(u.pathname);   // the app's own pages: open the app (its saved copy works offline too)
+  if (r.mode === 'navigate' && u.origin === location.origin && u.pathname !== '/' && u.pathname !== '/index.html' && !APP_ROUTE) return;   // /privacy and /terms are real pages: open them from the network, never the app shell
   if (r.mode === 'navigate') {                                   // opening the app: NETWORK FIRST, so a reload always shows the newest version; the saved copy is only the offline fallback (or if the network takes over 2.5 s)
     const net = fetch(r, { cache: 'no-cache' }).then((res) => { if (res.ok) { const cp = res.clone(); caches.open(VERSION).then((c) => c.put('/index.html', cp)); } return res; });
     const slow = new Promise((ok) => setTimeout(ok, 2500, null));
