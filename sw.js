@@ -1,5 +1,5 @@
 /* Den Collective: offline-ready app (PWA). Bump VERSION every time you upload a new index.html so installed apps update. */
-const VERSION = 'den-v438';
+const VERSION = 'den-v439';
 const SHELL = ['/', '/index.html', '/manifest.json', '/favicon-32x32.png?v=6', '/favicon-48x48.png?v=6', '/favicon.ico', '/apple-touch-icon.png?v=6', '/icon-192.png?v=5', '/icon-512.png?v=5', '/icon-maskable-512.png?v=5', '/logo.png', '/icon-maskable-192.png', '/assets/den-art.js?v=202', '/assets/den-wav.js?v=202'];
 const EXTRA = [   // third-party files cached on install so they also work offline (fonts are added the first time the app is opened online)
   'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,400;1,500&family=Caveat:wght@500;600&family=Special+Elite&display=swap',
@@ -16,6 +16,7 @@ self.addEventListener('fetch', (e) => {
   const r = e.request, u = new URL(r.url);
   if (u.origin === location.origin && u.pathname.startsWith('/api/')) return;   // cloud sign-in + sync always go straight to the network (never cached, never intercepted)
   if (r.method !== 'GET') return;
+  if (/\.(mp3|m4a|ogg|wav)$/i.test(u.pathname)) return;   // songs are streamed straight from the network (media Range requests), never intercepted
   if (u.pathname.endsWith('.apk')) return;   // the Android installer is always downloaded straight from the network, never stored in the app cache
   const APP_ROUTE = /^\/(long-distance|templates|spotlight|settings|setup|capture|editing|final|other-half|duo-booth|group-booth)(\/[A-Za-z0-9]{4,8})?\/?$/i.test(u.pathname);   // the app's own pages: open the app (its saved copy works offline too)
   if (r.mode === 'navigate' && u.origin === location.origin && u.pathname !== '/' && u.pathname !== '/index.html' && !APP_ROUTE) return;   // /privacy and /terms are real pages: open them from the network, never the app shell

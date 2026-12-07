@@ -5796,19 +5796,24 @@ html[data-navy] :is(.oh-pill,.oh-pop,.oh-cpill,.oh-cbox){background:#0b3a63;colo
     document.querySelectorAll('.oh-chip').forEach(function (b) { b.addEventListener('click', function () { OH.n = +b.getAttribute('data-n'); document.querySelectorAll('.oh-chip').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); }); });
     bind('ohGo', function () { OH.L = []; OH.R = []; OH.done = false; viewShoot('left'); }); bind('ohCancel', function () { if (!OH.code) OH = null; closeView(); });
   }
-  /* ---------- Part 131: POSE BEATS ----------
-     A cue per photo, shown beside the camera and in step with the timer, plus ONE music loop that starts when the timer starts and keeps going (through the shots and while the link is being sent).
-     The cue words below are placeholders you can edit freely. The built-in loop is a small original synth tune; to use your own licensed song, put the file in your site and set audioUrl.
-     UI only: no network, no storage of sessions, no cookies / login code. */
+  /* ---------- Part 131/133: POSE BEATS ----------
+     A pose cue per photo, shown beside the camera and in step with the timer, plus the song, which starts when the timer starts and keeps going through the shots and while the link is sent.
+     WHERE TO WIRE THE SONG: BEATS.audioUrl below (the file is /audio/pose-song.mp3 in the site folder - replace that file to change the song).
+     WHERE TO TYPE THE CUE WORDS: BEATS.shot (one per photo) and BEATS.after (cycle while the link is sent). They are short placeholders - put your own lines there.
+     TIMING: the track is ~108 BPM (one beat = beatMs). Every photo lasts shotBeats beats: pose cue (poseBeats) -> 3-2-1 (countBeats) -> shot + hold (holdBeats), so each shot lands on a beat of the song.
+     The song starts at startAt seconds (first beat) and loops every loopBeats beats, so the loop point is always on a shot boundary.
+     UI only: no network, no session / cookie / login code. */
   var BEATS = {
     enabled: true,
-    audioUrl: '',                                                          // e.g. '/audio/pose-song.mp3' (only a track you have the rights to)
+    audioUrl: '/audio/pose-song.mp3',
+    startAt: 0.48, beatMs: 555.6, loopBeats: 30,
     shot: ['Shy glance over your shoulder', 'Arms crossed, a step apart', 'Catch the camera’s eye', 'Big knowing smile'],   // one cue per photo
     after: ['Hold that smile', 'Wave to your person'],                     // keep cycling while the link is sent
-    poseMs: 1500, countMs: 3000, holdMs: 900
+    poseBeats: 3, countBeats: 6, holdBeats: 1
   };
+  BEATS.poseMs = Math.round(BEATS.poseBeats * BEATS.beatMs); BEATS.countMs = Math.round(BEATS.countBeats * BEATS.beatMs); BEATS.holdMs = Math.round(BEATS.holdBeats * BEATS.beatMs);
   var BAR = BEATS.poseMs + BEATS.countMs + BEATS.holdMs;
-  var BT = { on: false, phase: '', i: -1, ai: 0, n: 4, timer: 0, ctx: null, master: null, sched: 0, next: 0, bar: 0, aud: null, mute: false };
+  var BT = { on: false, phase: '', i: -1, ai: 0, n: 4, timer: 0, loop: 0, aud: null, mute: false };
   try { BT.mute = localStorage.getItem('den.oh.mute') === '1'; } catch (e) { /* default: sound on */ }
   function beatsHtml() {
     return '<aside class="oh-beats" id="ohBeats" aria-label="Pose cues"><div class="oh-bh"><span class="oh-tag">pose beats</span><button type="button" class="oh-snd" id="ohSnd" aria-pressed="false" aria-label="Mute music"></button></div>' +
@@ -5817,7 +5822,7 @@ html[data-navy] :is(.oh-pill,.oh-pop,.oh-cpill,.oh-cbox){background:#0b3a63;colo
   function sndLabel() { var b = $('ohSnd'); if (!b) return; b.setAttribute('aria-pressed', String(BT.mute)); b.setAttribute('aria-label', BT.mute ? 'Unmute music' : 'Mute music'); b.textContent = BT.mute ? '🔇 Muted' : '🔊 Music'; }
   function beatsBind() {
     var b = $('ohSnd'); if (!b || b._bt) return; b._bt = 1; sndLabel();
-    b.addEventListener('click', function () { BT.mute = !BT.mute; try { localStorage.setItem('den.oh.mute', BT.mute ? '1' : '0'); } catch (e) { /* ignore */ } audioGain(); sndLabel(); });
+    b.addEventListener('click', function () { BT.mute = !BT.mute; try { localStorage.setItem('den.oh.mute', BT.mute ? '1' : '0'); } catch (e) { /* ignore */ } audioGain(); if (BT.on && BT.aud && BT.aud.paused) { var p = BT.aud.play(); if (p && p.catch) p.catch(function () { /* ignore */ }); } sndLabel(); });
   }
   function words(t) { return t.split(' ').map(function (w, k) { return '<span class="w" style="--w:' + k + '">' + esc(w) + '</span>'; }).join(' '); }
   function beatsRender(restartBar) {
@@ -5831,42 +5836,22 @@ html[data-navy] :is(.oh-pill,.oh-pop,.oh-cpill,.oh-cbox){background:#0b3a63;colo
     }
     var hint = $('ohBhint'); if (hint) hint.textContent = !BT.on ? 'Your pose cues and the music start with your timer.' : '';
   }
-  /* --- music: one gentle original loop, scheduled bar by bar so it never stops or restarts between shots --- */
-  var CH = [[261.63, 329.63, 392], [220, 261.63, 329.63], [174.61, 220, 261.63], [196, 246.94, 293.66]];
-  function tone(t, f, type, dur, vol) {
-    var o = BT.ctx.createOscillator(), g = BT.ctx.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g); g.connect(BT.master); o.start(t); o.stop(t + dur + 0.05);
+  /* --- music: the uploaded song. It is buffered when the camera screen opens but only PLAYS when the timer starts. --- */
+  function audioEl() {
+    if (!BEATS.audioUrl) return null;
+    if (!BT.aud) { try { BT.aud = new Audio(); BT.aud.preload = 'auto'; BT.aud.src = BEATS.audioUrl; BT.aud.loop = false; BT.aud.volume = .9; } catch (e) { BT.aud = null; } }
+    return BT.aud;
   }
-  function playBar(t, k) {
-    var ch = CH[k % 4], step = BAR / 1000 / 8, s;
-    tone(t, ch[0] / 2, 'sine', BAR / 1000 * 0.95, 0.16); tone(t, ch[1], 'sine', BAR / 1000 * 0.9, 0.05);
-    for (s = 0; s < 8; s++) tone(t + s * step, ch[[0, 1, 2, 1, 2, 1, 0, 2][s]] * 2, 'triangle', step * 1.6, s % 4 === 0 ? 0.09 : 0.06);
-    tone(t, ch[2] * 4, 'sine', 1.3, 0.04);
-  }
-  function audioGain() {
-    if (BT.master && BT.ctx) { try { BT.master.gain.setTargetAtTime(BT.mute ? 0.0001 : 0.55, BT.ctx.currentTime, 0.05); } catch (e) { /* ignore */ } }
-    if (BT.aud) BT.aud.muted = BT.mute;
-  }
+  function beatsPre() { var a = audioEl(); if (a) { try { a.muted = BT.mute; a.load(); } catch (e) { /* ignore */ } } }
+  function audioGain() { if (BT.aud) BT.aud.muted = BT.mute; }
   function audioStart() {
-    audioStop();
-    if (BEATS.audioUrl) { try { BT.aud = new Audio(BEATS.audioUrl); BT.aud.loop = true; BT.aud.volume = .85; BT.aud.muted = BT.mute; var pr = BT.aud.play(); if (pr && pr.catch) pr.catch(function () { BT.aud = null; synthStart(); }); return; } catch (e) { BT.aud = null; } }
-    synthStart();
+    var a = audioEl(); if (!a) return; clearInterval(BT.loop); a.muted = BT.mute;
+    var go = function () { try { a.currentTime = BEATS.startAt; } catch (e) { /* ignore */ } var pr = a.play(); if (pr && pr.catch) pr.catch(function () { /* the cues still run; tapping the sound button plays it */ }); };
+    go();
+    var to = BEATS.startAt + BEATS.loopBeats * BEATS.beatMs / 1000;
+    BT.loop = setInterval(function () { if (a.currentTime >= to || a.ended) { try { a.currentTime = BEATS.startAt; if (a.paused) a.play().catch(function () { /* ignore */ }); } catch (e) { /* ignore */ } } }, 30);   // a seamless on-beat loop, so the song never stops between shots
   }
-  function synthStart() {
-    var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-    try {
-      BT.ctx = BT.ctx || new AC(); if (BT.ctx.resume) BT.ctx.resume();
-      BT.master = BT.ctx.createGain(); BT.master.gain.value = 0.0001; BT.master.connect(BT.ctx.destination); audioGain();
-      BT.next = BT.ctx.currentTime + 0.05; BT.bar = 0;
-      var pump = function () { while (BT.next < BT.ctx.currentTime + 1.5) { playBar(BT.next, BT.bar++); BT.next += BAR / 1000; } };
-      pump(); BT.sched = setInterval(pump, 400);
-    } catch (e) { /* silent: the cues still work */ }
-  }
-  function audioStop() {
-    clearInterval(BT.sched); BT.sched = 0;
-    if (BT.aud) { try { BT.aud.pause(); } catch (e) { /* ignore */ } BT.aud = null; }
-    if (BT.master && BT.ctx) { try { BT.master.gain.setTargetAtTime(0.0001, BT.ctx.currentTime, 0.08); var m = BT.master; setTimeout(function () { try { m.disconnect(); } catch (e) { /* ignore */ } }, 600); } catch (e) { /* ignore */ } BT.master = null; }
-  }
+  function audioStop() { clearInterval(BT.loop); BT.loop = 0; if (BT.aud) { try { BT.aud.pause(); BT.aud.currentTime = BEATS.startAt; } catch (e) { /* ignore */ } } }
   function beatsStart(n) { if (!BEATS.enabled) return; beatsStop(); BT.on = true; BT.phase = 'shots'; BT.n = n; BT.i = 0; audioStart(); beatsRender(); }
   function beatsCue(i) { if (!BT.on) return; BT.phase = 'shots'; BT.i = i; beatsRender(true); }
   function beatsAfter() {
@@ -5888,7 +5873,7 @@ html[data-navy] :is(.oh-pill,.oh-pop,.oh-cpill,.oh-cbox){background:#0b3a63;colo
       '<div class="oh-main"><div class="oh-lcol"><div class="oh-stage" id="ohStage"><div class="oh-half">' + (mineLeft ? me : other) + '</div><div class="oh-half">' + (mineLeft ? other : me) + '</div><div class="oh-count" id="ohCount" hidden></div><div class="oh-flash" id="ohFlash"></div></div>' +
       '<div class="oh-dots" id="ohDots">' + new Array(n + 1).join('<i></i>') + '</div><p class="oh-msg" id="ohMsg"></p>' +
       '<div class="oh-row"><button type="button" class="oh-b" id="ohSnap" disabled>Take my photos</button><button type="button" class="oh-b oh-b--ghost" id="ohBack">Back</button></div>' + (BEATS.enabled ? beatsHtml() : '') + '</div></div>');
-    beatsRender();
+    beatsRender(); beatsPre();
     var vid = $('ohVid'), my = runId;
     startCam(vid).then(function () { if (runId === my) { $('ohSnap').disabled = false; note(''); } }).catch(function () { note('Allow the camera to take your half, then tap Back and try again.', true); });
     bind('ohBack', function () { if (mineLeft) { if (OH.L.length) viewReady(); else viewIntro(); } else viewRef(); });
