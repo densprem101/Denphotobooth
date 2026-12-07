@@ -3863,9 +3863,76 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
   <!-- ====================== 1. LANDING ====================== -->
   <section class="screen screen--landing" id="screen-landing" data-screen="landing" aria-label="Welcome">
     <div class="booth" id="booth">
-      <svg class="booth-svg" viewBox="0 0 640 800" role="img" aria-label="A hand-drawn vintage photo booth with a light blue curtain and a sign that reads Den collective">
-        <!-- pastel washes, shifted a little off the pencil lines -->
-        <g class="wash" transform="translate(4 5)" filter="url(#wobble)">
+      <svg class="booth-svg" viewBox="0 0 640 800" role="img" aria-label="A vintage photo booth with a red curtain and a lit sign that reads Den collective">
+        <defs>
+  <linearGradient id="bnBody" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#58ad9c"/><stop offset=".5" stop-color="#7ecbb9"/><stop offset="1" stop-color="#4b9a8a"/></linearGradient>
+  <linearGradient id="bnDoor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#93d8c6"/><stop offset="1" stop-color="#62b5a3"/></linearGradient>
+  <linearGradient id="bnChrome" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbfdfe"/><stop offset=".45" stop-color="#b7c5cc"/><stop offset=".55" stop-color="#8c9aa3"/><stop offset="1" stop-color="#e4edf0"/></linearGradient>
+  <linearGradient id="bnChromeH" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#98a7af"/><stop offset=".35" stop-color="#f4f9fb"/><stop offset=".7" stop-color="#aab7be"/><stop offset="1" stop-color="#7d8c95"/></linearGradient>
+  <linearGradient id="bnSign" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffaea"/><stop offset="1" stop-color="#ffe3a3"/></linearGradient>
+  <radialGradient id="bnBulb" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#fffbe8"/><stop offset=".55" stop-color="#ffd86b"/><stop offset="1" stop-color="#f1a93a"/></radialGradient>
+  <linearGradient id="bnInterior" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34252f"/><stop offset="1" stop-color="#5a3a43"/></linearGradient>
+  <linearGradient id="bnCurtain" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b8343b"/><stop offset=".18" stop-color="#e2565a"/><stop offset=".4" stop-color="#b63239"/><stop offset=".62" stop-color="#e2565a"/><stop offset=".82" stop-color="#b63239"/><stop offset="1" stop-color="#d44c51"/></linearGradient>
+  <pattern id="bnTile" width="38" height="25" patternUnits="userSpaceOnUse" x="316" y="640"><rect width="38" height="25" fill="#f4ead6"/><rect width="19" height="12.5" fill="#2a1d24"/><rect x="19" y="12.5" width="19" height="12.5" fill="#2a1d24"/></pattern>
+  <filter id="bnBlur" x="-20%" y="-80%" width="140%" height="260%"><feGaussianBlur stdDeviation="7"/></filter>
+  <filter id="bnGlow" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="4"/></filter>
+</defs>
+<g class="bnew">
+  <ellipse cx="325" cy="742" rx="300" ry="14" fill="#23332f" opacity=".3" filter="url(#bnBlur)"/>
+  <rect x="70" y="710" width="510" height="24" rx="4" fill="url(#bnChrome)" stroke="#5d6b73" stroke-width="2"/>
+  <rect x="74" y="712" width="502" height="4" rx="2" fill="#fff" opacity=".7"/>
+  <rect x="90" y="688" width="470" height="22" fill="#3b7a6d"/>
+  <rect x="90" y="154" width="470" height="536" rx="8" fill="url(#bnBody)" stroke="#2c5a51" stroke-width="2.5"/>
+  <rect x="94" y="158" width="462" height="5" rx="2.5" fill="#fff" opacity=".35"/>
+  <rect x="110" y="172" width="180" height="516" rx="12" fill="url(#bnDoor)" stroke="#2c5a51" stroke-width="2"/>
+  <rect x="117" y="179" width="166" height="502" rx="8" fill="none" stroke="#fff6e3" stroke-width="3" opacity=".95"/>
+  <g fill="url(#bnChrome)" stroke="#5d6b73" stroke-width="1"><circle cx="128" cy="194" r="3.4"/><circle cx="272" cy="194" r="3.4"/><circle cx="128" cy="666" r="3.4"/><circle cx="272" cy="666" r="3.4"/></g>
+  <rect x="294" y="154" width="12" height="536" fill="url(#bnChromeH)" stroke="#5d6b73" stroke-width="1"/>
+  <rect x="316" y="172" width="228" height="518" fill="url(#bnInterior)"/>
+  <rect x="316" y="172" width="228" height="60" fill="#000" opacity=".28"/>
+  <rect x="316" y="620" width="228" height="22" fill="#a45f69" opacity=".35"/>
+  <rect x="316" y="636" width="228" height="6" fill="#241820"/>
+  <rect x="316" y="640" width="228" height="50" fill="url(#bnTile)"/>
+  <ellipse cx="470" cy="672" rx="30" ry="6" fill="#000" opacity=".3"/>
+  <rect x="466" y="621" width="8" height="38" rx="3" fill="url(#bnChromeH)"/>
+  <ellipse cx="470" cy="662" rx="26" ry="7" fill="url(#bnChrome)" stroke="#5d6b73" stroke-width="1.2"/>
+  <ellipse cx="470" cy="612" rx="31" ry="10" fill="#c93f46" stroke="#7a2228" stroke-width="1.6"/>
+  <ellipse cx="462" cy="609" rx="16" ry="3.5" fill="#fff" opacity=".35"/>
+  <rect x="316" y="172" width="228" height="518" fill="none" stroke="url(#bnChromeH)" stroke-width="7"/>
+  <rect x="312" y="165" width="236" height="9" rx="4.5" fill="url(#bnChromeH)" stroke="#5d6b73" stroke-width="1.2"/>
+  <circle cx="310" cy="169.500" r="6" fill="url(#bnChrome)" stroke="#5d6b73" stroke-width="1.2"/><circle cx="550" cy="169.500" r="6" fill="url(#bnChrome)" stroke="#5d6b73" stroke-width="1.2"/>
+  <rect x="80" y="140" width="490" height="14" rx="5" fill="url(#bnChrome)" stroke="#5d6b73" stroke-width="2"/>
+  <rect x="90" y="154" width="470" height="6" fill="#d9504f"/>
+  <g fill="url(#bnBulb)" stroke="#b8732a" stroke-width=".6"><circle cx="104" cy="147" r="2.7"/><circle cx="125" cy="147" r="2.7"/><circle cx="146" cy="147" r="2.7"/><circle cx="167" cy="147" r="2.7"/><circle cx="188" cy="147" r="2.7"/><circle cx="209" cy="147" r="2.7"/><circle cx="230" cy="147" r="2.7"/><circle cx="251" cy="147" r="2.7"/><circle cx="272" cy="147" r="2.7"/><circle cx="293" cy="147" r="2.7"/><circle cx="314" cy="147" r="2.7"/><circle cx="335" cy="147" r="2.7"/><circle cx="356" cy="147" r="2.7"/><circle cx="377" cy="147" r="2.7"/><circle cx="398" cy="147" r="2.7"/><circle cx="419" cy="147" r="2.7"/><circle cx="440" cy="147" r="2.7"/><circle cx="461" cy="147" r="2.7"/><circle cx="482" cy="147" r="2.7"/><circle cx="503" cy="147" r="2.7"/><circle cx="524" cy="147" r="2.7"/><circle cx="545" cy="147" r="2.7"/></g>
+  <rect x="296" y="118" width="8" height="24" fill="url(#bnChromeH)"/><rect x="346" y="118" width="8" height="24" fill="url(#bnChromeH)"/>
+  <path d="M450,36 l14,-10 v76 l-14,18 Z" fill="#b2373d"/>
+  <path d="M464,26 H214 l-14,10 H450 Z" fill="#ee7573"/>
+  <rect x="200" y="36" width="250" height="84" rx="12" fill="#d9504f" stroke="#8f2a31" stroke-width="2"/>
+  <rect x="206" y="42" width="238" height="72" rx="9" fill="url(#bnChrome)" stroke="#6c7a82" stroke-width="1.4"/>
+  <rect x="210" y="46" width="230" height="64" rx="6" fill="url(#bnSign)"/>
+  <rect x="216" y="52" width="218" height="52" rx="6" fill="#ffd37a" opacity=".45" filter="url(#bnGlow)"/>
+  <rect x="210" y="46" width="230" height="22" rx="6" fill="#fff" opacity=".35"/>
+  <g fill="url(#bnBulb)" stroke="#b8732a" stroke-width=".7"><circle cx="214" cy="39.5" r="3.3"/><circle cx="214" cy="116.5" r="3.3"/><circle cx="236" cy="39.5" r="3.3"/><circle cx="236" cy="116.5" r="3.3"/><circle cx="258" cy="39.5" r="3.3"/><circle cx="258" cy="116.5" r="3.3"/><circle cx="280" cy="39.5" r="3.3"/><circle cx="280" cy="116.5" r="3.3"/><circle cx="302" cy="39.5" r="3.3"/><circle cx="302" cy="116.5" r="3.3"/><circle cx="324" cy="39.5" r="3.3"/><circle cx="324" cy="116.5" r="3.3"/><circle cx="346" cy="39.5" r="3.3"/><circle cx="346" cy="116.5" r="3.3"/><circle cx="368" cy="39.5" r="3.3"/><circle cx="368" cy="116.5" r="3.3"/><circle cx="390" cy="39.5" r="3.3"/><circle cx="390" cy="116.5" r="3.3"/><circle cx="412" cy="39.5" r="3.3"/><circle cx="412" cy="116.5" r="3.3"/><circle cx="434" cy="39.5" r="3.3"/><circle cx="434" cy="116.5" r="3.3"/><circle cx="203.5" cy="58" r="3.3"/><circle cx="446.5" cy="58" r="3.3"/><circle cx="203.5" cy="78" r="3.3"/><circle cx="446.5" cy="78" r="3.3"/><circle cx="203.5" cy="98" r="3.3"/><circle cx="446.5" cy="98" r="3.3"/></g>
+  <text class="t-sign" x="325" y="90" text-anchor="middle" data-text="signText"></text>
+  <path d="M154,205 H248 L262,219 V381 L248,395 H154 L140,381 V219 Z" fill="url(#bnChrome)" stroke="#5d6b73" stroke-width="2.2"/>
+  <path d="M160,217 H242 L250,225 V375 H152 V225 Z" fill="url(#bnSign)" stroke="#8c9aa3" stroke-width="1.4"/>
+  <path d="M160,217 H196 L152,276 V225 Z" fill="#fff" opacity=".38"/>
+  <rect x="158" y="414" width="88" height="36" rx="8" fill="url(#bnChrome)" stroke="#5d6b73" stroke-width="1.8"/>
+  <rect x="190" y="420" width="6" height="24" rx="3" fill="#1b2a2c"/>
+  <circle cx="193" cy="432" r="9" fill="none" stroke="#e8f0f2" stroke-width="2" opacity=".9"/>
+  <circle cx="174" cy="432" r="6.500" fill="url(#bnChrome)" stroke="#5d6b73" stroke-width="1.2"/>
+  <circle cx="225" cy="432" r="6.500" fill="url(#bnBulb)" stroke="#b8732a" stroke-width="1"/>
+  <rect x="140" y="636" width="124" height="28" rx="6" fill="#1b2a2c" stroke="url(#bnChromeH)" stroke-width="4"/>
+  <rect x="176" y="640" width="52" height="24" rx="2" fill="#fff4d6" stroke="#b9a37a" stroke-width="1"/>
+  <g fill="#2a2a2a" opacity=".75"><rect x="181" y="644" width="14" height="10"/><rect x="198" y="644" width="14" height="10"/></g>
+  <g class="tk-anim"><g transform="translate(470 748) rotate(8)">
+    <path d="M0,0 H92 V12 a5,5 0 0 0 0,10 V34 H0 V22 a5,5 0 0 0 0,-10 Z" fill="#fff4d6" stroke="#b9852f" stroke-width="1.6"/>
+    <path d="M8,6.500 H84" stroke="#d9504f" stroke-width="1.6" stroke-dasharray="4 3"/>
+    <text class="t-type" x="46" y="24" text-anchor="middle" fill="#7a2f33">admit one</text>
+  </g></g>
+</g>
+<!-- pastel washes, shifted a little off the pencil lines -->
+        <g class="wash bold" transform="translate(4 5)" filter="url(#wobble)">
           <rect class="w-beige" x="200" y="36" width="250" height="84" />
           <rect class="w-beige" x="90" y="154" width="470" height="556" />
           <rect class="w-roof" x="80" y="140" width="490" height="14" />
@@ -3878,7 +3945,7 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
         </g>
 
         <!-- pencil linework -->
-        <g class="lines" filter="url(#wobble)">
+        <g class="lines bold" filter="url(#wobble)">
           <!-- sign -->
           <rect class="ln" x="200" y="36" width="250" height="84" />
           <rect class="ln" x="210" y="46" width="230" height="64" />
@@ -4090,68 +4157,117 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
 
   <!-- ====================== 2. SETUP ====================== -->
   <section class="screen scr-page" id="screen-ldr" data-screen="ldr" hidden aria-labelledby="ldrTitle">
-    <div class="pg-wrap">
-      <header class="pg-head"><h1 class="title" id="ldrTitle">Long-distance booth</h1><p class="lede">Take photo-booth strips together, even when you are oceans apart.</p></header>
-      <div class="ldr-hero">
-        <svg class="ldr-art" viewBox="0 0 360 180" role="img" aria-label="Two cozy vintage photo booths far apart, joined by a dashed flight path with a paper airplane and a tiny love letter">
-<g transform="translate(118 96) scale(1)" shape-rendering="crispEdges" fill="#fff" stroke="#bcd9ee" stroke-width="2"><rect x="8" y="8" width="36" height="10"/><rect x="14" y="2" width="14" height="8"/><rect x="26" y="4" width="12" height="6"/></g><g transform="translate(196 112) scale(0.8)" shape-rendering="crispEdges" fill="#fff" stroke="#bcd9ee" stroke-width="2"><rect x="8" y="8" width="36" height="10"/><rect x="14" y="2" width="14" height="8"/><rect x="26" y="4" width="12" height="6"/></g><g transform="translate(8 6) scale(0.8)" shape-rendering="crispEdges" fill="#fff" stroke="#bcd9ee" stroke-width="2"><rect x="8" y="8" width="36" height="10"/><rect x="14" y="2" width="14" height="8"/><rect x="26" y="4" width="12" height="6"/></g><g transform="translate(268 4) scale(0.9)" shape-rendering="crispEdges" fill="#fff" stroke="#bcd9ee" stroke-width="2"><rect x="8" y="8" width="36" height="10"/><rect x="14" y="2" width="14" height="8"/><rect x="26" y="4" width="12" height="6"/></g>
-<g transform="translate(10 0)">
-<rect x="6" y="162" width="84" height="8" fill="#b98b5e" stroke="#3a3f4a" stroke-width="3"/>
-<rect x="10" y="50" width="76" height="114" fill="#f6ecd6" stroke="#3a3f4a" stroke-width="3"/>
-<rect x="2" y="34" width="92" height="18" rx="2" fill="#8ec9ee" stroke="#3a3f4a" stroke-width="3"/>
-<path d="M48 38l2.4 5 5.6.6-4.2 3.8 1.3 5.5-5.1-3-5.1 3 1.3-5.5-4.2-3.8 5.6-.6z" fill="#f4c95d" stroke="#3a3f4a" stroke-width="1.5" stroke-linejoin="round"/>
-<rect x="18" y="62" width="14" height="30" fill="#cfe8f8" stroke="#3a3f4a" stroke-width="2"/><path d="M20 66h10M20 72h10M20 78h10M20 84h10" stroke="#3a3f4a" stroke-width="1.5"/>
-<rect x="36" y="62" width="44" height="98" fill="#e9e2cf" stroke="#3a3f4a" stroke-width="3"/>
-<circle cx="58" cy="80" r="6" fill="#cfe8f8" stroke="#3a3f4a" stroke-width="2.5"/>
-<path d="M36 62h44v10q-5.5 6-11 0t-11 0-11 0z" fill="#8ec9ee" stroke="#3a3f4a" stroke-width="2.5" stroke-linejoin="round"/>
-<path d="M36 70q0 40 8 82h-8z" fill="#8ec9ee" stroke="#3a3f4a" stroke-width="2.5" stroke-linejoin="round"/>
-<path d="M80 70q0 40-8 82h8z" fill="#8ec9ee" stroke="#3a3f4a" stroke-width="2.5" stroke-linejoin="round"/>
-<path d="M44 152h28" stroke="#3a3f4a" stroke-width="2.5"/><path d="M48 152v8M68 152v8" stroke="#3a3f4a" stroke-width="2.5"/>
-<path d="M30 160v-0" /></g><g transform="translate(254 0)">
-<rect x="6" y="162" width="84" height="8" fill="#b98b5e" stroke="#3a3f4a" stroke-width="3"/>
-<rect x="10" y="50" width="76" height="114" fill="#f6ecd6" stroke="#3a3f4a" stroke-width="3"/>
-<rect x="2" y="34" width="92" height="18" rx="2" fill="#8ec9ee" stroke="#3a3f4a" stroke-width="3"/>
-<path d="M48 38l2.4 5 5.6.6-4.2 3.8 1.3 5.5-5.1-3-5.1 3 1.3-5.5-4.2-3.8 5.6-.6z" fill="#f4c95d" stroke="#3a3f4a" stroke-width="1.5" stroke-linejoin="round"/>
-<rect x="18" y="62" width="14" height="30" fill="#cfe8f8" stroke="#3a3f4a" stroke-width="2"/><path d="M20 66h10M20 72h10M20 78h10M20 84h10" stroke="#3a3f4a" stroke-width="1.5"/>
-<rect x="36" y="62" width="44" height="98" fill="#e9e2cf" stroke="#3a3f4a" stroke-width="3"/>
-<circle cx="58" cy="80" r="6" fill="#cfe8f8" stroke="#3a3f4a" stroke-width="2.5"/>
-<path d="M36 62h44v10q-5.5 6-11 0t-11 0-11 0z" fill="#f6ecd6" stroke="#3a3f4a" stroke-width="2.5" stroke-linejoin="round"/>
-<path d="M36 70q0 40 8 82h-8z" fill="#f6ecd6" stroke="#3a3f4a" stroke-width="2.5" stroke-linejoin="round"/>
-<path d="M80 70q0 40-8 82h8z" fill="#f6ecd6" stroke="#3a3f4a" stroke-width="2.5" stroke-linejoin="round"/>
-<path d="M44 152h28" stroke="#3a3f4a" stroke-width="2.5"/><path d="M48 152v8M68 152v8" stroke="#3a3f4a" stroke-width="2.5"/>
-<path d="M30 160v-0" /></g>
-<path d="M112 70Q180 -6 248 70" fill="none" stroke="#3a3f4a" stroke-width="2.6" stroke-dasharray="2 7" stroke-linecap="round"/>
-<g transform="translate(180 29) rotate(-6)"><path d="M-14 -2L14 -10 4 12 0 3z" fill="#fff" stroke="#3a3f4a" stroke-width="2.4" stroke-linejoin="round"/><path d="M0 3L14 -10" stroke="#3a3f4a" stroke-width="1.8"/><path d="M0 3l-1 8 5-5" fill="#cfe8f8" stroke="#3a3f4a" stroke-width="1.8" stroke-linejoin="round"/></g>
-<g transform="translate(148 40) rotate(-12)"><rect x="-9" y="-6" width="18" height="12" fill="#fbf7ee" stroke="#3a3f4a" stroke-width="2"/><path d="M-9 -6l9 7 9-7" fill="none" stroke="#3a3f4a" stroke-width="1.8"/><path d="M0 4l-3-2.6a1.8 1.8 0 0 1 3-1.8 1.8 1.8 0 0 1 3 1.8z" fill="#e8637a"/></g>
-<path d="M112 43l2.0 5.0 5.0 2.0-5.0 2.0-2.0 5.0-2.0-5.0-5.0-2.0 5.0-2.0z" fill="#f4c95d" stroke="#3a3f4a" stroke-width="1.4" stroke-linejoin="round"/><path d="M250 43l2.0 5.0 5.0 2.0-5.0 2.0-2.0 5.0-2.0-5.0-5.0-2.0 5.0-2.0z" fill="#f4c95d" stroke="#3a3f4a" stroke-width="1.4" stroke-linejoin="round"/><path d="M180 79l1.4 3.6 3.6 1.4-3.6 1.4-1.4 3.6-1.4-3.6-3.6-1.4 3.6-1.4z" fill="#fff" stroke="#3a3f4a" stroke-width="1.4" stroke-linejoin="round"/><path d="M332 15l1.4 3.6 3.6 1.4-3.6 1.4-1.4 3.6-1.4-3.6-3.6-1.4 3.6-1.4z" fill="#f4c95d" stroke="#3a3f4a" stroke-width="1.4" stroke-linejoin="round"/><path d="M34 15l1.4 3.6 3.6 1.4-3.6 1.4-1.4 3.6-1.4-3.6-3.6-1.4 3.6-1.4z" fill="#f4c95d" stroke="#3a3f4a" stroke-width="1.4" stroke-linejoin="round"/><path d="M150 146l1.1 2.9 2.9 1.1-2.9 1.1-1.1 2.9-1.1-2.9-2.9-1.1 2.9-1.1z" fill="#fff" stroke="#3a3f4a" stroke-width="1.4" stroke-linejoin="round"/><path d="M214 136l1.1 2.9 2.9 1.1-2.9 1.1-1.1 2.9-1.1-2.9-2.9-1.1 2.9-1.1z" fill="#f4c95d" stroke="#3a3f4a" stroke-width="1.4" stroke-linejoin="round"/>
-<path d="M0 170h360" stroke="#9cc79a" stroke-width="3" stroke-dasharray="6 4"/>
-</svg>
-        <div class="ldr-cta"><button type="button" class="btn btn--primary ldr-big" id="ldrCreate">Create a booth</button><button type="button" class="btn ldr-big" id="ldrJoin">Join a booth</button><button type="button" class="btn ldr-big ldr-group" id="ldrHalf">Other Half <small>send them your half</small></button><button type="button" class="btn ldr-big ldr-group" id="ldrGroup" aria-haspopup="dialog">Group booth <small>3&ndash;4 people</small></button></div>
-        <p class="ldr-note">Got an invite link? Just open it, type your name and you are in. No code needed.</p>
+    <div class="pg-wrap ld2">
+      <div class="ld2-hero" id="ld2Hero">
+        <div class="ld2-depth" aria-hidden="true"><span class="ld2-wm">Distance</span><span class="ld2-wm ld2-wm2">Together</span><i class="ld2-orb o1"></i><i class="ld2-orb o2"></i><i class="ld2-orb o3"></i></div>
+        <header class="ld2-head">
+          <span class="ld2-badge"><i aria-hidden="true">&#10022;</i>Duo &amp; Group &middot; across any distance</span>
+          <h1 class="title ld2-title" id="ldrTitle"><span>Long-distance</span> <em>booth</em></h1>
+          <p class="lede ld2-lede">Take photo-booth strips together, even when you are oceans apart.</p>
+          <span class="ld2-orn" aria-hidden="true"><b></b><i>&#10022;</i><b></b></span>
+        </header>
+        <div class="ld2-stage" aria-hidden="false">
+          <div class="ld2-frame"><div class="ld2-mat ld2-scene" role="img" aria-label="Two glossy photo booths on either side of a giant word CLOSE, joined by a glowing line of light across the clouds">
+            <span class="sc-sun" aria-hidden="true"></span>
+            <span class="sc-wm" aria-hidden="true">Close</span>
+            <span class="sc-cloud cb1" aria-hidden="true"></span><span class="sc-cloud cb2" aria-hidden="true"></span>
+            <svg class="sc-svg" viewBox="0 0 640 512" aria-hidden="true" focusable="false">
+              <defs>
+                <linearGradient id="scBody" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color:color-mix(in srgb,var(--ld-deep) 40%,#fff)"/><stop offset=".22" style="stop-color:color-mix(in srgb,var(--ld-deep) 78%,#fff)"/><stop offset=".7" style="stop-color:var(--ld-deep)"/><stop offset="1" style="stop-color:color-mix(in srgb,var(--ld-deep) 78%,#000)"/></linearGradient>
+                <linearGradient id="scSide" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color:color-mix(in srgb,var(--ld-deep) 62%,#000)"/><stop offset="1" style="stop-color:color-mix(in srgb,var(--ld-deep) 38%,#000)"/></linearGradient>
+                <linearGradient id="scGloss" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".38" stop-color="#fff" stop-opacity=".08"/><stop offset=".39" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".1"/></linearGradient>
+                <linearGradient id="scInside" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:color-mix(in srgb,var(--ld-deep) 25%,#1a0f10)"/><stop offset=".55" stop-color="#150d0e"/><stop offset="1" style="stop-color:color-mix(in srgb,#ffb454 30%,#150d0e)"/></linearGradient>
+                <linearGradient id="scCurtain" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color:color-mix(in srgb,#d8456b 70%,#000)"/><stop offset=".12" stop-color="#e65c80"/><stop offset=".26" style="stop-color:color-mix(in srgb,#d8456b 62%,#000)"/><stop offset=".4" stop-color="#e8688a"/><stop offset=".55" style="stop-color:color-mix(in srgb,#d8456b 60%,#000)"/><stop offset=".7" stop-color="#e65c80"/><stop offset=".85" style="stop-color:color-mix(in srgb,#d8456b 66%,#000)"/><stop offset="1" stop-color="#d94f74"/></linearGradient>
+                <linearGradient id="scGlass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2433"/><stop offset="1" stop-color="#05080d"/></linearGradient>
+                <linearGradient id="scSign" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffbe9"/><stop offset="1" stop-color="#ffd98a"/></linearGradient>
+                <linearGradient id="scGlow" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+                <linearGradient id="scRefl" gradientUnits="userSpaceOnUse" x1="0" y1="310" x2="0" y2="200"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+                <mask id="scReflM" maskUnits="userSpaceOnUse" x="-30" y="190" width="260" height="130"><rect x="-30" y="190" width="260" height="130" fill="url(#scRefl)"/></mask>
+                <radialGradient id="scFloor"><stop offset="0" stop-color="#000" stop-opacity=".5"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+                <filter id="scBlur4" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="4"/></filter>
+                <filter id="scBlur1" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation=".9"/></filter>
+                <filter id="scBlur9" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="9"/></filter>
+                <filter id="scMetal" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="1.1 .02" numOctaves="2" seed="4" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .22 0" result="w"/><feComposite in="w" in2="SourceGraphic" operator="in"/></filter>
+                <symbol id="scBooth" viewBox="0 0 170 320" overflow="visible">
+                  <polygon points="134,24 166,36 166,302 134,310" style="fill:url(#scSide)"/>
+                  <polygon points="134,24 166,36 166,302 134,310" fill="#000" opacity=".16"/>
+                  <rect x="12" y="22" width="122" height="288" rx="9" style="fill:url(#scBody)"/>
+                  <rect x="12" y="22" width="122" height="288" rx="9" fill="#fff" filter="url(#scMetal)"/>
+                  <rect x="12" y="22" width="122" height="288" rx="9" style="fill:url(#scGloss)"/>
+                  <rect x="18" y="30" width="3" height="270" rx="1.5" fill="#fff" opacity=".42"/>
+                  <rect x="22" y="2" width="102" height="30" rx="8" style="fill:url(#scSign)"/>
+                  <rect x="22" y="2" width="102" height="30" rx="8" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.5"/>
+                  <circle cx="73" cy="17" r="8.5" fill="none" stroke="#b86a2c" stroke-width="2.4"/><circle cx="73" cy="17" r="3.2" fill="#b86a2c"/><circle cx="46" cy="17" r="2.2" fill="#d86a4a"/><circle cx="100" cy="17" r="2.2" fill="#d86a4a"/>
+                  <rect x="22" y="2" width="102" height="30" rx="8" fill="#ffe9a8" opacity=".5" filter="url(#scBlur9)"/>
+                  <rect x="30" y="40" width="86" height="20" rx="5" style="fill:url(#scGlass)"/>
+                  <circle cx="73" cy="50" r="6.5" fill="#0a0f18" stroke="#6d7b92" stroke-width="1.3"/><circle cx="71" cy="48" r="2" fill="#fff" opacity=".85"/>
+                  <circle cx="42" cy="50" r="1.8" fill="#6ee59a"/><circle cx="104" cy="50" r="1.8" fill="#ff7a6e"/>
+                  <rect x="30" y="68" width="86" height="190" rx="5" style="fill:url(#scInside)"/>
+                  <ellipse cx="73" cy="236" rx="22" ry="6" fill="#000" opacity=".5"/><rect x="62" y="222" width="22" height="14" rx="4" fill="#2a1a1c"/>
+                  <rect x="30" y="68" width="40" height="190" rx="5" style="fill:url(#scCurtain)"/>
+                  <rect x="102" y="68" width="14" height="190" rx="4" style="fill:url(#scCurtain)"/>
+                  <rect x="30" y="68" width="86" height="8" rx="3" fill="#000" opacity=".28"/>
+                  <rect x="30" y="68" width="86" height="190" rx="5" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1.5"/>
+                  <rect x="30" y="68" width="86" height="190" rx="5" style="fill:url(#scGloss)" opacity=".5"/>
+                  <rect x="44" y="268" width="58" height="9" rx="3" fill="#0a0d12"/>
+                  <g transform="rotate(-4 62 290)"><rect x="52" y="271" width="20" height="40" rx="1.5" fill="#fffdf6"/><rect x="55" y="274" width="14" height="10" fill="#9aa7b8"/><rect x="55" y="286" width="14" height="10" fill="#8795a8"/><rect x="55" y="298" width="14" height="10" fill="#9aa7b8"/></g>
+                  <rect x="8" y="302" width="130" height="10" rx="3" fill="#000" opacity=".4"/>
+                </symbol>
+              </defs>
+              <g class="sc-bk" style="translate:calc(var(--px,0) * 5px) calc(var(--py,0) * 3px)">
+                <ellipse cx="440" cy="404" rx="90" ry="12" fill="url(#scFloor)"/>
+                <g transform="translate(396 416) scale(.8,-.8) translate(0 -310)" mask="url(#scReflM)" opacity=".5"><use href="#scBooth" width="170" height="320"/></g>
+                <g filter="url(#scBlur1)"><use href="#scBooth" width="170" height="320" transform="translate(396 150) scale(.8)"/></g>
+              </g>
+              <path id="scTrail" d="M236 122 Q330 6 436 152" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2.4" stroke-dasharray="1 9" stroke-linecap="round"/>
+              <path d="M236 122 Q330 6 436 152" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="7" filter="url(#scBlur4)"/>
+              <circle r="5" fill="#fff"><animateMotion dur="4.2s" repeatCount="indefinite" path="M236 122 Q330 6 436 152"/></circle>
+              <circle r="14" fill="#fff" opacity=".45" filter="url(#scBlur4)"><animateMotion dur="4.2s" repeatCount="indefinite" path="M236 122 Q330 6 436 152"/></circle>
+              <g class="sc-fg" style="translate:calc(var(--px,0) * -9px) calc(var(--py,0) * -5px)">
+                <ellipse cx="196" cy="470" rx="124" ry="15" fill="url(#scFloor)"/>
+                <g transform="translate(296 484) scale(-1.15,-1.15) translate(0 -310)" mask="url(#scReflM)" opacity=".5"><use href="#scBooth" width="170" height="320"/></g>
+                <use href="#scBooth" width="170" height="320" transform="translate(296 114) scale(-1.15,1.15)"/>
+              </g>
+              <g class="sc-bokeh" style="translate:calc(var(--px,0) * -22px) calc(var(--py,0) * -12px)" filter="url(#scBlur4)"><circle cx="52" cy="400" r="20" fill="#fff" opacity=".35"/><circle cx="596" cy="330" r="26" fill="#fff" opacity=".28"/><circle cx="560" cy="470" r="14" fill="#fff" opacity=".4"/><circle cx="96" cy="140" r="12" fill="#fff" opacity=".3"/><circle cx="34" cy="250" r="9" fill="#fff" opacity=".3"/></g>
+            </svg>
+            <span class="sc-cloud cf1" aria-hidden="true"></span><span class="sc-cloud cf2" aria-hidden="true"></span><span class="sc-cloud cf3" aria-hidden="true"></span>
+            <span class="sc-chip ca" aria-hidden="true">Booth A</span><span class="sc-chip cbb" aria-hidden="true">Booth B</span>
+          </div></div>
+          <p class="ld2-plaque" aria-hidden="true"><i>No. 01</i> Two booths, one strip</p>
+        </div>
+        <div class="ld2-dock">
+          <div class="ld2-deck">
+            <button type="button" class="ld2-card ld2-card--main" id="ldrCreate"><i class="ld2-ico" aria-hidden="true"><svg viewBox="0 0 48 48" focusable="false" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="6" width="30" height="36" rx="3"/><path d="M9 15h30"/><circle cx="24" cy="29" r="6"/><path d="M24 26v6M21 29h6"/></svg></i><span class="ld2-t">Create a booth</span><small>start a room &amp; invite</small><span class="ld2-go" aria-hidden="true">&rarr;</span></button>
+            <button type="button" class="ld2-card" id="ldrJoin"><i class="ld2-ico" aria-hidden="true"><svg viewBox="0 0 48 48" focusable="false" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="17" cy="24" r="8"/><path d="M25 24h17M36 24v7M30 24v5"/></svg></i><span class="ld2-t">Join a booth</span><small>use a code or link</small><span class="ld2-go" aria-hidden="true">&rarr;</span></button>
+            <button type="button" class="ld2-card ld2-card--alt" id="ldrHalf"><i class="ld2-ico" aria-hidden="true"><svg viewBox="0 0 48 48" focusable="false" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="6" width="32" height="36" rx="3"/><path d="M24 6v36" stroke-dasharray="3 4"/><circle cx="16" cy="19" r="4"/><path d="M10 34c1-5 11-5 12 0"/><path d="M31 14l4 4-4 4"/></svg></i><span class="ld2-t">Other Half</span><small>send them your half</small><span class="ld2-go" aria-hidden="true">&rarr;</span></button>
+            <button type="button" class="ld2-card ld2-card--alt" id="ldrGroup" aria-haspopup="dialog"><i class="ld2-ico" aria-hidden="true"><svg viewBox="0 0 48 48" focusable="false" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="14" cy="17" r="5"/><circle cx="34" cy="17" r="5"/><circle cx="24" cy="31" r="5"/><path d="M6 40c1-6 15-6 16 0M26 40c1-6 15-6 16 0" /><path d="M16 22l6 4M32 22l-6 4" opacity=".5"/></svg></i><span class="ld2-t">Group booth</span><small>3&ndash;4 people</small><span class="ld2-go" aria-hidden="true">&rarr;</span></button>
+          </div>
+          <p class="ld2-note"><i aria-hidden="true">&#9993;</i><span>Got an invite link? Just open it, type your name and you are in. No code needed.</span></p>
+        </div>
       </div>
-      <section class="ldr-sec" aria-labelledby="ldrHow">
-        <h2 id="ldrHow">How it works</h2>
-        <ol class="ldr-steps">
-          <li><b>Create and name yourself</b><span>Tap <em>Create a booth</em> and type your name or nickname. Your booth is called &ldquo;&lt;Name&gt;&rsquo;s Party&rdquo;. No layout yet.</span></li>
-          <li><b>Send the invite</b><span>In the lobby you see your own live camera. Tap <em>Copy</em> and send the link (or the short code) to your person.</span></li>
-          <li><b>Wait for them to join</b><span>When they arrive, their live camera shows up next to yours with both names, and the <em>Next</em> button lights up.</span></li>
-          <li><b>Pick a layout together</b><span>Tap <em>Next</em>. Choose a strip, including the wide 3&times;6 long-distance strip. A mini video call stays on screen while you choose.</span></li>
-          <li><b>Smile at the same time</b><span>The countdown is shared, so you both shoot together. Each of you fills your own half of every frame.</span></li>
-          <li><b>Edit and keep it</b><span>Pick a template, add stickers and words, and watch each other&rsquo;s changes live. Then save your strip.</span></li>
-        </ol>
-        <p class="ldr-join-how"><b>Joining someone else?</b> Tap <em>Join a booth</em>, type your name, then the booth code. If you opened their invite link, the code is already filled in, so you only add your name.</p>
+      <section class="ld2-sec" aria-labelledby="ldrHow">
+        <div class="ld2-sh"><span class="ld2-kick">Six easy steps</span><h2 id="ldrHow">How it works</h2></div>
+        <ol class="ld2-steps">
+          <li style="--i:0"><b>Create and name yourself</b><span>Tap <em>Create a booth</em> and type your name or nickname. Your booth is called &ldquo;&lt;Name&gt;&rsquo;s Party&rdquo;. No layout yet.</span></li>
+          <li style="--i:1"><b>Send the invite</b><span>In the lobby you see your own live camera. Tap <em>Copy</em> and send the link (or the short code) to your person.</span></li>
+          <li style="--i:2"><b>Wait for them to join</b><span>When they arrive, their live camera shows up next to yours with both names, and the <em>Next</em> button lights up.</span></li>
+          <li style="--i:3"><b>Pick a layout together</b><span>Tap <em>Next</em>. Choose a strip, including the wide 3&times;6 long-distance strip. A mini video call stays on screen while you choose.</span></li>
+          <li style="--i:4"><b>Smile at the same time</b><span>The countdown is shared, so you both shoot together. Each of you fills your own half of every frame.</span></li>
+          <li style="--i:5"><b>Edit and keep it</b><span>Pick a template, add stickers and words, and watch each other&rsquo;s changes live. Then save your strip.</span></li>
+          </ol>
+        <p class="ld2-join"><b>Joining someone else?</b> Tap <em>Join a booth</em>, type your name, then the booth code. If you opened their invite link, the code is already filled in, so you only add your name.</p>
       </section>
-      <section class="ldr-sec" aria-labelledby="ldrFor">
-        <h2 id="ldrFor">Who is it for?</h2>
-        <ul class="ldr-for">
-          <li><i class="ldr-ic" aria-hidden="true"><svg viewBox="0 0 64 64" focusable="false"><circle cx="32" cy="32" r="30" fill="#dff0fb" stroke="#3a3f4a" stroke-width="2.5"/><g transform="translate(25 33) rotate(-14)"><rect x="-8" y="-20" width="16" height="40" rx="1.5" fill="#f6ecd6" stroke="#3a3f4a" stroke-width="2"/><rect x="-5" y="-17" width="10" height="8" fill="#fff" stroke="#3a3f4a" stroke-width="1.2"/><rect x="-5" y="-6" width="10" height="8" fill="#cfe8f8" stroke="#3a3f4a" stroke-width="1.2"/><rect x="-5" y="5" width="10" height="8" fill="#fff" stroke="#3a3f4a" stroke-width="1.2"/></g><g transform="translate(39 33) rotate(14)"><rect x="-8" y="-20" width="16" height="40" rx="1.5" fill="#8ec9ee" stroke="#3a3f4a" stroke-width="2"/><rect x="-5" y="-17" width="10" height="8" fill="#fff" stroke="#3a3f4a" stroke-width="1.2"/><rect x="-5" y="-6" width="10" height="8" fill="#cfe8f8" stroke="#3a3f4a" stroke-width="1.2"/><rect x="-5" y="5" width="10" height="8" fill="#fff" stroke="#3a3f4a" stroke-width="1.2"/></g><path d="M32 40l-4-3.4a2.4 2.4 0 0 1 4-2.4 2.4 2.4 0 0 1 4 2.4z" fill="#e8637a" stroke="#3a3f4a" stroke-width="1.6" stroke-linejoin="round"/><path d="M14 11l1.4 3.6 3.6 1.4-3.6 1.4-1.4 3.6-1.4-3.6-3.6-1.4 3.6-1.4z" fill="#f4c95d" stroke="#3a3f4a" stroke-width="1.4" stroke-linejoin="round"/><path d="M52 46l1.1 2.9 2.9 1.1-2.9 1.1-1.1 2.9-1.1-2.9-2.9-1.1 2.9-1.1z" fill="#fff" stroke="#3a3f4a" stroke-width="1.4" stroke-linejoin="round"/></svg></i><b>Couples in a long-distance relationship</b><span>Date-night strips even when you are in different time zones.</span></li>
-          <li><i class="ldr-ic" aria-hidden="true"><svg viewBox="0 0 64 64" focusable="false"><circle cx="32" cy="32" r="30" fill="#dff0fb" stroke="#3a3f4a" stroke-width="2.5"/><g transform="translate(21 36) rotate(-12)"><path d="M-9 -10h18l-3 26h-12z" fill="#fff" fill-opacity=".8" stroke="#3a3f4a" stroke-width="2" stroke-linejoin="round"/><path d="M-8 -2h16l-1.6 18h-12.8z" fill="#b98b5e"/><rect x="-10" y="-13" width="20" height="4" rx="1.5" fill="#f6ecd6" stroke="#3a3f4a" stroke-width="2"/><path d="M2 -13l4-10" stroke="#e8637a" stroke-width="2.6" stroke-linecap="round"/><rect x="-5" y="2" width="4" height="4" fill="#fff" stroke="#3a3f4a" stroke-width="1"/><rect x="1" y="7" width="4" height="4" fill="#fff" stroke="#3a3f4a" stroke-width="1"/></g><g transform="translate(43 36) rotate(12)"><path d="M-9 -10h18l-3 26h-12z" fill="#fff" fill-opacity=".8" stroke="#3a3f4a" stroke-width="2" stroke-linejoin="round"/><path d="M-8 -2h16l-1.6 18h-12.8z" fill="#d8b48a"/><rect x="-10" y="-13" width="20" height="4" rx="1.5" fill="#f6ecd6" stroke="#3a3f4a" stroke-width="2"/><path d="M2 -13l4-10" stroke="#e8637a" stroke-width="2.6" stroke-linecap="round"/><rect x="-5" y="2" width="4" height="4" fill="#fff" stroke="#3a3f4a" stroke-width="1"/><rect x="1" y="7" width="4" height="4" fill="#fff" stroke="#3a3f4a" stroke-width="1"/></g><path d="M32 16l1.7 4.3 4.3 1.7-4.3 1.7-1.7 4.3-1.7-4.3-4.3-1.7 4.3-1.7z" fill="#f4c95d" stroke="#3a3f4a" stroke-width="1.4" stroke-linejoin="round"/><path d="M52 10.5l1.0 2.5 2.5 1.0-2.5 1.0-1.0 2.5-1.0-2.5-2.5-1.0 2.5-1.0z" fill="#fff" stroke="#3a3f4a" stroke-width="1.4" stroke-linejoin="round"/><path d="M12 48.5l1.0 2.5 2.5 1.0-2.5 1.0-1.0 2.5-1.0-2.5-2.5-1.0 2.5-1.0z" fill="#fff" stroke="#3a3f4a" stroke-width="1.4" stroke-linejoin="round"/></svg></i><b>Long-distance best friends</b><span>Matching strips for the friends who moved away.</span></li>
-          <li><i class="ldr-ic" aria-hidden="true"><svg viewBox="0 0 64 64" focusable="false"><circle cx="32" cy="32" r="30" fill="#dff0fb" stroke="#3a3f4a" stroke-width="2.5"/><rect x="19" y="14" width="6" height="12" fill="#b98b5e" stroke="#3a3f4a" stroke-width="2"/><path d="M12 32L32 16l20 16z" fill="#e8637a" stroke="#3a3f4a" stroke-width="2.4" stroke-linejoin="round"/><rect x="16" y="32" width="32" height="20" fill="#f6ecd6" stroke="#3a3f4a" stroke-width="2.4"/><rect x="20" y="36" width="11" height="10" fill="#f9dc7a" stroke="#3a3f4a" stroke-width="2"/><path d="M25.5 36v10M20 41h11" stroke="#3a3f4a" stroke-width="1.4"/><rect x="36" y="40" width="8" height="12" rx="4" ry="0" fill="#8ec9ee" stroke="#3a3f4a" stroke-width="2"/><g shape-rendering="crispEdges" fill="#fff" stroke="#bcd9ee" stroke-width="1.5"><rect x="38" y="12" width="14" height="5"/><rect x="42" y="9" width="6" height="4"/></g><path d="M12 18l1.1 2.9 2.9 1.1-2.9 1.1-1.1 2.9-1.1-2.9-2.9-1.1 2.9-1.1z" fill="#f4c95d" stroke="#3a3f4a" stroke-width="1.4" stroke-linejoin="round"/><path d="M54 22.5l1.0 2.5 2.5 1.0-2.5 1.0-1.0 2.5-1.0-2.5-2.5-1.0 2.5-1.0z" fill="#f4c95d" stroke="#3a3f4a" stroke-width="1.4" stroke-linejoin="round"/></svg></i><b>Family and relatives abroad</b><span>Parents, siblings and cousins together in one frame again.</span></li>
-          <li><i class="ldr-ic" aria-hidden="true"><svg viewBox="0 0 64 64" focusable="false"><circle cx="32" cy="32" r="30" fill="#dff0fb" stroke="#3a3f4a" stroke-width="2.5"/><path d="M14 38v-6a18 18 0 0 1 36 0v6" fill="none" stroke="#3a3f4a" stroke-width="6" stroke-linecap="round"/><path d="M14 38v-6a18 18 0 0 1 36 0v6" fill="none" stroke="#8ec9ee" stroke-width="2.6" stroke-linecap="round"/><rect x="9" y="34" width="10" height="17" rx="4" fill="#e8637a" stroke="#3a3f4a" stroke-width="2.2"/><rect x="45" y="34" width="10" height="17" rx="4" fill="#e8637a" stroke="#3a3f4a" stroke-width="2.2"/><path d="M32 28l2.2 5.8 5.8 2.2-5.8 2.2-2.2 5.8-2.2-5.8-5.8-2.2 5.8-2.2z" fill="#f4c95d" stroke="#3a3f4a" stroke-width="1.4" stroke-linejoin="round"/><g shape-rendering="crispEdges" fill="#f4c95d" stroke="#3a3f4a" stroke-width="1"><rect x="14" y="12" width="4" height="4"/><rect x="48" y="14" width="4" height="4"/><rect x="30" y="54" width="4" height="4"/></g></svg></i><b>Online hangout buddies</b><span>Game night, study calls and virtual parties with a keepsake at the end.</span></li>
+      <section class="ld2-sec" aria-labelledby="ldrFor">
+        <div class="ld2-sh"><span class="ld2-kick">Made for</span><h2 id="ldrFor">Who is it for?</h2></div>
+        <ul class="ld2-for">
+          <li><i class="ld2-ic" aria-hidden="true"><svg viewBox="0 0 64 64" focusable="false"><circle cx="32" cy="32" r="30" fill="#dff0fb" stroke="#3a3f4a" stroke-width="2.5"/><g transform="translate(25 33) rotate(-14)"><rect x="-8" y="-20" width="16" height="40" rx="1.5" fill="#f6ecd6" stroke="#3a3f4a" stroke-width="2"/><rect x="-5" y="-17" width="10" height="8" fill="#fff" stroke="#3a3f4a" stroke-width="1.2"/><rect x="-5" y="-6" width="10" height="8" fill="#cfe8f8" stroke="#3a3f4a" stroke-width="1.2"/><rect x="-5" y="5" width="10" height="8" fill="#fff" stroke="#3a3f4a" stroke-width="1.2"/></g><g transform="translate(39 33) rotate(14)"><rect x="-8" y="-20" width="16" height="40" rx="1.5" fill="#8ec9ee" stroke="#3a3f4a" stroke-width="2"/><rect x="-5" y="-17" width="10" height="8" fill="#fff" stroke="#3a3f4a" stroke-width="1.2"/><rect x="-5" y="-6" width="10" height="8" fill="#cfe8f8" stroke="#3a3f4a" stroke-width="1.2"/><rect x="-5" y="5" width="10" height="8" fill="#fff" stroke="#3a3f4a" stroke-width="1.2"/></g><path d="M32 40l-4-3.4a2.4 2.4 0 0 1 4-2.4 2.4 2.4 0 0 1 4 2.4z" fill="#e8637a" stroke="#3a3f4a" stroke-width="1.6" stroke-linejoin="round"/><path d="M14 11l1.4 3.6 3.6 1.4-3.6 1.4-1.4 3.6-1.4-3.6-3.6-1.4 3.6-1.4z" fill="#f4c95d" stroke="#3a3f4a" stroke-width="1.4" stroke-linejoin="round"/><path d="M52 46l1.1 2.9 2.9 1.1-2.9 1.1-1.1 2.9-1.1-2.9-2.9-1.1 2.9-1.1z" fill="#fff" stroke="#3a3f4a" stroke-width="1.4" stroke-linejoin="round"/></svg></i><b>Couples in a long-distance relationship</b><span>Date-night strips even when you are in different time zones.</span></li>
+          <li><i class="ld2-ic" aria-hidden="true"><svg viewBox="0 0 64 64" focusable="false"><circle cx="32" cy="32" r="30" fill="#dff0fb" stroke="#3a3f4a" stroke-width="2.5"/><g transform="translate(21 36) rotate(-12)"><path d="M-9 -10h18l-3 26h-12z" fill="#fff" fill-opacity=".8" stroke="#3a3f4a" stroke-width="2" stroke-linejoin="round"/><path d="M-8 -2h16l-1.6 18h-12.8z" fill="#b98b5e"/><rect x="-10" y="-13" width="20" height="4" rx="1.5" fill="#f6ecd6" stroke="#3a3f4a" stroke-width="2"/><path d="M2 -13l4-10" stroke="#e8637a" stroke-width="2.6" stroke-linecap="round"/><rect x="-5" y="2" width="4" height="4" fill="#fff" stroke="#3a3f4a" stroke-width="1"/><rect x="1" y="7" width="4" height="4" fill="#fff" stroke="#3a3f4a" stroke-width="1"/></g><g transform="translate(43 36) rotate(12)"><path d="M-9 -10h18l-3 26h-12z" fill="#fff" fill-opacity=".8" stroke="#3a3f4a" stroke-width="2" stroke-linejoin="round"/><path d="M-8 -2h16l-1.6 18h-12.8z" fill="#d8b48a"/><rect x="-10" y="-13" width="20" height="4" rx="1.5" fill="#f6ecd6" stroke="#3a3f4a" stroke-width="2"/><path d="M2 -13l4-10" stroke="#e8637a" stroke-width="2.6" stroke-linecap="round"/><rect x="-5" y="2" width="4" height="4" fill="#fff" stroke="#3a3f4a" stroke-width="1"/><rect x="1" y="7" width="4" height="4" fill="#fff" stroke="#3a3f4a" stroke-width="1"/></g><path d="M32 16l1.7 4.3 4.3 1.7-4.3 1.7-1.7 4.3-1.7-4.3-4.3-1.7 4.3-1.7z" fill="#f4c95d" stroke="#3a3f4a" stroke-width="1.4" stroke-linejoin="round"/><path d="M52 10.5l1.0 2.5 2.5 1.0-2.5 1.0-1.0 2.5-1.0-2.5-2.5-1.0 2.5-1.0z" fill="#fff" stroke="#3a3f4a" stroke-width="1.4" stroke-linejoin="round"/><path d="M12 48.5l1.0 2.5 2.5 1.0-2.5 1.0-1.0 2.5-1.0-2.5-2.5-1.0 2.5-1.0z" fill="#fff" stroke="#3a3f4a" stroke-width="1.4" stroke-linejoin="round"/></svg></i><b>Long-distance best friends</b><span>Matching strips for the friends who moved away.</span></li>
+          <li><i class="ld2-ic" aria-hidden="true"><svg viewBox="0 0 64 64" focusable="false"><circle cx="32" cy="32" r="30" fill="#dff0fb" stroke="#3a3f4a" stroke-width="2.5"/><rect x="19" y="14" width="6" height="12" fill="#b98b5e" stroke="#3a3f4a" stroke-width="2"/><path d="M12 32L32 16l20 16z" fill="#e8637a" stroke="#3a3f4a" stroke-width="2.4" stroke-linejoin="round"/><rect x="16" y="32" width="32" height="20" fill="#f6ecd6" stroke="#3a3f4a" stroke-width="2.4"/><rect x="20" y="36" width="11" height="10" fill="#f9dc7a" stroke="#3a3f4a" stroke-width="2"/><path d="M25.5 36v10M20 41h11" stroke="#3a3f4a" stroke-width="1.4"/><rect x="36" y="40" width="8" height="12" rx="4" ry="0" fill="#8ec9ee" stroke="#3a3f4a" stroke-width="2"/><g shape-rendering="crispEdges" fill="#fff" stroke="#bcd9ee" stroke-width="1.5"><rect x="38" y="12" width="14" height="5"/><rect x="42" y="9" width="6" height="4"/></g><path d="M12 18l1.1 2.9 2.9 1.1-2.9 1.1-1.1 2.9-1.1-2.9-2.9-1.1 2.9-1.1z" fill="#f4c95d" stroke="#3a3f4a" stroke-width="1.4" stroke-linejoin="round"/><path d="M54 22.5l1.0 2.5 2.5 1.0-2.5 1.0-1.0 2.5-1.0-2.5-2.5-1.0 2.5-1.0z" fill="#f4c95d" stroke="#3a3f4a" stroke-width="1.4" stroke-linejoin="round"/></svg></i><b>Family and relatives abroad</b><span>Parents, siblings and cousins together in one frame again.</span></li>
+          <li><i class="ld2-ic" aria-hidden="true"><svg viewBox="0 0 64 64" focusable="false"><circle cx="32" cy="32" r="30" fill="#dff0fb" stroke="#3a3f4a" stroke-width="2.5"/><path d="M14 38v-6a18 18 0 0 1 36 0v6" fill="none" stroke="#3a3f4a" stroke-width="6" stroke-linecap="round"/><path d="M14 38v-6a18 18 0 0 1 36 0v6" fill="none" stroke="#8ec9ee" stroke-width="2.6" stroke-linecap="round"/><rect x="9" y="34" width="10" height="17" rx="4" fill="#e8637a" stroke="#3a3f4a" stroke-width="2.2"/><rect x="45" y="34" width="10" height="17" rx="4" fill="#e8637a" stroke="#3a3f4a" stroke-width="2.2"/><path d="M32 28l2.2 5.8 5.8 2.2-5.8 2.2-2.2 5.8-2.2-5.8-5.8-2.2 5.8-2.2z" fill="#f4c95d" stroke="#3a3f4a" stroke-width="1.4" stroke-linejoin="round"/><g shape-rendering="crispEdges" fill="#f4c95d" stroke="#3a3f4a" stroke-width="1"><rect x="14" y="12" width="4" height="4"/><rect x="48" y="14" width="4" height="4"/><rect x="30" y="54" width="4" height="4"/></g></svg></i><b>Online hangout buddies</b><span>Game night, study calls and virtual parties with a keepsake at the end.</span></li>
         </ul>
       </section>
-      <section class="ldr-sec ldr-tips" aria-labelledby="ldrTips">
-        <h2 id="ldrTips">Good to know</h2>
+      <section class="ld2-sec ld2-tips" aria-labelledby="ldrTips">
+        <div class="ld2-sh"><span class="ld2-kick">Before you start</span><h2 id="ldrTips">Good to know</h2></div>
         <ul><li>Allow the camera and microphone when your browser asks.</li><li>A steady Wi-Fi or mobile connection keeps the video smooth.</li><li>Your video and voice go straight to your person. Nothing is recorded on a server.</li></ul>
       </section>
     </div>
@@ -6698,6 +6814,7 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
     const el = $('screen-' + name);
     el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
     window.scrollTo(0, 0);
+    if (name === 'setup') { try { lcEnter(); } catch (e) { /* the watchdog still centres it */ } }   /* Part 129: chosen + centred before the first paint */
     if (typeof fcSync === 'function') fcSync();
     try { if (window.__denRoute) window.__denRoute(name); } catch (e) { /* the address bar is optional */ }
   }
@@ -13946,7 +14063,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     let n = 0; LC.busy = true; const st0 = lcStamp(); const step = () => {
       if (tok !== lcDrawTok) return; const t0 = performance.now();
       while (n < jobs.length && performance.now() - t0 < 22) { const j = jobs[n++]; try { tplThumb(j.c, j.lid, j.tid); if (j.c.width > 1 && j.c.height > 1) { j.lab.style.setProperty('--ar', (j.c.width / j.c.height).toFixed(4)); j.c.setAttribute('data-ok', '1'); j.c.setAttribute('data-sv', st0); } } catch (e) { /* the card keeps its blank paper */ } }
-      lcSize(); if (n < jobs.length) setTimeout(step, 14); else { LC.busy = false; lcCenter(true); lcHeal(700); }
+      lcSize(); if (!LC.touched && document.body.dataset.screen === 'setup') { try { lcLock(); } catch (e) { /* ignore */ } } if (n < jobs.length) setTimeout(step, 14); else { LC.busy = false; lcCenter(true); lcHeal(700); }
     };
     setTimeout(step, 30);
   }
@@ -14056,20 +14173,38 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { try { Array.from(($('layoutChoices') || { children: [] }).children).forEach((c) => { c.dataset.rt = '0'; }); } catch (e) { /* ignore */ } lcHeal(250); } });
   let lcEnterT = [], lcPrev = '';
+  /* Part 129: ONE synchronous, instant entry. The strip is hidden (opacity 0, layout kept) until Black Border · 4 Photos is chosen, sized and centred with an instant scrollLeft,
+     all inside the same task that opens the screen - so the first painted frame already shows it. No smooth scroll, no timeout before the lock. */
+  function lcLock() {
+    const tr = $('layoutChoices'); if (!tr || !tr.clientWidth || !tr.children.length) return false;
+    if (!LC.touched) { const r0 = Array.from(tr.querySelectorAll('input')).find((i) => i.value === 'four' && i.getAttribute('data-t') === 'denblack3x6'); if (r0 && !r0.checked) { r0.checked = true; try { lcIdSync(); } catch (e) { /* cosmetic */ } } }
+    lcSize();
+    const cards = Array.from(tr.children), c0 = cards[0], cl = cards[cards.length - 1];
+    c0.style.marginLeft = Math.max(0, (tr.clientWidth - c0.offsetWidth) / 2) + 'px'; cl.style.marginRight = Math.max(0, (tr.clientWidth - cl.offsetWidth) / 2) + 'px';
+    const on = cards.find((c) => c.querySelector('input').checked) || c0, want = on.offsetLeft + on.offsetWidth / 2 - tr.clientWidth / 2;
+    if (Math.abs(tr.scrollLeft - want) > 0.5) tr.scrollTo({ left: want, behavior: 'instant' });
+    LC.w = tr.clientWidth; try { if (window.__denLcMeasure) window.__denLcMeasure(); } catch (e) { /* cosmetic */ }
+    return Math.abs(tr.scrollLeft - want) <= 1.5;
+  }
   function lcEnter() {
     const tr = $('layoutChoices'); if (!tr) return;
-    LC.touched = false; LC.down = false; LC.act = 0; LC.lock = 0; LC.sc = 0; LC.w = 0; clearTimeout(LC.defT); lcEnterT.forEach(clearTimeout); lcEnterT = [];
+    lcPrev = 'setup'; LC.touched = false; LC.down = false; LC.act = 0; LC.lock = 0; LC.sc = 0; LC.w = 0; clearTimeout(LC.defT); lcEnterT.forEach(clearTimeout); lcEnterT = [];
+    tr.classList.add('lc-pend', 'lc-nosnap'); const tok = LC.etok = (LC.etok || 0) + 1, t0 = performance.now();
     try { buildLayoutChoices(); } catch (e) { /* keep what is there */ }
-    let tries = 0;
-    const place = () => {
-      if (!tr.clientWidth || !tr.children.length) { if (++tries < 60) requestAnimationFrame(place); return; }
-      if (LC.touched) return;
-      const r = Array.from(tr.querySelectorAll('input')).find((i) => i.value === 'four' && i.getAttribute('data-t') === 'denblack3x6');
-      if (r && !r.checked) { r.checked = true; lcIdSync(); }
-      lcHealN = 0; lcSize(); lcCenter(true); if (window.__denLcMeasure) window.__denLcMeasure(); lcHeal(900);
-      [90, 300, 700].forEach((ms) => lcEnterT.push(setTimeout(() => { if (!LC.touched) lcCenter(true); }, ms)));
+    const ready = () => { const on = Array.from(tr.children).find((c) => c.querySelector('input').checked), cv = on && on.querySelector('canvas'); return !!on && (!!on.querySelector('.lc-av') || (cv && cv.getAttribute('data-ok') === '1')); };
+    const step = () => {
+      if (tok !== LC.etok) return;
+      if (document.body.dataset.screen !== 'setup') { tr.classList.remove('lc-pend'); return; }
+      let ok = false; try { ok = lcLock(); } catch (e) { /* retry next frame */ }
+      if (LC.touched || (ok && ready()) || performance.now() - t0 > 1500) {
+        if (!LC.touched) { try { lcLock(); } catch (e) { /* ignore */ } }
+        tr.classList.remove('lc-pend'); lcHealN = 0; lcHeal(900);
+        [90, 300, 700].forEach((ms) => lcEnterT.push(setTimeout(() => { if (!LC.touched) { try { lcLock(); } catch (e) { /* ignore */ } } }, ms)));
+        return;
+      }
+      requestAnimationFrame(step);
     };
-    requestAnimationFrame(place);
+    step();
   }
   /* Part 128: watchdog. Whatever happened on the way in (slow device, layout finishing late, the screen opened before the strip had a width), while nobody is touching the strip it is
      checked every 0.4s: not built -> build, nothing chosen -> Black Border, chosen card not in the middle -> put it there. The strip can never sit blank or off to the side. */
@@ -14099,10 +14234,10 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     const tr = $('layoutChoices');
     tr.addEventListener('scroll', () => {
       if (LC.raf) return;
-      LC.raf = requestAnimationFrame(() => { LC.raf = 0; if (performance.now() < LC.lock) return; const b = lcFx(); if (b) { const r = b.querySelector('input'); if (!r.checked) { r.checked = true; lcIdSync(); lcHi(); } } });   // the centred card is always the chosen one, however long the swipe glides
+      LC.raf = requestAnimationFrame(() => { LC.raf = 0; if (performance.now() < LC.lock) return; if (!LC.touched && !(window.__rsLay && window.__rsLay.until > Date.now())) return; const b = lcFx(); if (b) { const r = b.querySelector('input'); if (!r.checked) { r.checked = true; lcIdSync(); lcHi(); } } });   // the centred card is always the chosen one, however long the swipe glides
     }, { passive: true });
     tr.addEventListener('scroll', () => { LC.sc = performance.now(); }, { passive: true });             // marks "the strip is moving" for every helper that could otherwise move it
-    ['pointerdown', 'touchstart', 'wheel', 'keydown'].forEach((ev) => tr.addEventListener(ev, () => { LC.touched = true; LC.act = performance.now(); if (ev !== 'wheel' && ev !== 'keydown') LC.down = true; }, { passive: true }));
+    ['pointerdown', 'touchstart', 'wheel', 'keydown'].forEach((ev) => tr.addEventListener(ev, () => { LC.touched = true; LC.act = performance.now(); if (ev !== 'wheel' && ev !== 'keydown') LC.down = true; tr.classList.remove('lc-nosnap'); }, { passive: true }));
     ['pointerup', 'pointercancel', 'touchend', 'touchcancel'].forEach((ev) => window.addEventListener(ev, () => { LC.down = false; LC.act = performance.now(); }, { passive: true }));
     tr.addEventListener('change', (e) => { if (e.target && e.target.name === 'layout') { LC.touched = true; lcGo(e.target.closest('.choice'), true); lcIdSync(); lcHi(); } });
     tr.addEventListener('wheel', (e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { tr.scrollLeft += e.deltaY * (e.deltaMode === 1 ? 32 : 1); e.preventDefault(); } }, { passive: false });
@@ -15704,7 +15839,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
       '<div class="evpk-act"><button type="button" class="ev-b" id="evPkReset">Show everything</button><button type="button" class="ev-b pri" id="evPkDone">Done</button></div>';
     document.body.appendChild(sc); document.body.appendChild(m);
     const close = () => { m.hidden = true; sc.hidden = true; try { $('evPkOpen').focus({ preventScroll: true }); } catch (e) { /* ignore */ } };
-    sc.addEventListener('click', close); $('evPkX').onclick = close; $('evPkDone').onclick = close;
+    sc.addEventListener('click', (e) => { if (e.target === e.currentTarget) close(); }); $('evPkX').onclick = close; $('evPkDone').onclick = close;
     m.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } });
     m.addEventListener('change', (e) => {
       const i = e.target; if (!i || i.type !== 'checkbox' || !i.dataset.t) return; const o = pkOpts(); pkMsg('');
@@ -15957,7 +16092,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
       el.onclick = (e) => { e.stopPropagation(); if (performance.now() - t < 800) return; fn(); };
       el.addEventListener('touchend', (e) => { if (e.changedTouches && e.changedTouches.length > 1) return; e.preventDefault(); e.stopPropagation(); t = performance.now(); fn(); }, { passive: false });
     };
-    tapBind($('evX'), closeEvent); tapBind($('wsClose'), closeEditor); $('evScrim').onclick = closeEvent;
+    tapBind($('evX'), closeEvent); tapBind($('wsClose'), closeEditor); $('evScrim').onclick = (e) => { if (e.target === e.currentTarget) closeEvent(); };
     $('evCustom').onclick = () => { setName(); openEditor(); };
     $('evClear').onclick = clearEvent; $('evLaunch').onclick = launch; $('wsLaunch').onclick = launch; $('evEnd').onclick = endEvent;
     document.addEventListener('click', (e) => { const b = e.target && e.target.closest ? e.target.closest('#evLaunch, #wsLaunch') : null; if (b && !b.disabled) launch(); }, true);   // same action, caught before anything else can swallow the tap
@@ -28008,6 +28143,228 @@ html body #screen-capture :is(#captureBtn,#captureBack,#uploadBtn,#cancelBtn,#to
 #screen-setup #layoutChoices .choice,#screen-setup #layoutChoices .choice input{pointer-events:auto;touch-action:manipulation}
 #screen-setup #layoutChoices .choice{touch-action:pan-x}
 #screen-setup :is(#delayChips .chip,#delayChips input,.setup-actions .btn,.setup-actions button,#setupBack,#setupForm button){pointer-events:auto;touch-action:manipulation}
+
+/* Part 129: the strip stays invisible (geometry kept) and snap-free until Black Border · 4 Photos is locked in the middle, so no other template is ever seen first */
+#screen-setup #layoutChoices.lc-track.lc-nosnap{scroll-snap-type:none!important}
+#screen-setup #layoutChoices.lc-track.lc-pend{opacity:0!important;scroll-snap-type:none!important;transition:none!important}
+
+/* ===== Part 130: Long-distance booth - editorial gallery page (theme-aware: every colour comes from the active theme's variables) ===== */
+#screen-ldr{--ld-ink:var(--ink,#4b3a2c);--ld-dim:var(--ink-soft,#7a6650);--ld-paper:var(--paper,#f8f1e2);--ld-paper2:var(--paper-2,#f0e6d1);--ld-soft:var(--blue-soft,#dbe6d2);--ld-blue:var(--blue,#9bb88f);--ld-deep:var(--blue-deep,#587a54);
+  --ld-sh:color-mix(in srgb,var(--ld-ink) 70%,transparent);--ld-off:color-mix(in srgb,var(--ld-deep) 55%,var(--ld-paper));--ld-glow:color-mix(in srgb,var(--ld-deep) 30%,transparent);--ld-hair:color-mix(in srgb,var(--ld-ink) 55%,transparent)}
+html body #screen-ldr .pg-wrap.ld2{width:min(1080px,100%);max-width:none;margin:0 auto;padding:clamp(54px,9vh,84px) clamp(16px,4vw,32px) calc(132px + env(safe-area-inset-bottom,0px));gap:clamp(34px,6vw,64px);display:flex;flex-direction:column;align-items:stretch;color:var(--ld-ink);position:relative}
+html body #screen-ldr .ld2 *{box-sizing:border-box}
+html body #screen-ldr .ld2 :is(button,.ld2-card){pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+html body #screen-ldr .ld2 :is(.ld2-art,.ld2-ic,.ld2-ico,.ld2-spark,.ld2-lbl,.ld2-corner,.ld2-orn,.ld2-plaque){pointer-events:none}
+
+/* ---- hero: title block + framed stage + mode deck ---- */
+html body #screen-ldr .ld2-hero{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "stage" "dock";gap:clamp(20px,4vw,34px);align-items:center}
+html body #screen-ldr .ld2-head{grid-area:head;display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;margin:0;padding:0}
+html body #screen-ldr .ld2-badge{position:relative;display:inline-flex;align-items:center;gap:8px;padding:7px 16px 7px 12px;border:1.5px solid var(--ld-ink);border-radius:999px;background:var(--ld-paper2);color:var(--ld-ink);font:700 .68rem/1 var(--font-body,system-ui,sans-serif);letter-spacing:.14em;text-transform:uppercase;box-shadow:2px 3px 0 var(--ld-off);overflow:hidden;animation:ld2Rise .7s cubic-bezier(.2,.8,.2,1) both}
+html body #screen-ldr .ld2-badge i{font-style:normal;color:var(--ld-deep);font-size:.9rem;animation:ld2Twinkle 2.8s ease-in-out infinite}
+html body #screen-ldr .ld2-badge::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,color-mix(in srgb,var(--ld-paper) 80%,transparent) 50%,transparent 70%);transform:translateX(-120%);animation:ld2Sheen 5s ease-in-out 1.2s infinite}
+html body #screen-ldr .ld2-title{margin:0;padding:0;font-family:var(--font-display,Georgia,serif);font-weight:500;font-size:clamp(2.5rem,10.5vw,4.9rem);line-height:.96;letter-spacing:-.025em;color:var(--ld-ink);text-shadow:none;text-align:inherit;animation:ld2Rise .8s .08s cubic-bezier(.2,.8,.2,1) both}
+html body #screen-ldr .ld2-title span{display:block}
+html body #screen-ldr .ld2-title em{display:inline-block;font-style:italic;font-weight:400;color:var(--ld-deep);position:relative;padding:0 .06em}
+html body #screen-ldr .ld2-title em{text-decoration:underline wavy var(--ld-blue) 2px;text-decoration-skip-ink:none;text-underline-offset:.14em}
+html body #screen-ldr .ld2-lede{margin:0;max-width:26em;font-size:clamp(1rem,2.6vw,1.2rem);line-height:1.55;color:var(--ld-dim);text-align:inherit;animation:ld2Rise .8s .16s cubic-bezier(.2,.8,.2,1) both}
+html body #screen-ldr .ld2-orn{display:flex;align-items:center;gap:10px;width:min(200px,60%);color:var(--ld-deep);animation:ld2Rise .8s .22s both}
+html body #screen-ldr .ld2-orn b{flex:1;height:0;border-top:2px dotted var(--ld-hair)}
+html body #screen-ldr .ld2-orn i{font-style:normal;font-size:.9rem;animation:ld2Twinkle 3.4s ease-in-out infinite}
+
+/* the stage: a gallery print - paper layers behind, frame, mat, plaque */
+html body #screen-ldr .ld2-stage{grid-area:stage;position:relative;width:min(560px,100%);margin:0 auto;padding:12px 8px 0;perspective:1000px;animation:ld2Rise .9s .1s cubic-bezier(.2,.8,.2,1) both}
+html body #screen-ldr .ld2-stage::before,html body #screen-ldr .ld2-stage::after{content:"";position:absolute;inset:22px 4px 26px;border:2px solid var(--ld-ink);border-radius:30px;z-index:0;pointer-events:none}
+html body #screen-ldr .ld2-stage::before{background:var(--ld-soft);transform:rotate(-2.6deg) translate(-6px,4px);opacity:.9}
+html body #screen-ldr .ld2-stage::after{background:var(--ld-paper2);transform:rotate(2deg) translate(6px,2px);opacity:.95}
+html body #screen-ldr .ld2-frame{position:relative;z-index:1;padding:10px;border:2px solid var(--ld-ink);border-radius:28px;background:var(--ld-paper);box-shadow:0 2px 0 color-mix(in srgb,#fff 45%,transparent) inset,6px 8px 0 var(--ld-off),0 26px 40px -22px var(--ld-sh);transition:transform .5s cubic-bezier(.2,.8,.2,1),box-shadow .4s;transform-style:preserve-3d;animation:ld2Drift 9s ease-in-out infinite}
+html body #screen-ldr .ld2-mat{position:relative;overflow:hidden;border:2px solid var(--ld-ink);border-radius:20px;padding:30px 14px 38px;background:radial-gradient(120% 80% at 50% 0,#fffdf2 0,#eaf5fc 52%,#d6eaf7 100%);box-shadow:inset 0 8px 22px rgba(58,63,74,.2),inset 0 -2px 0 rgba(255,255,255,.7);isolation:isolate}
+html body #screen-ldr .ld2-mat::before{content:"";position:absolute;left:50%;top:-30%;width:90%;height:90%;transform:translateX(-50%);background:radial-gradient(closest-side,rgba(255,255,255,.85),transparent);z-index:-1;animation:ld2Glow 6s ease-in-out infinite}
+html body #screen-ldr .ld2-art{display:block;width:100%;height:auto;max-width:480px;margin:0 auto;image-rendering:auto;filter:drop-shadow(0 6px 0 rgba(58,63,74,.1)) drop-shadow(0 14px 12px rgba(58,63,74,.16));animation:ld2Float 6.5s ease-in-out infinite}
+html body #screen-ldr .ld2-art path[stroke-dasharray="2 7"]{animation:ld2Dash 1.4s linear infinite}
+html body #screen-ldr .ld2-art g[transform^="translate(180 29)"],html body #screen-ldr .ld2-art g[transform^="translate(148 40)"]{animation:ld2Bob 3.4s ease-in-out infinite}
+html body #screen-ldr .ld2-art g[transform^="translate(148 40)"]{animation-delay:-1.2s}
+html body #screen-ldr .ld2-corner{position:absolute;width:18px;height:18px;border:0 solid #3a3f4a;opacity:.55}
+html body #screen-ldr .ld2-corner.c1{left:10px;top:10px;border-width:2px 0 0 2px;border-top-left-radius:6px}
+html body #screen-ldr .ld2-corner.c2{right:10px;top:10px;border-width:2px 2px 0 0;border-top-right-radius:6px}
+html body #screen-ldr .ld2-corner.c3{left:10px;bottom:10px;border-width:0 0 2px 2px;border-bottom-left-radius:6px}
+html body #screen-ldr .ld2-corner.c4{right:10px;bottom:10px;border-width:0 2px 2px 0;border-bottom-right-radius:6px}
+html body #screen-ldr .ld2-spark{position:absolute;color:#e0a82e;font-size:1rem;line-height:1;z-index:2;animation:ld2Twinkle 3s ease-in-out infinite}
+html body #screen-ldr .ld2-spark.sp1{left:16%;top:16%}html body #screen-ldr .ld2-spark.sp2{right:14%;top:24%;font-size:.8rem;animation-delay:-1s}html body #screen-ldr .ld2-spark.sp3{left:46%;top:10%;font-size:1.2rem;animation-delay:-2s;color:#6aa7d6}
+html body #screen-ldr .ld2-lbl{position:absolute;bottom:11px;padding:3px 10px;border:1.5px solid #3a3f4a;border-radius:6px;background:#fbf7ee;color:#3a3f4a;font:700 .6rem/1.2 var(--font-body,system-ui,sans-serif);letter-spacing:.16em;text-transform:uppercase;box-shadow:2px 2px 0 rgba(58,63,74,.25)}
+html body #screen-ldr .ld2-lbl.la{left:12%;transform:rotate(-2deg)}html body #screen-ldr .ld2-lbl.lb{right:12%;transform:rotate(2deg)}
+html body #screen-ldr .ld2-plaque{position:relative;z-index:2;display:flex;width:max-content;max-width:100%;margin:16px auto 0;align-items:center;gap:10px;padding:7px 16px;border:1.5px solid var(--ld-ink);border-radius:8px;background:var(--ld-paper);color:var(--ld-dim);font:700 .62rem/1 var(--font-body,system-ui,sans-serif);letter-spacing:.2em;text-transform:uppercase;box-shadow:3px 4px 0 var(--ld-off)}
+html body #screen-ldr .ld2-plaque i{font-family:var(--font-display,Georgia,serif);font-style:italic;font-weight:500;letter-spacing:.04em;text-transform:none;font-size:.82rem;color:var(--ld-deep)}
+@media (hover:hover){html body #screen-ldr .ld2-stage:hover .ld2-frame{animation-play-state:paused;transform:rotateX(3deg) rotateY(-4deg) translateY(-4px);box-shadow:0 2px 0 color-mix(in srgb,#fff 45%,transparent) inset,10px 13px 0 var(--ld-off),0 34px 46px -22px var(--ld-sh)}}
+
+/* ---- the mode deck ---- */
+html body #screen-ldr .ld2-dock{grid-area:dock;display:flex;flex-direction:column;gap:16px;min-width:0}
+html body #screen-ldr .ld2-deck{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;width:100%;margin:0;padding:0}
+html body #screen-ldr .ld2-card{position:relative;display:grid;grid-template-columns:auto 1fr;grid-template-areas:"ico go" "t t" "sm sm";align-items:center;gap:6px 8px;min-height:126px;width:auto;max-width:none;margin:0;padding:14px 14px 15px;border:2px solid var(--ld-ink);border-radius:22px;background:var(--ld-paper2);color:var(--ld-ink);font:inherit;text-align:left;cursor:pointer;overflow:hidden;isolation:isolate;
+  box-shadow:0 2px 0 color-mix(in srgb,#fff 40%,transparent) inset,4px 5px 0 var(--ld-off),0 18px 26px -18px var(--ld-sh);transition:transform .28s cubic-bezier(.2,.8,.2,1),box-shadow .28s,background .2s;animation:ld2Rise .7s cubic-bezier(.2,.8,.2,1) both}
+html body #screen-ldr .ld2-card:nth-child(1){animation-delay:.18s}html body #screen-ldr .ld2-card:nth-child(2){animation-delay:.26s}html body #screen-ldr .ld2-card:nth-child(3){animation-delay:.34s}html body #screen-ldr .ld2-card:nth-child(4){animation-delay:.42s}
+html body #screen-ldr .ld2-card--main{background:var(--ld-deep);color:var(--ld-paper)}
+html body #screen-ldr .ld2-card--alt{background:var(--ld-soft)}
+html body #screen-ldr .ld2-card::before{content:"";position:absolute;right:-30px;bottom:-34px;width:110px;height:110px;border-radius:50%;background:radial-gradient(closest-side,var(--ld-glow),transparent);z-index:-1;transition:transform .5s}
+html body #screen-ldr .ld2-card::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,color-mix(in srgb,#fff 38%,transparent) 50%,transparent 65%);transform:translateX(-130%);z-index:-1;pointer-events:none}
+html body #screen-ldr .ld2-ico{grid-area:ico;display:grid;place-items:center;width:46px;height:46px;border:2px solid var(--ld-ink);border-radius:50%;background:var(--ld-paper);color:var(--ld-ink);font-style:normal;box-shadow:2px 3px 0 var(--ld-off);transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+html body #screen-ldr .ld2-card--main .ld2-ico{color:var(--ld-deep)}
+html body #screen-ldr .ld2-ico svg{width:24px;height:24px;display:block}
+html body #screen-ldr .ld2-go{grid-area:go;justify-self:end;display:grid;place-items:center;width:30px;height:30px;border:1.5px solid currentColor;border-radius:50%;font-size:.95rem;line-height:1;opacity:.8;transition:transform .3s cubic-bezier(.2,.8,.2,1),opacity .2s}
+html body #screen-ldr .ld2-t{grid-area:t;display:block;margin-top:6px;font-family:var(--font-display,Georgia,serif);font-weight:600;font-size:clamp(1.08rem,3.8vw,1.4rem);line-height:1.1;letter-spacing:-.01em}
+html body #screen-ldr .ld2-card small{grid-area:sm;display:block;font-size:.78rem;font-weight:600;line-height:1.25;opacity:.88;color:inherit}
+@media (hover:hover){
+ html body #screen-ldr .ld2-card:hover{transform:translateY(-6px) rotate(-.7deg);box-shadow:0 2px 0 color-mix(in srgb,#fff 40%,transparent) inset,7px 10px 0 var(--ld-off),0 28px 34px -18px var(--ld-sh)}
+ html body #screen-ldr .ld2-card:nth-child(even):hover{transform:translateY(-6px) rotate(.7deg)}
+ html body #screen-ldr .ld2-card:hover::after{transform:translateX(130%);transition:transform .8s ease}
+ html body #screen-ldr .ld2-card:hover::before{transform:scale(1.5)}
+ html body #screen-ldr .ld2-card:hover .ld2-go{transform:translateX(3px) rotate(-12deg);opacity:1}
+ html body #screen-ldr .ld2-card:hover .ld2-ico{transform:rotate(-8deg) scale(1.08)}
+}
+html body #screen-ldr .ld2-card:active{transform:translateY(2px) scale(.985);box-shadow:0 1px 0 color-mix(in srgb,#fff 40%,transparent) inset,1px 2px 0 var(--ld-off)}
+html body #screen-ldr .ld2-card:focus-visible{outline:3px dashed var(--ld-deep);outline-offset:4px}
+html body #screen-ldr .ld2-note{display:flex;align-items:center;gap:12px;margin:0;padding:12px 16px;border:2px dashed var(--ld-hair);border-radius:18px;background:color-mix(in srgb,var(--ld-paper2) 80%,transparent);color:var(--ld-dim);font-size:.9rem;line-height:1.45;text-align:left;opacity:1;animation:ld2Rise .7s .5s both}
+html body #screen-ldr .ld2-note i{flex:none;display:grid;place-items:center;width:32px;height:32px;border:1.5px solid var(--ld-ink);border-radius:50%;background:var(--ld-paper);color:var(--ld-ink);font-style:normal;font-size:.95rem}
+
+/* ---- sections ---- */
+html body #screen-ldr .ld2-sec{display:block;position:relative;margin:0;padding:0;border:0;background:none;box-shadow:none}
+html body #screen-ldr .ld2-sh{display:flex;flex-direction:column;gap:4px;margin:0 0 clamp(16px,3vw,24px)}
+html body #screen-ldr .ld2-kick{display:inline-flex;align-items:center;gap:8px;color:var(--ld-deep);font:700 .68rem/1 var(--font-body,system-ui,sans-serif);letter-spacing:.2em;text-transform:uppercase}
+html body #screen-ldr .ld2-kick::before{content:"\2726";font-size:.85rem}
+html body #screen-ldr .ld2-sec h2{display:flex;align-items:center;gap:16px;margin:0;font-family:var(--font-display,Georgia,serif);font-style:italic;font-weight:500;font-size:clamp(1.8rem,6vw,2.7rem);line-height:1.05;letter-spacing:-.015em;color:var(--ld-ink)}
+html body #screen-ldr .ld2-sec h2::after{content:"";flex:1;height:0;border-top:2px dotted var(--ld-hair);transform:translateY(.2em)}
+html body #screen-ldr .ld2-steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(12px,2vw,18px);counter-reset:ld2}
+html body #screen-ldr .ld2-steps li{position:relative;display:flex;flex-direction:column;gap:5px;min-height:104px;padding:18px 18px 18px 82px;border:2px solid var(--ld-ink);border-radius:22px;background:var(--ld-paper);color:var(--ld-ink);counter-increment:ld2;overflow:hidden;isolation:isolate;
+  box-shadow:0 2px 0 color-mix(in srgb,#fff 40%,transparent) inset,4px 5px 0 var(--ld-off),0 16px 24px -18px var(--ld-sh);transition:transform .3s cubic-bezier(.2,.8,.2,1),box-shadow .3s;animation:ld2Rise .7s calc(.15s + var(--i,0) * 70ms) cubic-bezier(.2,.8,.2,1) both}
+html body #screen-ldr .ld2-steps li::before{content:counter(ld2,decimal-leading-zero);position:absolute;left:16px;top:16px;display:grid;place-items:center;width:50px;height:50px;border:2px solid var(--ld-ink);border-radius:50%;background:var(--ld-deep);color:var(--ld-paper);font:italic 500 1.2rem/1 var(--font-display,Georgia,serif);box-shadow:2px 3px 0 var(--ld-off);transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+html body #screen-ldr .ld2-steps li::after{content:counter(ld2);position:absolute;right:12px;bottom:-22px;font:italic 600 6.4rem/1 var(--font-display,Georgia,serif);color:var(--ld-deep);opacity:.1;z-index:-1;pointer-events:none}
+html body #screen-ldr .ld2-steps b{font-family:var(--font-display,Georgia,serif);font-weight:600;font-size:1.12rem;line-height:1.2;color:var(--ld-ink)}
+html body #screen-ldr .ld2-steps span{font-size:.93rem;line-height:1.6;color:var(--ld-dim);opacity:1}
+html body #screen-ldr .ld2-steps em{font-style:italic;font-weight:700;color:var(--ld-ink)}
+@media (hover:hover){html body #screen-ldr .ld2-steps li:hover{transform:translateY(-4px);box-shadow:0 2px 0 color-mix(in srgb,#fff 40%,transparent) inset,6px 9px 0 var(--ld-off),0 24px 30px -18px var(--ld-sh)}html body #screen-ldr .ld2-steps li:hover::before{transform:rotate(-10deg) scale(1.08)}}
+html body #screen-ldr .ld2-join{margin:clamp(14px,2.4vw,20px) 0 0;padding:16px 18px;border:2px dashed var(--ld-hair);border-radius:20px;background:color-mix(in srgb,var(--ld-paper2) 80%,transparent);color:var(--ld-dim);font-size:.95rem;line-height:1.6}
+html body #screen-ldr .ld2-join b{color:var(--ld-ink)}html body #screen-ldr .ld2-join em{font-style:italic;font-weight:700;color:var(--ld-ink)}
+html body #screen-ldr .ld2-for{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(12px,2vw,16px)}
+html body #screen-ldr .ld2-for li{display:grid;grid-template-columns:64px minmax(0,1fr);grid-template-areas:"ic b" "ic s";column-gap:14px;row-gap:2px;align-items:center;padding:14px 16px;border:2px solid var(--ld-ink);border-radius:22px;background:var(--ld-paper);color:var(--ld-ink);box-shadow:0 2px 0 color-mix(in srgb,#fff 40%,transparent) inset,4px 5px 0 var(--ld-off);transition:transform .3s cubic-bezier(.2,.8,.2,1);animation:ld2Rise .7s both}
+html body #screen-ldr .ld2-for li:nth-child(1){animation-delay:.1s}html body #screen-ldr .ld2-for li:nth-child(2){animation-delay:.17s}html body #screen-ldr .ld2-for li:nth-child(3){animation-delay:.24s}html body #screen-ldr .ld2-for li:nth-child(4){animation-delay:.31s}
+html body #screen-ldr .ld2-for .ld2-ic{grid-area:ic;display:block;width:64px;height:64px;font-size:0;border:0;background:none;margin:0}
+html body #screen-ldr .ld2-for .ld2-ic svg{width:100%;height:100%;display:block;filter:drop-shadow(0 3px 0 rgba(58,63,74,.14))}
+html body #screen-ldr .ld2-for b{grid-area:b;align-self:end;font-family:var(--font-display,Georgia,serif);font-weight:600;font-size:1.02rem;line-height:1.2;color:var(--ld-ink)}
+html body #screen-ldr .ld2-for span{grid-area:s;align-self:start;font-size:.88rem;line-height:1.5;color:var(--ld-dim);opacity:1}
+@media (hover:hover){html body #screen-ldr .ld2-for li:hover{transform:translateY(-4px)}}
+html body #screen-ldr .ld2-tips ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+html body #screen-ldr .ld2-tips li{position:relative;padding:15px 16px 15px 50px;border:2px solid var(--ld-ink);border-radius:20px;background:var(--ld-paper2);color:var(--ld-ink);font-size:.93rem;line-height:1.55;box-shadow:3px 4px 0 var(--ld-off)}
+html body #screen-ldr .ld2-tips li::before{content:"\2713";position:absolute;left:14px;top:14px;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--ld-deep);color:var(--ld-paper);font-size:.8rem;font-weight:800}
+
+/* ---- wider screens ---- */
+@media (min-width:640px){
+ html body #screen-ldr .ld2-deck{grid-template-columns:repeat(4,minmax(0,1fr))}
+ html body #screen-ldr .ld2-steps{grid-template-columns:repeat(2,minmax(0,1fr))}
+ html body #screen-ldr .ld2-for{grid-template-columns:repeat(2,minmax(0,1fr))}
+ html body #screen-ldr .ld2-tips ul{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (min-width:920px){
+ html body #screen-ldr .ld2-hero{grid-template-columns:minmax(0,1.02fr) minmax(0,1fr);grid-template-areas:"head stage" "dock stage";column-gap:clamp(34px,5vw,64px);row-gap:clamp(22px,3vw,30px);align-content:center}
+ html body #screen-ldr .ld2-head{align-items:flex-start;text-align:left}
+ html body #screen-ldr .ld2-title{font-size:clamp(3.6rem,6.4vw,5.6rem)}
+ html body #screen-ldr .ld2-lede{max-width:24em}
+ html body #screen-ldr .ld2-orn{width:160px}
+ html body #screen-ldr .ld2-deck{grid-template-columns:repeat(2,minmax(0,1fr))}
+ html body #screen-ldr .ld2-stage{width:100%;max-width:520px;justify-self:end}
+ html body #screen-ldr .ld2-for{grid-template-columns:repeat(4,minmax(0,1fr))}
+ html body #screen-ldr .ld2-for li{grid-template-columns:minmax(0,1fr);grid-template-areas:"ic" "b" "s";row-gap:6px;align-items:start}
+}
+@media (max-width:380px){html body #screen-ldr .ld2-card{padding:12px 11px 13px;min-height:118px}html body #screen-ldr .ld2-steps li{padding-left:74px}html body #screen-ldr .ld2-steps li::before{width:46px;height:46px;left:14px}}
+
+/* ---- the Other Half status pill sits at the bottom-left corner and the page always clears it ---- */
+html body .oh-pill{left:max(20px,env(safe-area-inset-left,0px));bottom:max(20px,env(safe-area-inset-bottom,0px))}
+
+/* ---- motion ---- */
+@keyframes ld2Rise{from{opacity:0;transform:translateY(18px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes ld2Float{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes ld2Drift{0%,100%{transform:rotate(-.4deg)}50%{transform:rotate(.5deg) translateY(-3px)}}
+@keyframes ld2Twinkle{0%,100%{opacity:.35;transform:scale(.8) rotate(0)}50%{opacity:1;transform:scale(1.15) rotate(20deg)}}
+@keyframes ld2Sheen{0%,60%{transform:translateX(-120%)}100%{transform:translateX(120%)}}
+@keyframes ld2Glow{0%,100%{opacity:.7}50%{opacity:1}}
+@keyframes ld2Dash{to{stroke-dashoffset:-18}}
+@keyframes ld2Bob{0%,100%{translate:0 0}50%{translate:0 -4px}}
+/* ===== Part 135: Long-distance booth - layered depth (back wordmark > soft orbs > paper layers > elevated stage > mode cards). Theme variables only; transform/opacity motion. ===== */
+html body #screen-ldr .ld2-hero{position:relative;isolation:isolate;--px:0;--py:0}
+html body #screen-ldr .ld2-depth{position:absolute;inset:-40px -3vw -20px;z-index:-1;pointer-events:none;overflow:clip;contain:layout style}
+html body #screen-ldr .ld2-wm{position:absolute;left:50%;top:2%;display:block;white-space:nowrap;font-family:var(--font-display,Georgia,serif);font-weight:700;font-style:italic;font-size:clamp(5.2rem,27vw,17rem);line-height:.8;letter-spacing:-.04em;text-transform:uppercase;color:transparent;-webkit-text-stroke:2px color-mix(in srgb,var(--ld-deep) 34%,transparent);opacity:.38;transform:translate3d(calc(-50% + var(--px) * -22px),calc(var(--py) * -14px),0);will-change:transform;user-select:none}
+html body #screen-ldr .ld2-wm2{top:auto;bottom:6%;font-size:clamp(3.6rem,19vw,12rem);-webkit-text-stroke:0;color:color-mix(in srgb,var(--ld-deep) 9%,transparent);opacity:1;transform:translate3d(calc(-50% + var(--px) * -34px),calc(var(--py) * -22px),0)}
+html body #screen-ldr .ld2-orb{position:absolute;border-radius:50%;filter:blur(2px);will-change:transform;animation:ld2Orb 11s ease-in-out infinite}
+html body #screen-ldr .ld2-orb.o1{width:clamp(130px,26vw,260px);aspect-ratio:1;left:-2%;top:30%;background:radial-gradient(closest-side,color-mix(in srgb,var(--ld-blue) 55%,transparent),transparent);transform:translate3d(calc(var(--px) * 26px),calc(var(--py) * 18px),0)}
+html body #screen-ldr .ld2-orb.o2{width:clamp(110px,22vw,220px);aspect-ratio:1;right:-1%;top:6%;background:radial-gradient(closest-side,color-mix(in srgb,var(--ld-deep) 30%,transparent),transparent);transform:translate3d(calc(var(--px) * 40px),calc(var(--py) * 26px),0);animation-delay:-4s}
+html body #screen-ldr .ld2-orb.o3{width:clamp(90px,18vw,180px);aspect-ratio:1;right:22%;bottom:-3%;background:radial-gradient(closest-side,color-mix(in srgb,var(--ld-soft) 80%,transparent),transparent);transform:translate3d(calc(var(--px) * 18px),calc(var(--py) * 12px),0);animation-delay:-7s}
+@keyframes ld2Orb{0%,100%{opacity:.75}50%{opacity:1}}
+html body #screen-ldr .ld2-stage{transform-style:preserve-3d}
+html body #screen-ldr .ld2-stage::before{translate:calc(var(--px) * 12px) calc(var(--py) * 8px)}
+html body #screen-ldr .ld2-stage::after{translate:calc(var(--px) * -10px) calc(var(--py) * -6px)}
+html body #screen-ldr .ld2-frame{translate:calc(var(--px) * -4px) calc(var(--py) * -3px);box-shadow:0 2px 0 color-mix(in srgb,#fff 45%,transparent) inset,6px 8px 0 var(--ld-off),12px 16px 0 color-mix(in srgb,var(--ld-off) 45%,transparent),0 34px 46px -22px var(--ld-sh)}
+html body #screen-ldr .ld2-plaque{translate:calc(var(--px) * -8px) calc(var(--py) * -5px)}
+html body #screen-ldr .ld2-card{box-shadow:0 2px 0 color-mix(in srgb,#fff 40%,transparent) inset,4px 5px 0 var(--ld-off),8px 10px 0 color-mix(in srgb,var(--ld-off) 42%,transparent),0 22px 28px -18px var(--ld-sh)}
+html body #screen-ldr .ld2-card:active{box-shadow:0 1px 0 color-mix(in srgb,#fff 40%,transparent) inset,1px 2px 0 var(--ld-off)}
+@media (hover:hover){html body #screen-ldr .ld2-card:hover{box-shadow:0 2px 0 color-mix(in srgb,#fff 40%,transparent) inset,7px 10px 0 var(--ld-off),13px 18px 0 color-mix(in srgb,var(--ld-off) 40%,transparent),0 30px 36px -18px var(--ld-sh)}}
+html body #screen-ldr :is(button,a,.ld2-card,.ld2-stage){pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+html body #screen-ldr .ld2-depth,html body #screen-ldr .ld2-depth *{pointer-events:none}
+html body #screen-ldr .pg-wrap.ld2{padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
+html body #screen-ldr .ld2-steps li:last-child{margin-bottom:6px}
+html body .oh-pill{left:max(20px,env(safe-area-inset-left,0px))!important;bottom:max(20px,env(safe-area-inset-bottom,0px))!important}
+@media (max-width:640px){html body #screen-ldr .ld2-wm{top:12%;font-size:clamp(3.6rem,18.5vw,9rem)}html body #screen-ldr .ld2-wm2{font-size:clamp(2.8rem,14vw,7rem)}}
+html[data-navy] #screen-ldr .ld2-wm{-webkit-text-stroke-color:rgba(160,205,255,.3);opacity:.9}
+html[data-navy] #screen-ldr .ld2-wm2{color:rgba(160,205,255,.07)}
+@media (prefers-reduced-motion:reduce){html body #screen-ldr .ld2-orb{animation:none}html body #screen-ldr .ld2-wm,html body #screen-ldr .ld2-wm2,html body #screen-ldr .ld2-orb,html body #screen-ldr .ld2-stage::before,html body #screen-ldr .ld2-stage::after,html body #screen-ldr .ld2-frame,html body #screen-ldr .ld2-plaque{translate:none}}
+
+/* ===== Part 136: Long-distance hero stage - a rendered, photographic-feeling scene (no cartoon outlines): sky gradient, giant CLOSE behind the booths, glossy 3D booths with reflections, glowing link, depth-of-field clouds. Theme variables only. ===== */
+html body #screen-ldr .ld2-scene{--sc-top:color-mix(in srgb,var(--ld-deep) 66%,var(--ld-blue));--sc-mid:color-mix(in srgb,var(--ld-deep) 30%,var(--ld-blue));--sc-low:color-mix(in srgb,var(--ld-paper) 70%,var(--ld-blue));--sc-cloud:color-mix(in srgb,#fff 82%,var(--ld-paper));
+  position:relative;aspect-ratio:5/4;padding:0;border:0;border-radius:28px;overflow:hidden;container-type:inline-size;isolation:isolate;background:radial-gradient(60% 45% at 50% 38%,color-mix(in srgb,#fff 28%,transparent),transparent 70%),linear-gradient(180deg,var(--sc-top) 0,var(--sc-mid) 52%,var(--sc-low) 100%);box-shadow:inset 0 0 0 1px color-mix(in srgb,#fff 30%,transparent),inset 0 -60px 80px -40px color-mix(in srgb,#fff 40%,transparent)}
+html body #screen-ldr .ld2-scene::before{display:none}
+html body #screen-ldr .ld2-scene .sc-svg{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:3;overflow:visible;filter:drop-shadow(0 18px 18px rgba(0,0,0,.28))}
+html body #screen-ldr .ld2-scene .sc-sun{position:absolute;left:50%;top:14%;width:62%;aspect-ratio:1;transform:translate3d(calc(-50% + var(--px,0) * 10px),calc(var(--py,0) * 6px),0);border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,#fff 70%,transparent),transparent);z-index:0}
+html body #screen-ldr .ld2-scene .sc-wm{position:absolute;left:50%;top:6%;z-index:1;font-family:var(--font-body,system-ui,-apple-system,'Segoe UI',sans-serif);font-weight:900;text-transform:uppercase;font-size:clamp(4rem,27cqw,12rem);line-height:.86;letter-spacing:-.05em;white-space:nowrap;color:transparent;background:linear-gradient(180deg,#fff 12%,rgba(255,255,255,.05) 92%);-webkit-background-clip:text;background-clip:text;transform:translate3d(calc(-50% + var(--px,0) * -14px),calc(var(--py,0) * -8px),0);user-select:none;pointer-events:none;will-change:transform}
+html body #screen-ldr .ld2-scene .sc-cloud{position:absolute;z-index:2;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,var(--sc-cloud),transparent);filter:blur(7px);opacity:.92}
+html body #screen-ldr .ld2-scene .cb1{left:-12%;bottom:12%;width:62%;height:28%;opacity:.7}html body #screen-ldr .ld2-scene .cb2{right:-14%;bottom:18%;width:58%;height:26%;opacity:.6}
+html body #screen-ldr .ld2-scene .cf1{left:-18%;bottom:-12%;width:70%;height:34%;z-index:4;transform:translate3d(calc(var(--px,0) * 16px),0,0)}
+html body #screen-ldr .ld2-scene .cf2{left:26%;bottom:-18%;width:64%;height:36%;z-index:4;opacity:1;transform:translate3d(calc(var(--px,0) * -12px),0,0)}
+html body #screen-ldr .ld2-scene .cf3{right:-20%;bottom:-10%;width:66%;height:32%;z-index:4;transform:translate3d(calc(var(--px,0) * 18px),0,0)}
+html body #screen-ldr .ld2-scene .sc-chip{position:absolute;z-index:5;bottom:9%;padding:5px 11px;border:1px solid color-mix(in srgb,#fff 60%,transparent);border-radius:999px;background:color-mix(in srgb,#fff 28%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#fff;font:700 clamp(.5rem,2.4cqw,.66rem)/1 var(--font-body,system-ui,sans-serif);letter-spacing:.16em;text-transform:uppercase;text-shadow:0 1px 3px rgba(0,0,0,.35);pointer-events:none}
+html body #screen-ldr .ld2-scene .sc-chip.ca{left:6%;bottom:5%}html body #screen-ldr .ld2-scene .sc-chip.cbb{right:6%;bottom:12%}
+/* the frame around the scene is a clean glass card with soft, realistic depth (the heavy offset outline is gone) */
+html body #screen-ldr .ld2-stage::before,html body #screen-ldr .ld2-stage::after{opacity:.55;border-width:1px}
+html body #screen-ldr .ld2-frame{padding:7px;border-width:1px;border-radius:34px;box-shadow:0 1px 0 color-mix(in srgb,#fff 55%,transparent) inset,0 38px 50px -28px var(--ld-sh),0 10px 22px -10px var(--ld-sh);animation:none}
+@media (hover:hover){html body #screen-ldr .ld2-stage:hover .ld2-frame{transform:rotateX(2deg) rotateY(-3deg) translateY(-4px);box-shadow:0 1px 0 color-mix(in srgb,#fff 55%,transparent) inset,0 46px 60px -28px var(--ld-sh),0 14px 26px -10px var(--ld-sh)}}
+html body #screen-ldr .ld2-plaque{translate:calc(var(--px,0) * -8px) calc(var(--py,0) * -5px)}
+html[data-navy] #screen-ldr .ld2-scene{background:radial-gradient(60% 45% at 50% 36%,rgba(140,190,255,.28),transparent 70%),linear-gradient(180deg,#041a33 0,#0a3a68 55%,#3a6f9e 100%)}
+html[data-navy] #screen-ldr .ld2-scene .sc-cloud{--sc-cloud:#bcd6ef;opacity:.6}
+@media (prefers-reduced-motion:reduce){html body #screen-ldr .ld2-scene :is(.sc-wm,.sc-sun,.sc-cloud,.sc-bk,.sc-fg,.sc-bokeh){translate:none;transform:none}html body #screen-ldr .ld2-scene .sc-wm,html body #screen-ldr .ld2-scene .sc-sun{transform:translateX(-50%)}}
+</style>
+<script id="den-p135-depth">
+(function () {
+  'use strict';
+  /* Pointer depth for the Long-distance hero: sets --px/--py (-1..1) on the hero while a mouse or pen moves over the page. Touch and reduced-motion get the static layers (the idle drift still plays). UI only. */
+  var hero = document.getElementById('ld2Hero'); if (!hero) return;
+  var mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+  var raf = 0, tx = 0, ty = 0, cx = 0, cy = 0;
+  function tick() { cx += (tx - cx) * 0.12; cy += (ty - cy) * 0.12; hero.style.setProperty('--px', cx.toFixed(3)); hero.style.setProperty('--py', cy.toFixed(3)); raf = (Math.abs(tx - cx) > 0.004 || Math.abs(ty - cy) > 0.004) ? requestAnimationFrame(tick) : 0; }
+  function go() { if (!raf) raf = requestAnimationFrame(tick); }
+  document.addEventListener('pointermove', function (e) {
+    if (mq.matches || e.pointerType === 'touch') return;
+    var scr = document.getElementById('screen-ldr'); if (!scr || scr.hidden) return;
+    tx = Math.max(-1, Math.min(1, (e.clientX / window.innerWidth - 0.5) * 2)); ty = Math.max(-1, Math.min(1, (e.clientY / window.innerHeight - 0.5) * 2)); go();
+  }, { passive: true });
+  document.addEventListener('mouseleave', function () { tx = ty = 0; go(); });
+})();
+</script>
+<style id="den-p135-tail">
+@media (prefers-reduced-motion:reduce){html body #screen-ldr .ld2 *,html body #screen-ldr .ld2 *::before,html body #screen-ldr .ld2 *::after{animation:none!important;transition:none!important}}
+html.reduce-motion body #screen-ldr .ld2 *,html.reduce-motion body #screen-ldr .ld2 *::before,html.reduce-motion body #screen-ldr .ld2 *::after{animation:none!important;transition:none!important}
+
+/* ---- Deep Navy: night gallery (the print keeps its light mat; frame, cards and ink follow the navy tokens) ---- */
+html[data-navy] #screen-ldr{--ld-off:rgba(0,0,0,.38);--ld-glow:rgba(156,195,230,.22);--ld-hair:rgba(238,243,248,.3)}
+html[data-navy] body #screen-ldr .ld2-card--main{background:var(--ld-deep);color:#062B4D}
+html[data-navy] body #screen-ldr .ld2-stage::before{background:#0d3a63}html[data-navy] body #screen-ldr .ld2-stage::after{background:#08335a}
+html[data-navy] body #screen-ldr .ld2-steps li::before,html[data-navy] body #screen-ldr .ld2-tips li::before{color:#062B4D}
+html[data-navy] body #screen-ldr .ld2-title em{color:var(--ld-deep)}
 </style>
 <script id="den-p98-surprise">
 (function () {
@@ -28166,6 +28523,69 @@ html body #screen-capture :is(#captureBtn,#captureBack,#uploadBtn,#cancelBtn,#to
   setInterval(function () { save(false); }, 1200);
   document.addEventListener('visibilitychange', function () { if (document.hidden) save(true); });
   window.addEventListener('pagehide', function () { save(true); });
+})();
+</script>
+
+<style id="den-booth-real">
+/* Part 419: the machine looks like a real vintage photo booth (clean vector, glossy chrome, glowing sign, red curtain) instead of a pencil drawing. Whimsical look; the sketch look keeps its pencil art; Deep Navy keeps its minimal home page. */
+html[data-look="whimsical"] .booth .bold{display:none}
+html:not([data-look="whimsical"]) .booth .bnew{display:none}
+html[data-look="whimsical"] .booth-svg .bnew .t-sign{font-style:normal;font-weight:800;font-size:25px;letter-spacing:.04em;fill:#9a2a32;paint-order:stroke;stroke:#fff3cf;stroke-width:1.5px;text-transform:uppercase}
+html[data-look="whimsical"] .booth-svg .bnew .t-type{font-size:11px;font-weight:700}
+html[data-look="whimsical"] .booth-svg{filter:drop-shadow(0 18px 22px rgba(40,60,56,.28))}
+html[data-look="whimsical"] .booth-layer *{filter:none!important}
+html[data-look="whimsical"] .booth-layer--curtain .w-blue{fill:url(#bnCurtain)!important;opacity:1!important}
+html[data-look="whimsical"] .booth-layer--curtain .w-blue-deep{fill:#8e2a31!important;opacity:1!important}
+html[data-look="whimsical"] .booth-layer--curtain .ln{stroke:#6a1d24;stroke-width:1.8;opacity:.55}
+html[data-look="whimsical"] .booth-layer--folds .ln-thin{stroke:#fff;stroke-width:2.4;opacity:.16}
+html[data-look="whimsical"] .booth-layer--strip .w-beige-deep{fill:#fffdf6;opacity:1}
+html[data-look="whimsical"] .booth-layer--strip .ln{stroke:#2b2b2b;stroke-width:1.1;opacity:.85}
+/* the solid box behind the front art: painted metal sides with fine ribs instead of wooden planks */
+html[data-look="whimsical"] .bx i{border:2px solid rgba(37,70,64,.8)!important;background-color:#4e9d8e!important}
+html[data-look="whimsical"] .bx-body .l,html[data-look="whimsical"] .bx-body .r{background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.2) 0 2px,rgba(255,255,255,0) 2px calc(var(--d)/8)),linear-gradient(rgba(20,50,45,.2),rgba(20,50,45,.2))!important}
+html[data-look="whimsical"] .bx-body .r{background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.26) 0 2px,rgba(255,255,255,0) 2px calc(var(--d)/8)),linear-gradient(rgba(255,255,255,.1),rgba(255,255,255,.1))!important}
+html[data-look="whimsical"] .bx-canopy i{background-color:#cdd8dd!important}
+html[data-look="whimsical"] .bx-sign i{background-color:#d9504f!important}
+html[data-look="whimsical"] .bx-base i{background-color:#7d8b93!important}
+html[data-look="whimsical"] .wh-back{background:repeating-linear-gradient(90deg,#69b8a6 0 20px,#5aa595 20px 22px),#69b8a6!important;border-color:rgba(37,70,64,.85)!important}
+html[data-look="whimsical"] .wh-back b{color:#fff6e3;text-shadow:2px 2px 0 #2c5a51}
+</style>
+<style id="den-p102-event-modal">
+/* p102: event modals anchored to the top (no centring transform that jumps when the keyboard opens) so a tap never lands on a moving target */
+#evModal.ev-modal,#evPkM.ev-modal{top:max(12px,env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);max-height:calc(100dvh - 24px);-webkit-overflow-scrolling:touch}
+#evScrim,#evPkScrim{pointer-events:auto;z-index:2147482400}
+#evModal,#evPkM{pointer-events:auto;z-index:2147482450}
+#evModal *,#evPkM *{touch-action:manipulation}
+#evModal button,#evModal label,#evModal input,#evModal select,#evModal textarea,#evPkM button,#evPkM label,#evPkM input,#evPkM select{pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#evModal input[type=checkbox],#evPkM input[type=checkbox]{min-width:44px;min-height:28px;cursor:pointer}
+#evModal label.ev-sw,#evPkM label,#wsLaunch,#evLaunch{position:relative;cursor:pointer}
+#evModal::before,#evModal::after,#evPkM::before,#evPkM::after{pointer-events:none}
+html[data-navy] #evModal.ev-modal,html[data-navy] #evPkM.ev-modal{background:#0a3560;color:#eaf3ff;border-color:#2f6ea8}
+html[data-navy] #evModal input[type=text],html[data-navy] #evModal input:not([type=checkbox]),html[data-navy] #evPkM input:not([type=checkbox]){background:#062B4D;color:#eaf3ff;border-color:#2f6ea8}
+</style>
+<script id="den-p102-event-tap">
+(function () {
+  /* p102: backup for browsers that drop the first click on a control inside the event modals (keyboard/viewport shifts) */
+  var SEL = '#evModal button,#evModal label.ev-sw,#evModal .ev-sw input,#evModal .evpk-open,#evPkM button,#evPkM label,#evPkM input[type=checkbox],#evPkM .evpk-pill,#wsLaunch,#evLaunch,#evExit,#evX,#wsClose';
+  var d = null;
+  document.addEventListener('pointerdown', function (e) {
+    var t = e.target && e.target.closest ? e.target.closest(SEL) : null;
+    var o = t ? { t: t, x: e.clientX, y: e.clientY, c: false, at: Date.now() } : null; d = o;
+    if (o) t.addEventListener('click', function f() { o.c = true; t.removeEventListener('click', f, true); }, true);
+  }, true);
+  document.addEventListener('pointerup', function (e) {
+    var s = d; d = null; if (!s || e.pointerType === 'mouse') return;
+    if (Math.abs(e.clientX - s.x) > 12 || Math.abs(e.clientY - s.y) > 12) return;
+    setTimeout(function () {
+      if (s.c || !document.contains(s.t) || s.t.disabled) return;
+      try { s.t.click(); } catch (er) { /* ignore */ }
+    }, 70);
+  }, true);
+  /* focus inputs on first tap */
+  document.addEventListener('pointerup', function (e) {
+    var i = e.target && e.target.closest ? e.target.closest('#evName,#evPin,#evPkQ') : null;
+    if (i && document.activeElement !== i) setTimeout(function () { try { if (document.activeElement !== i) i.focus(); } catch (er) {} }, 70);
+  }, true);
 })();
 </script>
 </body></html>
