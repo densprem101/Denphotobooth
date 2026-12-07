@@ -1115,6 +1115,8 @@ async function boothSharePage(req, env, url, path) {
   [['meta[property="og:title"]', o.title], ['meta[name="twitter:title"]', o.title], ['meta[property="og:description"]', o.desc], ['meta[name="twitter:description"]', o.desc], ['meta[name="description"]', o.desc],
     ['meta[property="og:url"]', pageUrl], ['meta[property="og:image"]', img], ['meta[name="twitter:image"]', img]].forEach(([sel, v]) => { rw.on(sel, { element(e) { e.setAttribute('content', v); } }); });
   rw.on('title', { element(e) { e.setInnerContent(o.title); } });
+  /* the home page now carries its own og:image size/type/alt tags; a booth link replaces them so the preview never shows two sets */
+  ['meta[property="og:image:secure_url"]', 'meta[property="og:image:width"]', 'meta[property="og:image:height"]', 'meta[property="og:image:type"]', 'meta[property="og:image:alt"]', 'meta[name="twitter:image:alt"]'].forEach((sel) => { rw.on(sel, { element(e) { e.remove(); } }); });
   rw.on('meta[property="og:image"]', { element(e) { e.after('<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:type" content="image/png"><meta property="og:image:alt" content="' + o.title + '">', { html: true }); } });
   const res = new Response(page.body, { status: 200, headers: page.headers });
   res.headers.set('Cache-Control', 'public, max-age=300'); res.headers.delete('Content-Length');

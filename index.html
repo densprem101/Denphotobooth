@@ -1257,7 +1257,7 @@ window.qrcode=function(t,l){return new Q(t||0,({L:1,M:0,Q:3,H:2})[l||'M'])};})()
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=5">
 <link rel="shortcut icon" href="/favicon.ico">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=6">
-<meta name="robots" content="index, follow, max-image-preview:large"><meta property="og:type" content="website"><meta property="og:site_name" content="Den Collective"><meta property="og:title" content="Den Collective Photobooth | Free Online Photo Booth for Events"><meta property="og:description" content="Capture moments that last a lifetime with Den Collective. Snap retro photo strips and live photos in your browser, pick a template, then print or share on the spot. No app needed."><meta property="og:url" content="https://denphotobooth.online/"><meta property="og:image" content="https://denphotobooth.online/screenshots/home-wide.png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Den Collective Photobooth | Free Online Photo Booth for Events"><meta name="twitter:description" content="Capture moments that last a lifetime with Den Collective. Snap retro photo strips and live photos in your browser, pick a template, then print or share on the spot. No app needed."><meta name="twitter:image" content="https://denphotobooth.online/screenshots/home-wide.png">
+<meta name="robots" content="index, follow, max-image-preview:large"><meta property="og:type" content="website"><meta property="og:site_name" content="Den Collective"><meta property="og:title" content="Den Collective · Photobooth | Step into the free online photo booth"><meta property="og:description" content="Step into the booth: snap retro photo strips, live GIFs and Student ID cards in your browser, dress them with stickers and templates, then print, share or sync on the spot. No app needed."><meta property="og:url" content="https://denphotobooth.online/"><meta property="og:image" content="https://denphotobooth.online/og-home-depth.png?v=2"><meta property="og:image:secure_url" content="https://denphotobooth.online/og-home-depth.png?v=2"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:type" content="image/png"><meta property="og:image:alt" content="Den Collective Photobooth: the 3D photo booth in front of oversized DEN COLLECTIVE lettering"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Den Collective · Photobooth | Step into the free online photo booth"><meta name="twitter:description" content="Step into the booth: snap retro photo strips, live GIFs and Student ID cards in your browser, dress them with stickers and templates, then print, share or sync on the spot. No app needed."><meta name="twitter:image" content="https://denphotobooth.online/og-home-depth.png?v=2"><meta name="twitter:image:alt" content="Den Collective Photobooth: the 3D photo booth in front of oversized DEN COLLECTIVE lettering">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Den Collective","alternateName":"Den Collective Photobooth","url":"https://denphotobooth.online/"}</script><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px);background:#fbf7ee}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fbf7ee;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}/* Print Setup */
 .pr-guide{margin:8px 0;border:1.5px solid var(--ink);border-radius:10px;padding:6px 10px;font-size:.85rem}.pr-guide summary{font-weight:600;cursor:pointer}.pr-guide ol{margin:6px 0 2px 18px;padding:0}.pr-guide li{margin:4px 0}
 .pr-in{display:block;width:100%;box-sizing:border-box;padding:9px 10px;border:1.5px solid var(--ink);border-radius:10px;background:var(--paper);color:var(--ink);font:inherit;margin-top:8px}
@@ -3907,7 +3907,8 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
 <main class="app" id="app">
 
   <!-- ====================== 1. LANDING ====================== -->
-  <section class="screen screen--landing" id="screen-landing" data-screen="landing" aria-label="Welcome">
+  <section class="screen screen--landing" id="screen-landing" data-screen="landing" data-dh aria-label="Welcome">
+    <div class="dh-depth" aria-hidden="true"><i class="dh-glow"></i><div class="dh-wm"><span class="a">Den Collective</span><span class="b">Photobooth</span><span class="c">Keepsake</span></div><i class="dh-floor"></i><i class="dh-scrim"></i></div>
     <div class="booth" id="booth">
       <svg class="booth-svg" viewBox="0 0 640 800" role="img" aria-label="A vintage photo booth with a red curtain and a lit sign that reads Den collective">
         <defs>
@@ -4372,28 +4373,12 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
 
   <section class="screen scr-page" id="screen-set" data-screen="set" hidden aria-labelledby="setTitle">
     <div class="pg-wrap">
-      <div class="dx-hero" id="setxHero">
-        <div class="dx-depth" aria-hidden="true"><span class="dx-wm">Settings</span><i class="dx-orb o1"></i><i class="dx-orb o2"></i><i class="dx-orb o3"></i></div>
+      <div class="dx-hero dx-hero--compact" id="setxHero">
+        <div class="dx-depth" aria-hidden="true"><span class="dx-wm">Settings</span><i class="dx-orb o1"></i><i class="dx-orb o2"></i></div>
         <header class="dx-head">
-          <span class="dx-badge"><i aria-hidden="true">&#10022;</i>Studio preferences &amp; event controls</span>
           <h1 class="title dx-title" id="setTitle"><em>Settings</em></h1>
-          <p class="lede dx-lede">Your profile, photos, templates and account, all in one place.</p>
-          <span class="dx-orn" aria-hidden="true"><b></b><i>&#10022;</i><b></b></span>
+          <p class="lede dx-lede">Account, look, events, booth and storage in one place.</p>
         </header>
-        <div class="dx-stage">
-          <div class="dx-frame">
-            <div class="dx-mat dx-prev" role="img" aria-label="Live preview of your current theme: its colours, its font and a few floating photo strips">
-              <span class="dx-bgword" aria-hidden="true">Studio</span><span class="dx-bgword dx-bgword2" aria-hidden="true">Preview</span>
-              <div class="dx-strips" aria-hidden="true">
-                <span class="dx-st s1"><i></i><i></i><i></i></span><span class="dx-st s2"><i></i><i></i><i></i><i></i></span><span class="dx-st s3"><i></i><i></i><i></i></span>
-              </div>
-              <div class="dx-pal" aria-hidden="true"><b style="--c:var(--paper)"></b><b style="--c:var(--paper-2)"></b><b style="--c:var(--blue-soft)"></b><b style="--c:var(--blue)"></b><b style="--c:var(--blue-deep)"></b><b style="--c:var(--ink)"></b></div>
-              <div class="dx-font" aria-hidden="true"><span class="dx-aa">Aa</span><span class="dx-fn">Den Collective</span><small>Photo booth &middot; memories made together</small></div>
-            </div>
-            <button type="button" class="dx-go" id="setThemeGo">Theme &amp; fonts &#10022;</button>
-          </div>
-          <div class="dx-plaque" aria-hidden="true"><b>No. 01</b><i>Live theme preview</i></div>
-        </div>
       </div>
       <div id="setHost"></div>
     </div>
@@ -14297,7 +14282,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
   let lcDrawTok = 0;
   function buildLayoutChoices() {
     const tr = $('layoutChoices'); if (!tr) return;
-    if (LC.touched && tr.children.length && (LC.down || performance.now() - LC.act < 1400)) { clearTimeout(LC.defT); LC.defT = setTimeout(buildLayoutChoices, 600); return; }   /* Part 115: never touch the strip while a finger / wheel is moving it */
+    if (LC.touched && tr.children.length && (LC.down || performance.now() - LC.act < 1400 || performance.now() - (LC.sc || 0) < 600)) { clearTimeout(LC.defT); LC.defT = setTimeout(buildLayoutChoices, 600); return; }   /* Part 115: never touch the strip while a finger / wheel is moving it */
     let cur = document.querySelector('input[name="layout"]:checked'), keep = (cur || {}).value || state.layoutId, keepT = cur ? (cur.getAttribute('data-t') || '') : '';
     if (!LC.touched) { keep = 'four'; keepT = 'denblack3x6'; cur = null; }   /* Part 107: until the user picks a card, Black Border · 4 Photos is the default */
     /* Part 114: the same set of cards is never torn down and rebuilt (that blanked every preview and re-centred the strip). Same cards = keep the DOM, only redraw if the sample people changed. */
@@ -14308,7 +14293,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
       if (LC.redraw) { LC.redraw = false; lcPaint(Array.from(tr.querySelectorAll('canvas')).map((c) => { const i = c.closest('.choice').querySelector('input'); return { lab: c.closest('.choice'), c, lid: i.value, tid: i.getAttribute('data-t') || '' }; }).filter((j) => j.tid)); }
       return;
     }
-    LC.sig = sig;
+    LC.sig = sig; LC.szKey = ''; const anc = lcAnchor();   /* v434: remember which card sits in the middle of the screen, so a rebuild can put the strip back exactly there */
     /* Part 115: keyed reconcile - a card that is still wanted keeps its element, its canvas and its place (no re-mount, no scroll reset to the ID card) */
     const old = new Map(), want = []; Array.from(tr.children).forEach((c) => { if (c.dataset.k) old.set(c.dataset.k, c); });
     try { if (evLayoutOn('idcard') && window.DenIdCard && window.DenIdCard.card) { let idc = old.get('idcard'); if (!idc) { idc = window.DenIdCard.card(); const pv = idc && idc.querySelector('.lc-pv'); if (pv) pv.insertAdjacentHTML('afterbegin', lcBadge('nw')); if (idc) idc.dataset.k = 'idcard'; } if (idc) want.push(idc); } } catch (e) { /* the Student ID card is optional */ }   // ONE default ID card first; the other ID designs open from the picker under the carousel
@@ -14326,9 +14311,9 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     const keepSet = new Set(want); Array.from(tr.children).forEach((c) => { if (!keepSet.has(c)) { try { const cv0 = c.querySelector('canvas'); if (c.dataset.k && cv0 && cv0.getAttribute('data-ok') === '1') { LC.cache.set(c.dataset.k, { c: cv0, ver: LC.ver }); while (LC.cache.size > 40) LC.cache.delete(LC.cache.keys().next().value); } } catch (e) { /* ignore */ } c.remove(); } });
     want.forEach((c, i) => { if (tr.children[i] !== c) tr.insertBefore(c, tr.children[i] || null); if (i > 0) c.style.marginLeft = ''; if (i < want.length - 1) c.style.marginRight = ''; });
     const all = Array.from(tr.querySelectorAll('input')), r = all.find((i) => i.value === keep && (i.getAttribute('data-t') || '') === keepT) || all.find((i) => i.value === keep) || all[0]; if (r) r.checked = true;
-    lcCenter('hard'); lcIdSync();
-    jobs.forEach((j) => { const hit = LC.cache.get(j.lid + '|' + j.tid); if (hit && hit.ver === LC.ver) { try { j.c.width = hit.c.width; j.c.height = hit.c.height; j.c.getContext('2d').drawImage(hit.c, 0, 0); j.lab.style.setProperty('--ar', (hit.c.width / hit.c.height).toFixed(4)); j.c.setAttribute('data-ok', '1'); j.c.setAttribute('data-sv', hit.c.getAttribute('data-sv') || ''); } catch (e) { /* redrawn below */ } } });
-    lcSize(); lcCenter('hard');
+    if (anc) { lcSize(); lcRestore(anc); } else lcCenter('hard'); lcIdSync();
+    jobs.forEach((j) => { const hit = LC.cache.get(j.lid + '|' + j.tid); if (hit && hit.ver === LC.ver) { try { j.c.width = hit.c.width; j.c.height = hit.c.height; j.c.getContext('2d').drawImage(hit.c, 0, 0); lcAr(j.lab, hit.c.width / hit.c.height); j.c.setAttribute('data-ok', '1'); j.c.setAttribute('data-sv', hit.c.getAttribute('data-sv') || ''); } catch (e) { /* redrawn below */ } } });
+    lcSize(); if (anc) lcRestore(anc); else lcCenter('hard');
     lcPaint(jobs.filter((j) => j.c.getAttribute('data-ok') !== '1'), all, r);
   }
   /* paints the previews the cards do not have yet (nearest to the chosen card first) and remembers each one, so a rebuild or resize never leaves a blank box */
@@ -14336,9 +14321,9 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     const tr = $('layoutChoices'); all = all || Array.from(tr.querySelectorAll('input')); r = r || all.find((i) => i.checked);
     const tok = ++lcDrawTok, at = Math.max(0, all.indexOf(r)); jobs.forEach((j) => { j.d = Math.abs(all.indexOf(j.lab.querySelector('input')) - at); }); jobs.sort((a, b) => a.d - b.d);
     let n = 0; LC.busy = true; const st0 = lcStamp(); const step = () => {
-      if (tok !== lcDrawTok) return; const t0 = performance.now();
-      while (n < jobs.length && performance.now() - t0 < 22) { const j = jobs[n++]; try { tplThumb(j.c, j.lid, j.tid); if (j.c.width > 1 && j.c.height > 1) { j.lab.style.setProperty('--ar', (j.c.width / j.c.height).toFixed(4)); j.c.setAttribute('data-ok', '1'); j.c.setAttribute('data-sv', st0); } } catch (e) { /* the card keeps its blank paper */ } }
-      lcSize(); if (!LC.touched && document.body.dataset.screen === 'setup') { try { lcLock(); } catch (e) { /* ignore */ } } if (n < jobs.length) setTimeout(step, 14); else { LC.busy = false; lcCenter(true); lcHeal(700); }
+      if (tok !== lcDrawTok) return; const t0 = performance.now(); const anc = lcAnchor();   /* v434: a preview that is painted while the strip is in the person's hands never moves what they are looking at */
+      while (n < jobs.length && performance.now() - t0 < 22) { const j = jobs[n++]; try { tplThumb(j.c, j.lid, j.tid); if (j.c.width > 1 && j.c.height > 1) { lcAr(j.lab, j.c.width / j.c.height); j.c.setAttribute('data-ok', '1'); j.c.setAttribute('data-sv', st0); } } catch (e) { /* the card keeps its blank paper */ } }
+      lcSize(); if (anc) lcRestore(anc); if (!LC.touched && document.body.dataset.screen === 'setup') { try { lcLock(); } catch (e) { /* ignore */ } } if (n < jobs.length) setTimeout(step, 14); else { LC.busy = false; lcCenter(true); lcHeal(700); }
     };
     setTimeout(step, 30);
   }
@@ -14361,6 +14346,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
   }
   function lcSize() {                                                   // explicit pixel sizes: cards sit side by side, never overlap or stretch. The previews take ALL the free height: the biggest size that still leaves the title, timer row and buttons clear of each other.
     const tr = $('layoutChoices'), scr = $('screen-setup'), form = $('setupForm'), ttl = scr && scr.querySelector('.title'), land = window.innerWidth > window.innerHeight, maxW = Math.min(window.innerWidth * 0.8, 560);
+    if (LC.touched) { const k = window.innerWidth + '|' + land + '|' + tr.children.length; if (LC.szKey === k) return; LC.szKey = k; }   /* v434: card sizes are fixed once the strip is in the person's hands (a browser toolbar sliding in/out never resizes them) */
     const apply = (base) => Array.from(tr.children).forEach((c) => {
       const ar = parseFloat(c.style.getPropertyValue('--ar')) || 0.33; let h = base, w = h * ar; if (w > maxW) { w = maxW; h = w / ar; }
       const cv = c.querySelector('canvas'); cv.style.width = Math.round(w) + 'px'; cv.style.height = Math.round(h) + 'px'; c.style.width = Math.max(140, Math.round(w) + 40) + 'px';
@@ -14393,9 +14379,35 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
       lcSize(); lcKeep();
     }, 260);
   }
+  /* v434: scroll-position helpers. They only keep the strip where the person left it when the set of cards is rebuilt; they never choose a card. */
+  function lcAr(lab, r) {
+    if (lab.dataset.arD === '1') return; lab.dataset.arD = '1'; const v = r.toFixed(4);
+    if (lab.style.getPropertyValue('--ar') !== v) { lab.style.setProperty('--ar', v); LC.szKey = ''; }
+  }
+  function lcPad() {
+    const tr = $('layoutChoices'); if (!tr) return; const cards = Array.from(tr.children); if (!cards.length) return;
+    cards[0].style.marginLeft = Math.max(0, (tr.clientWidth - cards[0].offsetWidth) / 2) + 'px';
+    cards[cards.length - 1].style.marginRight = Math.max(0, (tr.clientWidth - cards[cards.length - 1].offsetWidth) / 2) + 'px';
+  }
+  function lcAnchor() {
+    const tr = $('layoutChoices'); if (!tr || !LC.touched || !tr.clientWidth) return null;
+    const mid = tr.scrollLeft + tr.clientWidth / 2; let best = null, bd = 1e9;
+    Array.from(tr.children).forEach((c) => { if (!c.dataset.k) return; const cx = c.offsetLeft + c.offsetWidth / 2, d = Math.abs(cx - mid); if (d < bd) { bd = d; best = { k: c.dataset.k, off: cx - mid }; } });
+    return best;
+  }
+  function lcRestore(anc) {
+    const tr = $('layoutChoices'); if (!tr || !anc) return; lcPad();
+    const el = Array.from(tr.children).find((c) => c.dataset.k === anc.k); if (!el) return;
+    const want = el.offsetLeft + el.offsetWidth / 2 - tr.clientWidth / 2 - anc.off;
+    if (Math.abs(tr.scrollLeft - want) > 0.5) tr.scrollLeft = want;
+    LC.w = tr.clientWidth; try { if (window.__denLcMeasure) window.__denLcMeasure(); } catch (e) { /* cosmetic */ }
+  }
   function lcCenter(force) {
     const tr = $('layoutChoices'); if (!tr || !tr.clientWidth) return;
-    if (LC.touched && LC.w && force !== 'hard') { LC.w = tr.clientWidth; return; }   /* Part 130: once the user has touched the strip, painting / resizing / healing never scroll it - only a real rebuild of the card set may */
+    if (LC.touched) {   /* v434: once the user has touched the strip, NOTHING scrolls it again by itself (no rebuild, paint, heal or resize). Only a real width change (rotation) re-centres the chosen card. */
+      const wd = Math.abs(tr.clientWidth - (LC.w || 0)) >= 2; LC.w = tr.clientWidth; if (!wd || LC.down || performance.now() - (LC.sc || 0) < 350) return;
+      lcSize(); lcPad(); const on0 = Array.from(tr.children).find((c) => c.querySelector('input').checked); if (on0) lcGo(on0, false); return;
+    }
     if (LC.down || performance.now() - (LC.sc || 0) < 350) { clearTimeout(LC.cT); LC.cT = setTimeout(() => lcCenter(force), 400); return; }      // re-centring waits for the swipe to finish: it never fights the finger
     if (!force && Math.abs(tr.clientWidth - LC.w) < 2 && LC.w) return;   /* only a real width change (rotation, resize) re-centres; height jitter from re-sizing the previews never does */
     LC.w = tr.clientWidth;
@@ -14514,7 +14526,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     ['pointerdown', 'touchstart', 'wheel', 'keydown'].forEach((ev) => tr.addEventListener(ev, () => { LC.touched = true; LC.act = performance.now(); if (ev !== 'wheel' && ev !== 'keydown') LC.down = true; tr.classList.remove('lc-nosnap'); }, { passive: true }));
     ['pointerup', 'pointercancel', 'touchend', 'touchcancel'].forEach((ev) => window.addEventListener(ev, () => { LC.down = false; LC.act = performance.now(); }, { passive: true }));
     tr.addEventListener('change', (e) => { if (e.target && e.target.name === 'layout') { LC.touched = true; lcGo(e.target.closest('.choice'), true); lcIdSync(); lcHi(); } });
-    tr.addEventListener('wheel', (e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { tr.scrollLeft += e.deltaY * (e.deltaMode === 1 ? 32 : 1); e.preventDefault(); } }, { passive: false });
+    tr.addEventListener('wheel', (e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { tr.classList.add('lc-wheel'); clearTimeout(LC.wT); LC.wT = setTimeout(() => tr.classList.remove('lc-wheel'), 220); tr.scrollLeft += e.deltaY * (e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? tr.clientWidth : 1); e.preventDefault(); } }, { passive: false });
     let rz = 0; const later = () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(() => lcCenter()); };
     if (window.ResizeObserver) new ResizeObserver(later).observe(tr);
     window.addEventListener('resize', later);
@@ -17366,12 +17378,8 @@ html.reduce-motion .lc-track .choice { transform: none; }
     G.half = tr.clientWidth / 2; G.pitch = n > 1 ? Math.max(60, (G.c[n - 1] - G.c[0]) / (n - 1)) : 200;
     for (i = 0; i < n; i++) k[i]._k = '';
   }
-  function look(c, i, mid) {
-    var d = (G.c[i] - mid) / G.pitch, a = Math.abs(d); if (a > 3.2) return;     // off screen: leave as is
-    var ry = Math.max(-24, Math.min(24, -d * MICRO)), sc = 1 - Math.min(a, 1.4) * 0.15, o = 1 - Math.min(a, 1.4) * 0.3;
-    var key = ((ry * 2) | 0) + '|' + ((sc * 100) | 0) + '|' + ((o * 50) | 0); if (c._k === key) return; c._k = key;
-    c.style.transform = reduce() ? 'scale(' + sc.toFixed(3) + ')' : 'perspective(1100px) rotateY(' + ry.toFixed(1) + 'deg) scale(' + sc.toFixed(3) + ')';
-    c.style.opacity = o.toFixed(2);
+  function look(c, i, mid) {                                                   // v434: no per-frame lean / scale / fade any more: every card keeps the very same size, shape and opacity while the strip moves
+    if (c._k === 'flat') return; c._k = 'flat'; c.style.transform = ''; c.style.opacity = '';
   }
   function frame(now) {
     st.raf = 0; var k = tr.children, n = k.length; if (!n) return;
@@ -17408,7 +17416,7 @@ html.reduce-motion .lc-track .choice { transform: none; }
     var to = card.offsetLeft + card.offsetWidth / 2 - tr.clientWidth / 2, from = tr.scrollLeft, dist = to - from;
     var inp = card.querySelector('input'); setTimeout(function () { if (inp) inp.checked = true; }, 0);
     if (Math.abs(dist) < 2 || reduce()) { tr.scrollLeft = to; SFX.pick(); return; }
-    var idx = Array.prototype.indexOf.call(tr.children, card), a0 = Math.abs((G.c[idx] - (from + G.half)) / G.pitch), s0 = 1 - Math.min(a0, 1.4) * 0.1;
+    var idx = Array.prototype.indexOf.call(tr.children, card), a0 = Math.abs((G.c[idx] - (from + G.half)) / G.pitch), s0 = 1;
     var dur = Math.max(650, Math.min(1100, 520 + Math.abs(dist) / G.pitch * 120)), t0 = performance.now(), dir = dist > 0 ? -1 : 1;
     st.user = true; tr.style.scrollSnapType = 'none'; SFX.spin();
     try {
@@ -17424,11 +17432,15 @@ html.reduce-motion .lc-track .choice { transform: none; }
       else { tr.scrollLeft = to; tr.style.scrollSnapType = ''; st.anim = null; st.settled = st.idx; st.user = false; if (inp) inp.checked = true; kick(); }
     })(t0);
   }
-  var lastClick = 0;
+  var lastClick = 0, pd = null;
+  tr.addEventListener('pointerdown', function (e) { pd = { x: e.clientX, y: e.clientY, sl: tr.scrollLeft, glide: !st.anim && performance.now() - st.lastMove < 160 }; }, { capture: true, passive: true });
   tr.addEventListener('click', function (e) {
     var card = e.target.closest && e.target.closest('.choice'); if (!card || !tr.contains(card)) return;
     var now = performance.now(); if (now - lastClick < 60) { e.preventDefault(); return; } lastClick = now;
     e.preventDefault();
+    /* v434: a drag / swipe / momentum-stop is NOT a tap: it never selects a template. Only a tap that stayed put does. */
+    var drag = pd && (Math.abs(e.clientX - pd.x) > 10 || Math.abs(e.clientY - pd.y) > 10 || Math.abs(tr.scrollLeft - pd.sl) > 4 || pd.glide); pd = null;
+    if (drag) return;
     var centred = Math.abs(card.offsetLeft + card.offsetWidth / 2 - (tr.scrollLeft + tr.clientWidth / 2)) < 28 && !st.anim && now - st.lastMove > 220;
     if (centred) { var inp = card.querySelector('input'); if (inp) inp.checked = true; SFX.pick(); var f = $('setupForm'); if (f && f.requestSubmit) f.requestSubmit(); else if (f) f.dispatchEvent(new Event('submit', { cancelable: true })); }
     else spinTo(card);
@@ -24847,8 +24859,6 @@ html:not(.den-tall) .ev-screen { bottom: 0; }
 html[data-navy]{--nv-line:rgba(238,243,248,.14);--nv-dim:#9db4ca;--nv-hi:#eef3f8;--nv-gutter:max(clamp(22px,6vw,84px),calc((100% - 1080px)/2))}
 /* ---------- HOME: typographic hero, no booth ---------- */
 html[data-navy] body:not(.ev-live) #screen-landing:not([hidden]){display:grid!important;grid-template-columns:auto auto minmax(0,1fr)!important;grid-template-rows:none!important;grid-auto-rows:auto;align-content:start!important;justify-items:start!important;justify-content:stretch;column-gap:12px;row-gap:0;overflow-x:hidden!important;overflow-y:auto!important;padding:clamp(104px,19vh,170px) var(--nv-gutter) calc(env(safe-area-inset-bottom,0px) + 110px)!important;perspective:none!important}
-html[data-navy] body:not(.ev-live) #screen-landing .booth{display:contents!important}
-html[data-navy] body:not(.ev-live) #screen-landing .booth>:not(.enter-btn):not(.join-btn){display:none!important}
 html[data-navy] body:not(.ev-live) #screen-landing :is(.brand-sub,.wh-deco,.wh-spin,.tk-btn,.wh-link,.wh-ic,#whLeaves){display:none!important}
 html[data-navy] body:not(.ev-live) #screen-landing .wh-left{display:block!important;grid-column:1/-1;grid-row:1;width:100%;max-width:none!important;transform:none!important;margin:0!important}
 html[data-navy] body:not(.ev-live) #screen-landing .wh-title{font-family:var(--font-body,'Inter',system-ui,sans-serif)!important;font-weight:300!important;font-size:clamp(3rem,10.5vw,7.4rem)!important;line-height:.95!important;letter-spacing:-.045em!important;color:var(--nv-hi)!important;-webkit-text-stroke:0!important;text-shadow:none!important;transform:none!important;margin:0 0 0 -.04em!important;max-width:9.5em}
@@ -28803,6 +28813,105 @@ html[data-navy]:has(body[data-screen="spot"]),html[data-navy] body[data-screen="
 html[data-navy] body[data-screen="spot"] :is(#whPx,#whimBg,#circusBg,.wh-deco){display:none!important}
 @media (prefers-reduced-motion:reduce){html body :is(#screen-spot,#screen-set) :is(.dx-orb,.dx-st,.dx-badge,.dx-title,.dx-lede,.dx-stage,.dx-badge i,.dx-orn i){animation:none!important}html body :is(#screen-spot,#screen-set) .dx-wm,html body :is(#screen-spot,#screen-set) .dx-orb{will-change:auto}}
 </style>
+<style id="den-set-cards-css">
+/* Settings cards: presentation only. Every colour comes from the live theme variables, so Whimsical, Deep Navy, Whipped Butter, Cookie Crumble and the rest keep strong contrast.
+   No cookies, tokens, storage or network code here: sessions and logins are never touched. */
+html body #screen-set{--sc-line:color-mix(in srgb,var(--dx-ink) 52%,transparent);--sc-soft:color-mix(in srgb,var(--dx-ink) 14%,transparent)}
+html[data-navy] body #screen-set{--sc-line:rgba(238,243,248,.34);--sc-soft:rgba(238,243,248,.12)}
+/* compact header: no tall preview, the cards start right away */
+html body #screen-set .pg-wrap{gap:clamp(16px,3vw,26px)!important;padding-bottom:calc(190px + env(safe-area-inset-bottom,0px))!important}
+html body #screen-set .dx-hero.dx-hero--compact{display:block;min-height:0;padding:4px 0 0}
+html body #screen-set .dx-hero--compact .dx-depth{inset:-24px -2vw -8px}
+html body #screen-set .dx-hero--compact .dx-wm{top:-4%;font-size:clamp(3.2rem,14vw,7rem);opacity:.3}
+html body #screen-set .dx-hero--compact .dx-head{align-items:flex-start;text-align:left;gap:6px}
+html body #screen-set .dx-hero--compact .dx-title{font-size:clamp(2rem,7vw,3rem);line-height:1}
+html body #screen-set .dx-hero--compact .dx-lede{max-width:34em;font-size:clamp(.95rem,2.4vw,1.05rem);line-height:1.4;color:var(--dx-dim)}
+/* the card grid */
+html body #screen-set #acctPanel#acctPanel #viewMain[data-cards]:not([hidden]){display:grid!important;grid-template-columns:minmax(0,1fr);gap:clamp(14px,2.4vw,22px)!important;align-items:stretch}
+html body #screen-set #acctPanel#acctPanel #viewMain[data-cards]>:is(.acct-menu,.acct-foot,.acct-gap){display:none!important}
+html body #screen-set #acctPanel#acctPanel #viewMain[data-cards]>.acct-name-edit{display:none}
+@media (min-width:760px){html body #screen-set #acctPanel#acctPanel #viewMain[data-cards]:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr))}html body #screen-set .sc-card--wide{grid-column:1/-1}}
+html body #screen-set .sc-card{position:relative;z-index:1;display:flex;flex-direction:column;gap:12px;min-width:0;padding:clamp(16px,2.6vw,22px);border:2px solid var(--sc-line);border-radius:22px;background:var(--dx-paper2);color:var(--dx-ink);box-shadow:0 1px 0 color-mix(in srgb,#fff 35%,transparent) inset,4px 6px 0 var(--dx-off),0 22px 32px -26px var(--dx-sh)}
+html[data-navy] body #screen-set .sc-card{background:#06365f;box-shadow:4px 6px 0 #0d3a63,0 22px 32px -24px rgba(0,0,0,.6)}
+html body #screen-set .sc-h{display:flex;align-items:center;gap:12px;margin:0 0 2px;padding:0 0 12px;border-bottom:1.5px dashed var(--sc-line)}
+html body #screen-set .sc-n{flex:0 0 auto;display:grid;place-items:center;width:34px;height:34px;border:2px solid var(--sc-line);border-radius:50%;background:var(--dx-deep);color:var(--dx-paper);font:800 .78rem/1 var(--font-body,system-ui,sans-serif);letter-spacing:.02em}
+html body #screen-set .sc-t{min-width:0;display:flex;flex-direction:column;gap:2px}
+html body #screen-set .sc-t h2{margin:0;padding:0;font-family:var(--font-display,Georgia,serif);font-style:italic;font-weight:500;font-size:clamp(1.2rem,3.4vw,1.45rem);line-height:1.15;color:var(--dx-ink);text-shadow:none;letter-spacing:0;text-transform:none;overflow-wrap:anywhere}
+html body #screen-set .sc-t p{margin:0;font:500 .82rem/1.35 var(--font-body,system-ui,sans-serif);color:var(--dx-dim)}
+html body #screen-set .sc-body{display:flex;flex-direction:column;gap:10px;min-width:0}
+/* controls inside a card */
+html body #screen-set .sc-card :is(.acct-item):not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;max-width:none!important;min-height:54px;margin:0!important;padding:10px 14px;border:1.5px solid var(--sc-line)!important;border-radius:14px!important;background:var(--dx-paper)!important;color:var(--dx-ink)!important;box-shadow:2px 3px 0 var(--dx-off)!important;text-align:left;font-size:1rem;transition:transform .16s cubic-bezier(.2,.8,.2,1),box-shadow .16s}
+html body #screen-set .sc-card .acct-item .icon{display:inline-block!important}
+html body #screen-set .sc-card .acct-item .ico{display:inline-flex;align-items:center;gap:10px;min-width:0;color:var(--dx-ink)}
+html body #screen-set .sc-card .acct-item .chev{flex:0 0 auto;width:12px;height:12px;stroke:var(--dx-ink);fill:none;stroke-width:1.8;opacity:.7}
+html[data-navy] body #screen-set .sc-card .acct-item:not([hidden]){background:#08335a!important;border-color:rgba(238,243,248,.34)!important;box-shadow:2px 3px 0 #0d3a63!important;color:#eef3f8!important}
+@media (hover:hover) and (pointer:fine){html body #screen-set .sc-card .acct-item:hover{transform:translateY(-2px);box-shadow:3px 6px 0 var(--dx-off)!important}}
+html body #screen-set .sc-card .acct-item:active{transform:translate(1px,2px);box-shadow:0 0 0 var(--dx-off)!important}
+html body #screen-set .sc-card .acct-badge{flex:0 0 auto;margin-left:auto;padding:3px 10px;border:1.5px solid var(--sc-line);border-radius:999px;background:var(--dx-deep);color:var(--dx-paper);font:800 .72rem/1.3 var(--font-body,system-ui,sans-serif);white-space:nowrap}
+html body #screen-set .sc-card .acct-split{display:flex;gap:8px;align-items:stretch}
+html body #screen-set .sc-card .acct-split>.acct-item{flex:1 1 auto;min-width:0;width:auto}
+html body #screen-set .sc-card .acct-split>.acct-plus{flex:0 0 auto;min-width:54px;min-height:54px;border:1.5px solid var(--sc-line);border-radius:14px;background:var(--dx-deep);color:var(--dx-paper);box-shadow:2px 3px 0 var(--dx-off)}
+html[data-navy] body #screen-set .sc-card .acct-split>.acct-plus{background:#eef3f8;color:#062B4D;box-shadow:2px 3px 0 #0d3a63}
+html body #screen-set .sc-card .acct-top{display:flex!important;flex-direction:column;align-items:stretch;gap:10px;margin:0;padding:0;border:0!important;background:transparent!important;box-shadow:none!important}
+html body #screen-set .sc-card .acct-top>.acct-item{flex:0 0 auto!important}
+html body #screen-set .sc-card .acct-name-row{min-width:0}
+html body #screen-set .sc-card .acct-name .nm,html body #screen-set .sc-card .acct-name .em{color:var(--dx-ink);overflow-wrap:anywhere}
+html body #screen-set .sc-card .acct-name .em{color:var(--dx-dim)}
+html body #screen-set .sc-card .acct-name-edit:not([hidden]){display:flex;gap:8px}
+html body #screen-set .sc-card .acct-name-edit input{flex:1 1 auto;min-width:0;border:1.5px solid var(--sc-line);border-radius:12px;background:var(--dx-paper);color:var(--dx-ink)}
+html body #screen-set .sc-card .acct-msg{margin:0;min-height:0;color:var(--dx-dim)}
+html body #screen-set .sc-card .acct-msg:empty{display:none}
+html body #screen-set .sc-card #acLogout{border-style:dashed!important}
+html body #screen-set .sc-card .pp-menu{align-self:center;margin-top:2px;color:var(--dx-deep);font-weight:700;text-decoration:underline}
+html body #screen-set .sc-card #dmSlotUser{display:block!important;min-width:0}
+html body #screen-set .sc-hint{margin:0;padding:10px 12px;border:1.5px dashed var(--sc-line);border-radius:12px;background:var(--sc-soft);color:var(--dx-ink);font:500 .84rem/1.4 var(--font-body,system-ui,sans-serif)}
+/* win over the older menu rules (equal !important, higher specificity) */
+html body #screen-set #acctPanel#acctPanel #viewMain[data-cards]>.sc-card{grid-column:auto!important}
+@media (min-width:760px){html body #screen-set #acctPanel#acctPanel #viewMain[data-cards]>.sc-card.sc-card--wide{grid-column:1/-1!important}}
+html body #screen-set #acctPanel#acctPanel #viewMain .sc-card :is(.acct-item,.acct-split>.acct-item):not([hidden]){width:100%!important;max-width:none!important;margin:0!important;border:1.5px solid var(--sc-line)!important;border-radius:14px!important;background:var(--dx-paper)!important;color:var(--dx-ink)!important;box-shadow:2px 3px 0 var(--dx-off)!important}
+html body #screen-set #acctPanel#acctPanel #viewMain .sc-card .acct-split>.acct-item{width:auto!important;flex:1 1 auto!important}
+html body #screen-set #acctPanel#acctPanel #viewMain .sc-card .acct-split>.acct-plus{width:auto!important;border:1.5px solid var(--sc-line)!important;border-radius:14px!important;background:var(--dx-deep)!important;color:var(--dx-paper)!important;box-shadow:2px 3px 0 var(--dx-off)!important}
+html body #screen-set .sc-card .acct-plus .icon{width:22px;height:22px;stroke:currentColor;fill:none;color:inherit}
+html[data-navy] body #screen-set #acctPanel#acctPanel #viewMain .sc-card :is(.acct-item,.acct-split>.acct-item):not([hidden]){background:#08335a!important;border-color:rgba(238,243,248,.34)!important;color:#eef3f8!important;box-shadow:2px 3px 0 #0d3a63!important}
+html[data-navy] body #screen-set #acctPanel#acctPanel #viewMain .sc-card .acct-split>.acct-plus{background:#eef3f8!important;color:#062B4D!important;box-shadow:2px 3px 0 #0d3a63!important}
+html[data-navy] body #screen-set .sc-card .acct-badge{background:#eef3f8;color:#062B4D;border-color:rgba(238,243,248,.5)}
+/* single tap everywhere */
+html body #screen-set :is(button,a,input,select,textarea,label,summary,[role="button"],[role="radio"],[role="switch"],[role="tab"],.acct-item,.acct-plus,.acct-name){pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+html body #screen-set .sc-card :is(button,.acct-item,.acct-plus){min-height:44px;cursor:pointer}
+@media (prefers-reduced-motion:reduce){html body #screen-set .sc-card .acct-item{transition:none}}
+</style>
+<script id="den-set-cards-js">
+(function () {
+  'use strict';
+  /* Settings cards: the existing controls are MOVED (never copied or re-created) into five cards, so every id, listener and saved setting stays exactly as it was.
+     Layout only: no cookies, tokens, storage, network or login code. */
+  var $ = function (id) { return document.getElementById(id); };
+  function build() {
+    var vm = $('viewMain'); if (!vm || vm.getAttribute('data-cards')) return;
+    var split = function (id) { var b = $(id); return b && b.closest ? b.closest('.acct-split') : null; };
+    var defs = [
+      { n: '01', t: 'Account & Membership', d: 'Your profile, Den+ status and sign-in', nodes: [$('acctTop'), $('nameEdit'), $('acMsg2'), $('acRecover'), $('acLogout'), vm.querySelector('.pp-menu')] },
+      { n: '02', t: 'Themes & Fonts', d: 'Look, colours, motion, sound and font style', nodes: [$('menuTheme')] },
+      { n: '03', t: 'Events & Calendar', d: 'Event name, calendar, event templates, PIN, sync and launch', nodes: [$('menuEventName'), $('menuWelcome')], hint: 'Open Event name / title to set the name, pick dates on the calendar, choose templates for the event, add a 4-digit PIN, sync with the dashboard and launch.' },
+      { n: '04', t: 'Auto-Cutout & Booth Preferences', d: 'Camera, background cut-out, printing and music', nodes: [$('menuCamera'), $('menuPrint'), $('dmSlotUser')] },
+      { n: '05', t: 'Photo Archive & Storage', d: 'Your photo strips, layouts and templates', wide: 1, nodes: [$('menuPhotos'), split('menuLayouts'), split('menuTemplates')] }
+    ];
+    defs.forEach(function (d) {
+      var c = document.createElement('section'); c.className = 'sc-card' + (d.wide ? ' sc-card--wide' : ''); c.setAttribute('aria-label', d.t);
+      var h = document.createElement('header'); h.className = 'sc-h';
+      var n = document.createElement('span'); n.className = 'sc-n'; n.setAttribute('aria-hidden', 'true'); n.textContent = d.n;
+      var t = document.createElement('div'); t.className = 'sc-t'; var h2 = document.createElement('h2'); h2.textContent = d.t; var p = document.createElement('p'); p.textContent = d.d; t.appendChild(h2); t.appendChild(p);
+      h.appendChild(n); h.appendChild(t); c.appendChild(h);
+      var body = document.createElement('div'); body.className = 'sc-body'; c.appendChild(body);
+      d.nodes.forEach(function (x) { if (x) body.appendChild(x); });
+      if (d.hint) { var hp = document.createElement('p'); hp.className = 'sc-hint'; hp.textContent = d.hint; body.appendChild(hp); }
+      vm.appendChild(c);
+    });
+    vm.setAttribute('data-cards', '1');
+  }
+  try { build(); } catch (e) { /* if anything is missing the old layout simply stays */ }
+})();
+</script>
 <script id="den-dx-pages-js">
 (function () {
   'use strict';
@@ -28838,9 +28947,9 @@ html[data-navy] body[data-screen="spot"] :is(#whPx,#whimBg,#circusBg,.wh-deco){d
     var cur = all.findIndex(function (i) { return i.checked; }), n;
     if (all.length > 1) { do { n = Math.floor(Math.random() * all.length); } while (n === cur); } else n = 0;
     var r = all[n], card = r.closest('.choice'); r.checked = true;
-    busy = 1; tr.style.scrollSnapType = 'none'; try { r.dispatchEvent(new Event('change', { bubbles: true })); } catch (e) { /* the scroll below still moves it */ }
+    var t0 = performance.now(); busy = 1; tr.style.scrollSnapType = 'none'; try { r.dispatchEvent(new Event('change', { bubbles: true })); } catch (e) { /* the scroll below still moves it */ }
     if (card) { try { tr.scrollTo({ left: card.offsetLeft + card.offsetWidth / 2 - tr.clientWidth / 2, behavior: 'smooth' }); } catch (e) { tr.scrollLeft = card.offsetLeft + card.offsetWidth / 2 - tr.clientWidth / 2; } }
-    var fix = function () { busy = 0; r.checked = true; if (card) tr.scrollLeft = card.offsetLeft + card.offsetWidth / 2 - tr.clientWidth / 2; tr.style.scrollSnapType = ''; try { tr.dispatchEvent(new Event('scroll')); } catch (e) { /* ignore */ } };
+    var fix = function () { busy = 0; r.checked = true; var L = window.__denLC; if (card && !(L && L.act > t0)) tr.scrollLeft = card.offsetLeft + card.offsetWidth / 2 - tr.clientWidth / 2; tr.style.scrollSnapType = ''; try { tr.dispatchEvent(new Event('scroll')); } catch (e) { /* ignore */ } };
     clearTimeout(pick.t); pick.t = setTimeout(fix, 1100);
     try { var live = document.getElementById('surpriseLive'); if (live) live.textContent = (card && card.querySelector('.choice-name') ? card.querySelector('.choice-name').textContent : '') + ' selected'; } catch (e) { /* optional */ }
   }
@@ -29248,4 +29357,204 @@ html body #screen-tpl .tp-card .tp-cred{text-transform:none;letter-spacing:0;bor
 html body #screen-tpl .tp-card[aria-pressed="true"] canvas{transform:translateY(-4px) scale(1.03)}
 </style>
 <script id="den-p142-go">(function(){document.addEventListener('click',function(e){var b=e.target&&e.target.closest?e.target.closest('#tpxGo'):null;if(!b)return;var t=document.getElementById('tplPgBody');if(!t)return;try{var y=t.getBoundingClientRect().top+window.pageYOffset-84;window.scrollTo({top:y,behavior:'smooth'});}catch(er){t.scrollIntoView();}});})();</script>
+<style id="den-v434-layout-stable">
+/* v434 - Set up your layout: one fixed card size (chosen or not), no scroll-driven lean / fade, single-tap controls, in every theme */
+#screen-setup #layoutChoices .choice{transform:none;will-change:auto;backface-visibility:visible;-webkit-backface-visibility:visible;opacity:1;pointer-events:auto;touch-action:manipulation}
+#screen-setup #layoutChoices .choice input,#screen-setup #layoutChoices .choice-card{pointer-events:auto;touch-action:manipulation}
+#screen-setup #layoutChoices .choice canvas{object-fit:contain}
+#screen-setup #layoutChoices .choice input:checked + .choice-card,#screen-setup #layoutChoices .choice input + .choice-card{transform:none!important}
+#screen-setup #layoutChoices.lc-track{scroll-behavior:auto;overflow-anchor:none}
+#screen-setup #layoutChoices.lc-track.lc-wheel{scroll-snap-type:none!important}
+#screen-setup :is(#delayChips .chip,#delayChips .chip input,#delayChips .chip span,.setup-actions .btn,.setup-actions button,#setupBack,#setupForm button,#surpriseBtn){pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+</style>
+<style id="den-v435-badges">
+/* v435 - Templates / layouts: every card shows its top badge again (TEMPLATE / NEW / TRENDING / SPECIAL LAYOUT). The N° index sits in its own row above the badge, so nothing overlaps or clips. All colours come from the active theme's tokens (the three bright badges keep one readable colour pair in every theme). */
+html body #screen-tpl .tpx-grid{counter-reset:tpn}
+html body #screen-tpl .tp-card{counter-increment:tpn;padding-top:28px!important;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+html body #screen-tpl .tp-card::after{content:"N\00b0  " counter(tpn,decimal-leading-zero);position:absolute;left:14px;top:10px;z-index:2;font:700 .54rem/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.2em;text-transform:uppercase;color:var(--tp-dim);pointer-events:none}
+html body #screen-tpl .tp-card .tp-bd{position:static!important;align-self:center!important;display:inline-flex!important;align-items:center;justify-content:center;gap:.4em;box-sizing:border-box;height:22px;max-width:100%;margin:0;padding:0 9px!important;border:1.5px solid var(--tp-ink)!important;border-radius:999px!important;background:var(--tp-tint2)!important;color:var(--tp-ink)!important;font:800 clamp(.5rem,2.6vw,.56rem)/1 var(--font-body,system-ui,sans-serif)!important;letter-spacing:.05em!important;text-transform:uppercase;white-space:nowrap;box-shadow:1px 2px 0 var(--tp-off)!important;transform:none!important;overflow:visible;pointer-events:none}
+html body #screen-tpl .tp-card .tp-bd.bd-tpl{font:800 clamp(.5rem,2.6vw,.56rem)/1 var(--font-body,system-ui,sans-serif)!important}
+html body #screen-tpl .tp-card .tp-bd.bd-tpl::after{content:none!important;display:none!important}
+html body #screen-tpl .tp-card .tp-bd.bd-new{background:#e8337a!important;color:#fff!important;border-color:#8e1148!important}
+html body #screen-tpl .tp-card .tp-bd.bd-trend{background:#ffb347!important;color:#3b1d00!important;border-color:#7a3d00!important}
+html body #screen-tpl .tp-card .tp-bd.bd-special{background:#ffd84a!important;color:#3b2a00!important;border-color:#3b2a00!important}
+html body #screen-tpl .tp-card .tp-bd.bd-new::after,html body #screen-tpl .tp-card .tp-bd.bd-trend::after,html body #screen-tpl .tp-card .tp-bd.bd-special::after{display:inline!important;font-size:1.25em;line-height:1;letter-spacing:0;font-style:normal}
+html body #screen-tpl .tp-card .tp-bd.bd-new::after{content:"\2728"!important}
+html body #screen-tpl .tp-card .tp-bd.bd-trend::after{content:"\1F525"!important}
+html body #screen-tpl .tp-card .tp-bd.bd-special::after{content:"\2B50"!important}
+/* the tap hint keeps sitting over the middle of the picture now that the card has two header rows */
+html body #screen-tpl .tp-card .tp-go{top:calc(28px + 22px + 8px + var(--tp-ch) / 2)}
+html body #screen-tpl .tp-card.tp-wide .tp-go,html body #screen-tpl .tp-card.tp-lux .tp-go{top:48%}
+html body #screen-tpl .tp-card .tp-bd.bd-trend,html body #screen-tpl .tp-card .tp-bd.bd-special{font-size:clamp(.42rem,2.2vw,.48rem)!important;letter-spacing:.02em!important;padding:0 6px!important;gap:.3em}
+html[data-navy] body #screen-tpl .tp-card .tp-bd{box-shadow:1px 2px 0 rgba(0,0,0,.45)!important}
+</style>
+<style id="den-standalone-pages">
+/* Long-distance booth, Templates / layouts, Spotlight and Settings are standalone pages: the home screen is never drawn under them and each page paints its own solid, theme-matched background
+   all the way to the bottom. [data-pg] on <html> mirrors the active page (set by the script below). Presentation only: no cookies, tokens, storage, network or login code. */
+html{--pg-solid:#EDF4EE;--pg-img:linear-gradient(180deg,#FAF6EC 0%,#EDF4EE 55%,#EAF1FA 100%)}                                  /* Whimsical (default) */
+html[data-look="modern"]:not([data-navy]),html[data-look="sketch"]{--pg-solid:var(--paper,#fbf7ee);--pg-img:none}                      /* Modern / Sketch follow the page colour */
+html[style*="--paper"]:not([data-navy]):not([data-circus]){--pg-solid:var(--paper);--pg-img:none}                                /* a colour pair (Whipped Butter #F2E6B3, Cookie Crumble, ...) paints its own paper colour */
+html[data-look="whimsical"][data-circus]{--pg-solid:#22314A;--pg-img:linear-gradient(180deg,#162030 0%,#22314A 55%,#2B2942 100%)}  /* Whimsical, dark scene */
+html[data-navy]{--pg-solid:#062B4D;--pg-img:linear-gradient(180deg,#041B30 0%,#062B4D 55%,#0A3D6B 100%)}                           /* Deep Navy #062B4D */
+/* the canvas behind the page (also what rubber-band scrolling shows) is the same colour */
+html[data-pg][data-pg][data-pg][data-pg]:is([data-pg="ldr"],[data-pg="tpl"],[data-pg="spot"],[data-pg="set"]){background-color:var(--pg-solid)!important;background-image:var(--pg-img)!important;background-attachment:fixed!important;background-repeat:no-repeat!important;background-size:100% 100%!important}
+html[data-pg][data-pg][data-pg][data-pg]:is([data-pg="ldr"],[data-pg="tpl"],[data-pg="spot"],[data-pg="set"]) body{background:transparent!important;min-height:100dvh}
+/* the home screen and its scenery are not drawn at all under these pages */
+html[data-pg][data-pg]:is([data-pg="ldr"],[data-pg="tpl"],[data-pg="spot"],[data-pg="set"]) :is(#screen-landing,#whPx,#whimBg,#circusBg,.wh-deco,.wh-left,.wh-back,.wh-curt,#pgGrad){display:none!important;visibility:hidden!important}
+/* full-height opaque page wrapper */
+html body :is(#screen-ldr,#screen-tpl,#screen-spot,#screen-set):not([hidden]){position:relative;isolation:isolate;width:100%;min-height:100vh;min-height:100dvh;box-sizing:border-box;background-color:var(--pg-solid)!important;background-image:var(--pg-img)!important;background-repeat:no-repeat!important;background-size:100% 100%!important;background-attachment:scroll!important;padding-bottom:calc(48px + env(safe-area-inset-bottom,0px))!important}
+html body :is(#screen-ldr,#screen-tpl,#screen-spot,#screen-set)[hidden]{display:none!important}
+/* room under the last card/button/text for the floating bottom-left pill */
+html body :is(#screen-ldr,#screen-tpl,#screen-spot,#screen-set) .pg-wrap{padding-bottom:calc(190px + env(safe-area-inset-bottom,0px))!important}
+/* single tap on the navigation and every page control */
+html body .den-nav :is(button,a,.nv),html body :is(#screen-ldr,#screen-tpl,#screen-spot,#screen-set) :is(button,a,input,select,textarea,label,summary,[role="button"],[role="radio"],[role="switch"],[role="tab"],.tp-card,.acct-item){pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+html body :is(#screen-ldr,#screen-tpl,#screen-spot,#screen-set) :is(.dx-depth,.dx-depth *,.dx-wm,.dx-orb){pointer-events:none}
+</style>
+<script id="den-standalone-pages-js">
+(function () {
+  'use strict';
+  /* Mirrors the active page onto <html data-pg> so the CSS above can switch the standalone pages' backgrounds and hide the home screen. Runs on load, on every page change,
+     on browser back/forward and when a page is restored from the back-forward cache. Touches no cookies, tokens, storage or network. */
+  var PAGES = { ldr: 1, tpl: 1, spot: 1, set: 1 }, html = document.documentElement;
+  function sync() {
+    var s = document.body && document.body.getAttribute('data-screen');
+    if (s && PAGES[s]) { if (html.getAttribute('data-pg') !== s) html.setAttribute('data-pg', s); }
+    else if (html.hasAttribute('data-pg')) html.removeAttribute('data-pg');
+  }
+  sync();
+  try { new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ['data-screen'] }); } catch (e) { /* the sync calls below still run */ }
+  window.addEventListener('popstate', function () { setTimeout(sync, 0); setTimeout(sync, 120); });
+  window.addEventListener('pageshow', function () { sync(); });
+  window.addEventListener('hashchange', sync);
+})();
+</script>
+<style id="den-depth-home">
+/* ================= Den Collective v438: layered depth Home Page (presentation only) =================
+   Deep background: oversized watermark words + ambient glow + floor shadow. Foreground: the 3D booth (left untouched, just lifted above the letters).
+   Every colour comes from the live theme variables (--ink, --paper, --blue-deep) or the Deep Navy palette, so all themes stay luminous and readable.
+   No network, no storage, no cookies, no tokens: nothing here can touch sign-in, D1 or R2. */
+#screen-landing[data-dh]{--dh-ink:var(--ink,#3b2a22);--dh-accent:var(--blue-deep,#6f93b6);--dh-paper:var(--paper,#fbf7ee);--dh-gut:clamp(18px,5vw,84px);
+  --dh-chip:rgba(255,252,243,.88);--dh-line:rgba(59,42,34,.34);--dh-shadow:rgba(59,42,34,.4);--dh-wm:rgba(59,42,34,.11);--dh-wm-line:rgba(59,42,34,.24);--dh-glow:rgba(255,255,255,.55);--dh-surface:rgba(255,252,243,.94);--dh-scrim:rgba(251,247,238,.7)}
+@supports (color:color-mix(in srgb,red,blue)){
+#screen-landing[data-dh]{--dh-chip:color-mix(in srgb,var(--dh-paper) 88%,transparent);--dh-line:color-mix(in srgb,var(--dh-ink) 34%,transparent);--dh-shadow:color-mix(in srgb,var(--dh-ink) 42%,transparent);--dh-wm:color-mix(in srgb,var(--dh-ink) 11%,transparent);--dh-wm-line:color-mix(in srgb,var(--dh-ink) 24%,transparent);--dh-glow:color-mix(in srgb,var(--dh-paper) 80%,#fff);--dh-surface:color-mix(in srgb,var(--dh-paper) 94%,transparent);--dh-scrim:color-mix(in srgb,var(--dh-paper) 72%,transparent)}}
+html[data-navy] #screen-landing[data-dh]{--dh-ink:#eef3f8;--dh-accent:#9cc3e6;--dh-paper:#0b3a66;--dh-chip:rgba(255,255,255,.07);--dh-line:rgba(238,243,248,.3);--dh-shadow:rgba(0,10,30,.6);--dh-wm:rgba(238,243,248,.09);--dh-wm-line:rgba(238,243,248,.22);--dh-glow:rgba(120,180,240,.34);--dh-surface:rgba(8,48,86,.82);--dh-scrim:rgba(6,43,77,.62)}
+
+/* ---------- the background depth stage (inside the hero row only, so it can never reach DEN PICKS) ---------- */
+.dh-depth{display:none}
+html:root body:not(.ev-live) #screen-landing[data-dh]:not([hidden]):not(.dh-x) .dh-depth{display:block;grid-area:1/1/2/-1;position:relative;z-index:0;margin-inline:calc(var(--dh-gut) * -1);align-self:stretch;justify-self:stretch;width:auto;overflow:hidden;isolation:isolate;pointer-events:none;-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 14%,#000 80%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#000 14%,#000 80%,transparent 100%)}
+.dh-depth *{pointer-events:none}
+.dh-wm{position:absolute;right:calc(var(--dh-gut) * -.35);top:50%;transform:translateY(-54%);display:flex;flex-direction:column;align-items:flex-end;font-family:"Inter","Helvetica Neue",Arial,system-ui,sans-serif;font-weight:900;text-transform:uppercase;letter-spacing:-.05em;line-height:.8;white-space:nowrap;user-select:none;-webkit-user-select:none}
+.dh-wm span{display:block}
+.dh-wm .a{font-size:clamp(2.1rem,6.7vw,7.6rem);color:var(--dh-wm)}
+.dh-wm .b{font-size:clamp(2.9rem,9.9vw,11.2rem);color:transparent;-webkit-text-stroke:2px var(--dh-wm-line)}
+.dh-wm .c{font-size:clamp(3.4rem,12.4vw,14rem);color:var(--dh-wm)}
+.dh-glow{position:absolute;left:var(--dh-cx,74%);top:var(--dh-cy,48%);width:min(86vw,820px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(closest-side,var(--dh-glow) 0,transparent 72%);opacity:.9}
+.dh-floor{position:absolute;left:var(--dh-cx,74%);top:var(--dh-fy,86%);width:calc(var(--dh-bw,380px) * 1.25);height:clamp(26px,5vw,54px);transform:translate(-50%,-38%);border-radius:50%;background:radial-gradient(closest-side,var(--dh-shadow) 0,transparent 100%);filter:blur(7px);opacity:.85}
+.dh-scrim{position:absolute;inset:-10% 40% -10% -10%;background:radial-gradient(ellipse at 40% 50%,var(--dh-scrim) 0,var(--dh-scrim) 38%,transparent 72%)}
+
+html[data-look="whimsical"] .dh-scrim{display:none}
+/* ---------- hero grid: left copy, right booth ---------- */
+html:root body:not(.ev-live) #screen-landing[data-dh]:not([hidden]):not(.dh-x){position:relative;display:grid!important;grid-template-columns:minmax(0,1.04fr) minmax(0,.96fr)!important;grid-template-rows:minmax(var(--dh-h),auto) auto!important;--dh-h:clamp(540px,calc(100dvh - 150px),780px);align-content:start!important;justify-items:stretch!important;align-items:center;column-gap:clamp(14px,3vw,48px)!important;row-gap:0!important;padding:clamp(92px,12.5vh,124px) var(--dh-gut) calc(env(safe-area-inset-bottom,0px) + 130px)!important}
+html:root body:not(.ev-live) #screen-landing[data-dh]:not([hidden]):not(.dh-x) :is(.hand-note,.brand-sub,.wh-deco,.hero-join){display:none!important}
+html:root body:not(.ev-live) #screen-landing[data-dh]:not([hidden]):not(.dh-x) .wh-left{display:flex!important;flex-direction:column;align-items:flex-start;grid-column:1!important;grid-row:1!important;position:relative;z-index:3;width:auto!important;max-width:40rem!important;margin:0!important;transform:none!important;text-align:left;pointer-events:auto}
+html:root body:not(.ev-live) #screen-landing[data-dh]:not([hidden]):not(.dh-x) .hero-btns{display:contents!important}
+html:root body:not(.ev-live) #screen-landing[data-dh]:not([hidden]):not(.dh-x) .wh-left>*{grid-column:auto!important;grid-row:auto!important;justify-self:auto!important;align-self:auto}
+/* eyebrow badge */
+html:root body:not(.ev-live) #screen-landing[data-dh]:not([hidden]):not(.dh-x) .hero-eyebrow{display:inline-flex!important;align-items:center;gap:.5em;margin:0 0 18px!important;padding:7px 16px 7px 14px;border:1.5px solid var(--dh-line);border-radius:999px;background:var(--dh-chip);color:var(--dh-accent)!important;font-family:var(--font-body,"Inter",system-ui,sans-serif)!important;font-size:.78rem!important;font-weight:700;letter-spacing:.14em;text-transform:uppercase;transform:none!important;text-align:left;width:auto!important;max-width:100%;align-self:flex-start!important;justify-self:auto!important;box-shadow:0 10px 22px -14px var(--dh-shadow);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+html:root body:not(.ev-live) #screen-landing[data-dh]:not([hidden]):not(.dh-x) .hero-eyebrow span{margin:0;transform:none}
+/* brand title */
+html:root body:not(.ev-live) #screen-landing[data-dh]:not([hidden]):not(.dh-x) .wh-title{display:block!important;margin:0 0 14px!important;max-width:none!important;font-size:clamp(2.7rem,5.9vw,5.6rem)!important;line-height:1!important;text-align:left!important;color:var(--dh-title,var(--dh-ink))!important;text-shadow:0 2px 0 var(--dh-title-sh,transparent)}
+html:root body:not(.ev-live) #screen-landing[data-dh]:not([hidden]):not(.dh-x) .wh-title span{display:block!important;margin:.08em 0 0!important;padding:0 0 0 .1em!important;font-size:.5em!important;color:var(--dh-accent)!important;text-align:left!important}
+html[data-look="whimsical"] #screen-landing[data-dh]{--dh-title:var(--wh-wood,#6b4a35);--dh-title-sh:rgba(255,250,240,.85)}
+html[data-look="modern"]:not([data-navy]) #screen-landing[data-dh]{--dh-title:var(--ink,#3b2a22)}
+html[data-look="modern"]:not([data-navy]) #screen-landing[data-dh] .wh-title{font-family:var(--font-display,"Cormorant Garamond",Georgia,serif);font-weight:500;letter-spacing:-.025em}
+html[data-look="modern"]:not([data-navy]) #screen-landing[data-dh] .wh-title span{font-style:italic;font-weight:400;letter-spacing:.01em}
+html[data-navy] #screen-landing[data-dh]{--dh-title:#f4f8fc;--dh-title-sh:transparent}
+html:root[data-navy] body:not(.ev-live) #screen-landing[data-dh]:not([hidden]):not(.dh-x) .wh-title span{font-size:clamp(.74rem,1.5vw,.92rem)!important;padding:0!important;margin-top:1.1rem!important}
+/* description */
+html:root body:not(.ev-live) #screen-landing[data-dh]:not([hidden]):not(.dh-x) .wh-tag{display:block!important;margin:6px 0 10px!important;max-width:30em!important;font-size:clamp(1.05rem,1.35vw + .5rem,1.4rem)!important;line-height:1.35!important;color:var(--dh-ink)!important;text-align:left!important;padding:0!important;background:none!important;border:0!important}
+html:root body:not(.ev-live) #screen-landing[data-dh]:not([hidden]):not(.dh-x) .wh-p{display:block!important;margin:0 0 22px!important;max-width:33em!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;font-size:clamp(.92rem,.5vw + .78rem,1.05rem)!important;line-height:1.6!important;color:var(--dh-ink)!important;opacity:.82;text-align:left!important}
+/* primary CTA */
+html:root body:not(.ev-live) #screen-landing[data-dh]:not([hidden]):not(.dh-x) .hero-cta{display:inline-flex!important;position:relative;z-index:4;margin:0!important;min-height:58px;padding:12px 32px;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:pointer;box-shadow:0 16px 30px -14px var(--dh-shadow),0 2px 0 rgba(0,0,0,.18)}
+html[data-look="modern"]:not([data-navy]) #screen-landing[data-dh] .hero-cta{background:var(--dh-ink);color:var(--dh-paper);border:2px solid var(--dh-ink);font-weight:700;font-size:1.1rem;border-radius:999px;gap:12px}
+html[data-look="modern"]:not([data-navy]) #screen-landing[data-dh] .hero-cta svg{width:22px;height:22px}
+/* feature pills */
+html:root body:not(.ev-live) #screen-landing[data-dh]:not([hidden]):not(.dh-x) .wh-feat{display:flex!important;flex-wrap:wrap;align-items:center;justify-content:flex-start!important;align-self:flex-start!important;width:auto!important;gap:10px!important;list-style:none;margin:26px 0 0!important;padding:0!important;max-width:38em;position:relative;z-index:4}
+html:root body:not(.ev-live) #screen-landing[data-dh]:not([hidden]):not(.dh-x) .wh-feat li{--r:0deg!important;rotate:none!important;transform:none!important;margin:0!important;padding:8px 14px 8px 12px!important;border:1.5px solid var(--dh-line)!important;border-radius:999px!important;background:var(--dh-chip)!important;color:var(--dh-ink)!important;box-shadow:0 10px 20px -14px var(--dh-shadow)!important;font-family:var(--font-body,"Inter",system-ui,sans-serif)!important;font-size:.88rem!important;font-weight:600!important;line-height:1.15!important;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);pointer-events:auto;touch-action:manipulation}
+html:root body:not(.ev-live) #screen-landing[data-dh]:not([hidden]):not(.dh-x) .wh-feat li::before{content:"";width:7px;height:7px;margin:0 8px 0 0;border-radius:50%;background:var(--dh-accent);display:inline-block;vertical-align:middle;font-size:0}
+html:root body:not(.ev-live) #screen-landing[data-dh]:not([hidden]):not(.dh-x) .wh-feat .wh-pill{border:0!important;background:none!important;box-shadow:none!important;border-radius:0!important;padding:0!important;min-height:0!important;color:inherit!important;font:inherit!important;text-decoration:none!important;pointer-events:auto;touch-action:manipulation;cursor:pointer}
+@media (hover:hover) and (pointer:fine){html:root body:not(.ev-live) #screen-landing[data-dh]:not([hidden]):not(.dh-x) .wh-feat li:hover{transform:translateY(-2px)!important;border-color:var(--dh-accent)!important}}
+
+/* ---------- the 3D booth: foreground, in front of the letters, nothing on the machine but the decorative printer slot ---------- */
+html:root body:not(.ev-live) #screen-landing[data-dh]:not([hidden]):not(.dh-x) .booth{display:block!important;position:relative;z-index:2;grid-column:2!important;grid-row:1!important;justify-self:center!important;align-self:center!important;width:min(100%,430px,calc((var(--dh-h) - 40px) * .8))!important;max-width:100%!important;max-height:none!important;min-width:0;margin:0 auto!important}
+html:root body:not(.ev-live) #screen-landing[data-dh]:not([hidden]):not(.dh-x) .booth>:is(.enter-btn,.join-btn){display:none!important}
+html:root body:not(.ev-live) #screen-landing[data-dh]:not([hidden]):not(.dh-x) :is(.wh-spin,.tk-btn){display:none!important}
+html[data-navy] #screen-landing[data-dh] .wh-slot{display:block!important}
+
+/* ---------- DEN PICKS: crisp elevated editorial board ---------- */
+html:root body:not(.ev-live) #screen-landing[data-dh]:not([hidden]):not(.dh-x) .wh-sections{display:block!important;grid-column:1/-1!important;grid-row:2!important;position:relative;z-index:5;isolation:isolate;width:min(100%,1080px)!important;max-width:1080px!important;justify-self:center;margin:clamp(8px,2vh,28px) auto 0!important;padding:0 0 clamp(90px,14vh,150px)!important;pointer-events:auto}
+html[data-look="modern"]:not([data-navy]) #screen-landing[data-dh] .wh-sections>:not(#whFeatHome){display:none!important}
+html:root body:not(.ev-live) #screen-landing[data-dh]:not([hidden]):not(.dh-x) #whFeatHome.wh-sec:not([hidden]){position:relative;z-index:2;isolation:isolate;padding:clamp(20px,3.4vw,38px) clamp(16px,3vw,36px) clamp(34px,5vw,60px)!important;background:var(--dh-surface)!important;border:1.5px solid var(--dh-ink)!important;border-radius:28px!important;box-shadow:0 2px 0 var(--dh-ink),0 34px 60px -34px var(--dh-shadow)!important;overflow:hidden}
+html[data-navy] #screen-landing[data-dh] #whFeatHome.wh-sec:not([hidden]){border:1px solid rgba(238,243,248,.28)!important;box-shadow:0 34px 70px -30px rgba(0,8,24,.8)!important}
+#screen-landing[data-dh] #whFeatHome .wh-eyebrow{display:block!important;margin:0 0 4px;font-size:.74rem;font-weight:800;letter-spacing:.22em;text-transform:uppercase;color:var(--dh-accent)!important;font-family:var(--font-body,"Inter",system-ui,sans-serif)}
+#screen-landing[data-dh] #whFeatHome .wh-h{color:var(--dh-ink)!important;text-shadow:none!important}
+#screen-landing[data-dh] #whFeatHome :is(.dp-wk-pill,.dp-pill,.dp-get,.dp-sec,.dp-wk-b,.ft-pic,button,a){pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#screen-landing[data-dh] #whFeatHome .dp-wk-pill{display:inline-block;padding:7px 18px;border:1.5px solid var(--dh-ink);border-radius:999px;background:var(--dh-ink);color:var(--dh-paper);font-weight:800;font-size:.86rem;letter-spacing:.04em}
+#screen-landing[data-dh] #whFeatHome .dp-board{box-shadow:0 22px 40px -22px var(--dh-shadow),0 0 0 1.5px var(--dh-line)}
+#screen-landing[data-dh] #whFeatHome .dp-getw{margin-bottom:0;padding-bottom:6px}
+html[data-navy] #screen-landing[data-dh] #whFeatHome .dp-wk-pill{background:#d8eafa;color:#062B4D;border-color:#d8eafa}
+
+/* ---------- phones & tablets: copy first, booth below with the letters behind it ---------- */
+@media (max-width:860px){
+html:root body:not(.ev-live) #screen-landing[data-dh]:not([hidden]):not(.dh-x){grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto auto!important;padding-top:max(84px,calc(env(safe-area-inset-top,0px) + 72px))!important;row-gap:0!important}
+html:root body:not(.ev-live) #screen-landing[data-dh]:not([hidden]):not(.dh-x) .dh-depth{grid-area:2/1/3/2;margin-top:0}
+html:root body:not(.ev-live) #screen-landing[data-dh]:not([hidden]):not(.dh-x) .wh-left{grid-column:1!important;grid-row:1!important;max-width:none!important}
+html:root body:not(.ev-live) #screen-landing[data-dh]:not([hidden]):not(.dh-x) .booth{grid-column:1!important;grid-row:2!important;width:min(84vw,360px)!important;margin:clamp(28px,5vh,44px) auto 26px!important}
+html:root body:not(.ev-live) #screen-landing[data-dh]:not([hidden]):not(.dh-x) .wh-sections{grid-row:3!important}
+.dh-wm{right:-6vw;top:46%}.dh-wm .a{font-size:clamp(1.7rem,8.4vw,3.4rem)}.dh-wm .b{font-size:clamp(2.2rem,12vw,4.8rem)}.dh-wm .c{font-size:clamp(2.6rem,15vw,6rem)}
+.dh-scrim{display:none}
+html:root body:not(.ev-live) #screen-landing[data-dh]:not([hidden]):not(.dh-x) .wh-feat{max-width:none;gap:8px!important}
+html:root body:not(.ev-live) #screen-landing[data-dh]:not([hidden]):not(.dh-x) .wh-feat li{font-size:.82rem!important;padding:7px 12px 7px 10px!important}
+}
+/* tap reliability for the top navigation too */
+#denNav :is(a,button,[role="button"]){pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+@media (prefers-reduced-motion:reduce){.dh-wm,.dh-glow{transition:none}}
+</style>
+<script id="den-depth-home-js">
+/* Den Collective v438: keeps the depth stage's glow and floor shadow lined up under the booth. Layout reads only; no storage, no network. */
+(function () {
+  var L = document.getElementById('screen-landing'), B = document.getElementById('booth'), D = L && L.querySelector('.dh-depth');
+  if (!L || !B || !D) return;
+  var raf = 0;
+  function sync() {
+    raf = 0;
+    if (!D.offsetWidth || !B.offsetWidth) return;
+    var cx = B.offsetLeft + B.offsetWidth / 2 - D.offsetLeft, top = B.offsetTop - D.offsetTop, h = B.offsetHeight;
+    D.style.setProperty('--dh-cx', Math.round(cx) + 'px');
+    D.style.setProperty('--dh-cy', Math.round(top + h * 0.48) + 'px');
+    D.style.setProperty('--dh-fy', Math.round(top + h * 0.965) + 'px');
+    D.style.setProperty('--dh-bw', Math.round(B.offsetWidth) + 'px');
+  }
+  function queue() { if (!raf) raf = requestAnimationFrame(sync); }
+  window.addEventListener('resize', queue, { passive: true });
+  window.addEventListener('orientationchange', queue, { passive: true });
+  if (window.ResizeObserver) { var ro = new ResizeObserver(queue); ro.observe(L); ro.observe(B); }
+  new MutationObserver(queue).observe(document.documentElement, { attributes: true, attributeFilter: ['data-look', 'data-navy', 'style', 'class'] });
+  document.addEventListener('visibilitychange', queue);
+  window.addEventListener('load', queue);
+  queue(); setTimeout(queue, 400); setTimeout(queue, 1500);
+
+  /* The Home scroller has CSS perspective whose vanishing point stays put while the page scrolls, so a booth scrolled up would be drawn from a steep angle (a grey slab).
+     Moving the vanishing point up by exactly the scroll distance keeps the booth looking the same at every scroll position. */
+  var base = null;
+  function measure() { L.style.removeProperty('perspective-origin'); var p = getComputedStyle(L).perspectiveOrigin.split(' '); base = [parseFloat(p[0]) || 0, parseFloat(p[1]) || 0]; follow(); }
+  function follow() {
+    if (!base) return;
+    L.style.setProperty('perspective-origin', Math.round(base[0]) + 'px ' + Math.round(base[1] - (L.scrollTop || 0)) + 'px', 'important');
+  }
+  var fr = 0; function fq() { if (!fr) fr = requestAnimationFrame(function () { fr = 0; follow(); }); }
+  L.addEventListener('scroll', fq, { passive: true }); window.addEventListener('scroll', fq, { passive: true });
+  window.addEventListener('resize', measure, { passive: true }); new MutationObserver(function () { setTimeout(measure, 60); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-look', 'data-navy'] }); setTimeout(measure, 300); measure();
+})();
+</script>
 </body></html>
