@@ -752,8 +752,95 @@ async function ownerRoute(req, env, url, path, user) {
   if (path === '/api/owner/subs' || path.startsWith('/api/owner/subs/')) return subsOwner(req, env, url, path);
   if (path === '/api/owner/frames' || path.startsWith('/api/owner/frames/')) return framesOwner(req, env, url, path);   // community frames review list (owner only)
   if (path.startsWith('/api/owner/featured')) return featuredOwner(req, env, url, path);
+  if (path === '/api/owner/oh-song' || path.startsWith('/api/owner/oh-song/')) return ohSongOwner(req, env, url, path);   // Other Half lyrics + audio manager (owner only)
   if (path === '/api/owner/strip-msgs' || path.startsWith('/api/owner/strip-msgs/')) return stripOwner(req, env, url, path);
   return fail(404, 'not_found');
+}
+
+/* ---------- 6k. Other Half song: lyrics + audio + per-lyric timers (Part 144) ----------
+   Everybody can READ the track (GET /api/oh-song, GET /api/oh-song/audio): the first person and the other half load the SAME audio file, the SAME lines and the SAME computed timers.
+   Only the verified owner (ownerOk) can change it, through /api/owner/oh-song...: 404 for everybody else.
+   The audio file lives in R2 (ohsong/audio). The lyrics, the track length and the computed timers live in ONE row of the D1 table oh_track (created by itself the first time it is needed).
+   Nothing here touches a cookie, a token, a session, the users table or anybody's Photo Archive. ---------- */
+const OHS_BYTES = 14 * 1024 * 1024, OHS_COUNT = 3000, OHS_HOLD = 900, OHS_MIN_WIN = 5400, OHS_MAX_WIN = 20000, OHS_SHOT_MIN = 3, OHS_SHOT_MAX = 4, OHS_AFTER_MAX = 12;
+let ohsReady = null;
+const ensureOhs = (env) => (ohsReady = ohsReady || (async () => {
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS oh_track (id INTEGER PRIMARY KEY, audio_name TEXT, audio_type TEXT, audio_size INTEGER, audio_v INTEGER, duration_ms INTEGER, lyrics_json TEXT, timers_json TEXT, updated INTEGER)').run();
+})().catch((e) => { ohsReady = null; throw e; }));
+function ohsSniff(u) {
+  if (u.length > 12 && ((u[0] === 0x49 && u[1] === 0x44 && u[2] === 0x33) || (u[0] === 0xFF && (u[1] & 0xE0) === 0xE0))) return 'audio/mpeg';
+  if (u.length > 12 && u[4] === 0x66 && u[5] === 0x74 && u[6] === 0x79 && u[7] === 0x70) return 'audio/mp4';
+  if (u.length > 12 && u[0] === 0x52 && u[1] === 0x49 && u[2] === 0x46 && u[3] === 0x46 && u[8] === 0x57 && u[9] === 0x41 && u[10] === 0x56 && u[11] === 0x45) return 'audio/wav';
+  if (u.length > 12 && u[0] === 0x4F && u[1] === 0x67 && u[2] === 0x67 && u[3] === 0x53) return 'audio/ogg';
+  return '';
+}
+/* The automatic timer: the track length is shared between ALL the lines (pose lines first, then the lines that carry on while the link is sent), a longer line gets a little more time.
+   A pose line's window = pose time + 3-2-1 + hold, kept between 5.4 s and 20 s so a photo is never rushed or dragged. The same function is in the Owner Panel preview. */
+function ohsTimers(shots, after, durMs) {
+  const wt = (s) => 1 + 0.6 * Math.max(1, String(s).trim().split(/\s+/).length), D = Math.max(1000, Math.round(Number(durMs) || 0));
+  const W = shots.concat(after).reduce((a, s) => a + wt(s), 0) || 1, r100 = (v) => Math.round(v / 100) * 100;
+  const sh = shots.map((s) => { const win = Math.min(OHS_MAX_WIN, Math.max(OHS_MIN_WIN, r100(D * wt(s) / W))); return { winMs: win, poseMs: win - OHS_COUNT - OHS_HOLD, countMs: OHS_COUNT, holdMs: OHS_HOLD }; });
+  const af = after.map((s) => ({ ms: Math.min(12000, Math.max(2500, r100(D * wt(s) / W))) }));
+  const total = sh.reduce((a, x) => a + x.winMs, 0) + af.reduce((a, x) => a + x.ms, 0);
+  return { shots: sh, after: af, trackMs: D, totalMs: total, loops: total > D };
+}
+const ohsRow = async (env) => { await ensureOhs(env); return await env.DB.prepare('SELECT audio_name, audio_type, audio_size, audio_v, duration_ms, lyrics_json, timers_json, updated FROM oh_track WHERE id = 1').first(); };
+function ohsShape(r) {
+  let lyr = { shots: [], after: [] }, tim = null;
+  if (r) { try { const l = JSON.parse(r.lyrics_json || '{}'); lyr = { shots: Array.isArray(l.shots) ? l.shots : [], after: Array.isArray(l.after) ? l.after : [] }; } catch (e) { /* empty */ } try { tim = r.timers_json ? JSON.parse(r.timers_json) : null; } catch (e) { tim = null; } }
+  const hasAudio = !!(r && r.audio_v), ok = hasAudio && lyr.shots.length >= OHS_SHOT_MIN && !!tim;
+  return { ok: true, configured: ok, audio: hasAudio ? { url: '/api/oh-song/audio?v=' + r.audio_v, name: r.audio_name || 'Song', type: r.audio_type || 'audio/mpeg', size: r.audio_size || 0, durationMs: r.duration_ms || 0, v: r.audio_v } : null, shots: lyr.shots, after: lyr.after, timers: tim, updated: r ? r.updated || 0 : 0 };
+}
+async function ohSongPublic(req, env, url, path) {                  // read-only, no login, no cookies
+  if (req.method !== 'GET' && req.method !== 'HEAD') return fail(405, 'method');
+  try {
+    const r = await ohsRow(env);
+    if (path === '/api/oh-song') { const t = ohsShape(r); return json({ ok: true, configured: t.configured, audio: t.configured ? t.audio : null, shots: t.configured ? t.shots : [], after: t.configured ? t.after : [], timers: t.configured ? t.timers : null, updated: t.updated }); }
+    if (path !== '/api/oh-song/audio' || !r || !r.audio_v) return fail(404, 'not_found');
+    const hdr = req.headers.get('Range'), o = await env.FILES.get('ohsong/audio', hdr ? { range: req.headers } : undefined); if (!o) return fail(404, 'not_found');
+    const size = o.size, h = { 'Content-Type': r.audio_type || 'audio/mpeg', 'Accept-Ranges': 'bytes', 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' };
+    if (hdr && o.range) {
+      let off = o.range.offset, len = o.range.length;
+      if (off == null && o.range.suffix != null) { len = Math.min(o.range.suffix, size); off = size - len; } if (off == null) off = 0; if (len == null) len = size - off;
+      h['Content-Range'] = 'bytes ' + off + '-' + (off + len - 1) + '/' + size; h['Content-Length'] = String(len);
+      return new Response(req.method === 'HEAD' ? null : o.body, { status: 206, headers: h });
+    }
+    h['Content-Length'] = String(size); return new Response(req.method === 'HEAD' ? null : o.body, { status: 200, headers: h });
+  } catch (e) { return fail(500, 'oh_song_failed'); }
+}
+async function ohSongOwner(req, env, url, path) {                   // only reached after ownerOk(): 404 for everyone else
+  try {
+    await ensureOhs(env);
+    const save = async (patch) => {
+      const r = (await ohsRow(env)) || {}, m = Object.assign({ audio_name: r.audio_name || null, audio_type: r.audio_type || null, audio_size: r.audio_size || 0, audio_v: r.audio_v || 0, duration_ms: r.duration_ms || 0, lyrics_json: r.lyrics_json || JSON.stringify({ shots: [], after: [] }), timers_json: r.timers_json || null }, patch);
+      await env.DB.prepare('INSERT INTO oh_track (id, audio_name, audio_type, audio_size, audio_v, duration_ms, lyrics_json, timers_json, updated) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET audio_name = excluded.audio_name, audio_type = excluded.audio_type, audio_size = excluded.audio_size, audio_v = excluded.audio_v, duration_ms = excluded.duration_ms, lyrics_json = excluded.lyrics_json, timers_json = excluded.timers_json, updated = excluded.updated')
+        .bind(m.audio_name, m.audio_type, m.audio_size, m.audio_v, m.duration_ms, m.lyrics_json, m.timers_json, now()).run();
+      return ohsShape(await ohsRow(env));
+    };
+    const retime = (lyrics, dur) => (dur > 0 && lyrics.shots.length >= OHS_SHOT_MIN ? JSON.stringify(ohsTimers(lyrics.shots, lyrics.after, dur)) : null);
+    if (path === '/api/owner/oh-song' && req.method === 'GET') return json(ohsShape(await ohsRow(env)));
+    if (path === '/api/owner/oh-song/audio' && req.method === 'PUT') {
+      const len = Number(req.headers.get('Content-Length') || 0); if (len > OHS_BYTES + 1024) return fail(413, 'too_large');
+      const u = new Uint8Array(await req.arrayBuffer()); if (u.length > OHS_BYTES) return fail(413, 'too_large'); const type = ohsSniff(u); if (!type) return fail(415, 'bad_type');
+      const dur = Math.round(Number(url.searchParams.get('dur')) * 1000); if (!(dur >= 3000 && dur <= 20 * 60 * 1000)) return fail(400, 'bad_duration');
+      const cur = await ohsRow(env); let lyr = { shots: [], after: [] }; try { lyr = JSON.parse((cur && cur.lyrics_json) || '{}'); lyr.shots = lyr.shots || []; lyr.after = lyr.after || []; } catch (e) { /* none yet */ }
+      await env.FILES.put('ohsong/audio', u, { httpMetadata: { contentType: type } });
+      return json(await save({ audio_name: featText(url.searchParams.get('name'), 80) || 'Song', audio_type: type, audio_size: u.length, audio_v: now(), duration_ms: dur, timers_json: retime(lyr, dur) }));
+    }
+    if (path === '/api/owner/oh-song/audio/delete' && req.method === 'POST') {
+      try { await env.FILES.delete('ohsong/audio'); } catch (e) { /* the row below is what switches it off */ }
+      return json(await save({ audio_name: null, audio_type: null, audio_size: 0, audio_v: 0, duration_ms: 0, timers_json: null }));
+    }
+    if (path === '/api/owner/oh-song/lyrics' && req.method === 'POST') {
+      let b; try { b = await req.json(); } catch (e) { return fail(400, 'bad_request'); } b = b || {};
+      const clean = (a, max) => (Array.isArray(a) ? a : []).map((s) => featText(s, 80)).filter(Boolean).slice(0, max);
+      const shots = clean(b.shots, OHS_SHOT_MAX), after = clean(b.after, OHS_AFTER_MAX);
+      if (shots.length < OHS_SHOT_MIN) return fail(400, 'need_pose_lines');
+      const cur = await ohsRow(env), lyr = { shots, after };
+      return json(await save({ lyrics_json: JSON.stringify(lyr), timers_json: retime(lyr, cur ? cur.duration_ms : 0) }));
+    }
+    return fail(404, 'not_found');
+  } catch (e) { return fail(500, 'oh_song_failed'); }
 }
 
 /* ---------- 6e. Featured Photos (Part 2) ----------
@@ -1145,6 +1232,7 @@ export default {
         return path === '/api/auth/login' ? authLogin(req, env) : authRegister(req, env, await currentUser(req, env));
       }
       if (path === '/api/strip-msgs') return stripPublic(req, env, url);   // the home page "Message on the Strip" banner: public read + post, owner-only delete below
+      if (path === '/api/oh-song' || path === '/api/oh-song/audio') return ohSongPublic(req, env, url, path);   // the Other Half track: public read-only (same audio + lines + timers for both people), no login, no cookie touched
       if (path === '/api/featured' || path.startsWith('/api/featured/')) return featuredPublic(req, env, url, path);   // public read-only showcase, no login needed
       if (path === '/api/frames' || path.startsWith('/api/frames/img/')) return framesPublic(req, env, url, path);   // approved Community Edition frames: public read-only, no login needed, no cookie touched
       if (path.startsWith('/api/booth/group/')) return groupRoute(req, env, url, path);   // group booth lobby: same rules as below, its own tables

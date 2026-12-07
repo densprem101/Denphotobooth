@@ -5784,7 +5784,7 @@ html[data-navy] :is(.oh-pill,.oh-pop,.oh-cpill,.oh-cbox){background:#0b3a63;colo
     pillSync();
   }
   window.addEventListener('popstate', function () { if (root && !root.hidden) { pushedH = false; closeView(true); } });
-  function body(html) { runId++; stopCam(); var b = $('ohBody'); b.innerHTML = html; var sc = root; if (sc) sc.scrollTop = 0; chatState(); try { beatsOnBody(); } catch (e) { /* cosmetic */ } return b; }
+  function body(html) { runId++; stopCam(); var b = $('ohBody'); b.innerHTML = html; var sc = root; if (sc) sc.scrollTop = 0; chatState(); try { layoutSync(); beatsOnBody(); } catch (e) { /* cosmetic */ } return b; }
   function bind(id, fn) { var e = $(id); if (e) e.addEventListener('click', fn); }
 
   function viewIntro() {
@@ -5813,16 +5813,44 @@ html[data-navy] :is(.oh-pill,.oh-pop,.oh-cpill,.oh-cbox){background:#0b3a63;colo
   };
   BEATS.poseMs = Math.round(BEATS.poseBeats * BEATS.beatMs); BEATS.countMs = Math.round(BEATS.countBeats * BEATS.beatMs); BEATS.holdMs = Math.round(BEATS.holdBeats * BEATS.beatMs);
   var BAR = BEATS.poseMs + BEATS.countMs + BEATS.holdMs;
-  var BT = { on: false, phase: '', i: -1, ai: 0, n: 4, timer: 0, loop: 0, aud: null, mute: false };
+  var BT = { on: false, phase: '', i: -1, ai: 0, n: 4, timer: 0, loop: 0, aud: null, mute: false, unavail: false, t0: 0 };
+  /* Part 144: THE OWNER'S TRACK. The owner uploads one song + types the lines in the Owner Panel; the server keeps the audio (R2), the lines and the computed timers (D1) and serves them
+     to BOTH people (GET /api/oh-song, no login, no cookie), so the first person and the other half follow the SAME song, the SAME lines and the SAME timers.
+     No track saved (or no network) = the built-in song and lines above, exactly as before. */
+  var BUILT = { audioUrl: BEATS.audioUrl, startAt: BEATS.startAt, loopBeats: BEATS.loopBeats, shot: BEATS.shot.slice(), after: BEATS.after.slice() };
+  BEATS.custom = false; BEATS.timers = null;
+  var TRK = { p: null };
+  function applyTrack(j) {
+    var had = BEATS.audioUrl;
+    if (j && j.configured && j.audio && j.audio.url && j.timers && j.shots && j.shots.length >= 3) {
+      BEATS.custom = true; BEATS.audioUrl = j.audio.url; BEATS.startAt = 0; BEATS.loopBeats = 0; BEATS.shot = j.shots.slice(0, 4); BEATS.after = (j.after || []).slice(); BEATS.timers = j.timers;
+    } else {
+      BEATS.custom = false; BEATS.timers = null; BEATS.audioUrl = BUILT.audioUrl; BEATS.startAt = BUILT.startAt; BEATS.loopBeats = BUILT.loopBeats; BEATS.shot = BUILT.shot.slice(); BEATS.after = BUILT.after.slice();
+    }
+    if (BEATS.audioUrl !== had && BT.aud) { try { BT.aud.pause(); } catch (e) { /* ignore */ } BT.aud = null; BT.unavail = false; }
+  }
+  function trackLoad(fresh) {
+    if (TRK.p && !fresh) return TRK.p;
+    TRK.p = fetch('/api/oh-song', { cache: 'no-store', credentials: 'omit' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (!BT.on) applyTrack(j); }).catch(function () { /* offline: the built-in song stays */ });
+    return TRK.p;
+  }
+  function shotT(i) {                                                   // the timer for photo i: from the saved track (automatic per lyric) or the built-in beat grid
+    var t = BEATS.custom && BEATS.timers && BEATS.timers.shots && BEATS.timers.shots[i];
+    return t ? { pose: Math.max(1500, t.poseMs), count: 3000, hold: t.holdMs || 900, win: t.winMs } : { pose: BEATS.poseMs, count: BEATS.countMs, hold: 900, win: BEATS.poseMs + BEATS.countMs + 900 };
+  }
+  function shotOff(i) { var o = 0; for (var k = 0; k < i; k++) { var t = shotT(k); o += t.pose + 3000 + t.hold; } return o; }   // where photo i starts on the track clock (custom track only)
+  function layoutSync() {                                               // audio on: camera slides left + one borderless lyric on the right. audio off or no audio: camera centred, no lyric panel.
+    if (!root) return; var st = (!BEATS.audioUrl || BT.unavail) ? 'none' : (BT.mute ? 'off' : 'on'); if (root.getAttribute('data-audio') !== st) root.setAttribute('data-audio', st);
+  }
   try { BT.mute = localStorage.getItem('den.oh.mute') === '1'; } catch (e) { /* default: sound on */ }
   function beatsHtml() {
     return '<aside class="oh-beats" id="ohBeats" aria-label="Pose cues"><div class="oh-bh"><span class="oh-tag">pose beats</span><button type="button" class="oh-snd" id="ohSnd" aria-pressed="false" aria-label="Mute music"></button></div>' +
       '<ol class="oh-bl" id="ohBl"></ol><div class="oh-bbar"><i id="ohBbar"></i></div><p class="oh-bhint" id="ohBhint"></p></aside>';
   }
-  function sndLabel() { var b = $('ohSnd'); if (!b) return; b.setAttribute('aria-pressed', String(BT.mute)); b.setAttribute('aria-label', BT.mute ? 'Unmute music' : 'Mute music'); b.textContent = BT.mute ? '🔇 Muted' : '🔊 Music'; }
+  function sndLabel() { var b = $('ohSnd'); if (!b) return; b.setAttribute('aria-pressed', String(BT.mute)); b.setAttribute('aria-label', BT.mute ? 'Unmute music' : 'Mute music'); b.textContent = BT.mute ? '🔇 Audio off' : '🔊 Audio on'; b.setAttribute('aria-label', BT.mute ? 'Turn audio on' : 'Turn audio off'); layoutSync(); }
   function beatsBind() {
     var b = $('ohSnd'); if (!b || b._bt) return; b._bt = 1; sndLabel();
-    b.addEventListener('click', function () { BT.mute = !BT.mute; try { localStorage.setItem('den.oh.mute', BT.mute ? '1' : '0'); } catch (e) { /* ignore */ } audioGain(); if (BT.on && BT.aud && BT.aud.paused) { var p = BT.aud.play(); if (p && p.catch) p.catch(function () { /* ignore */ }); } sndLabel(); });
+    b.addEventListener('click', function () { BT.mute = !BT.mute; try { localStorage.setItem('den.oh.mute', BT.mute ? '1' : '0'); } catch (e) { /* ignore */ } audioSync(); sndLabel(); });
   }
   function words(t) { return t.split(' ').map(function (w, k) { return '<span class="w" style="--w:' + k + '">' + esc(w) + '</span>'; }).join(' '); }
   function beatsRender(restartBar) {
@@ -5839,26 +5867,36 @@ html[data-navy] :is(.oh-pill,.oh-pop,.oh-cpill,.oh-cbox){background:#0b3a63;colo
   /* --- music: the uploaded song. It is buffered when the camera screen opens but only PLAYS when the timer starts. --- */
   function audioEl() {
     if (!BEATS.audioUrl) return null;
-    if (!BT.aud) { try { BT.aud = new Audio(); BT.aud.preload = 'auto'; BT.aud.src = BEATS.audioUrl; BT.aud.loop = false; BT.aud.volume = .9; } catch (e) { BT.aud = null; } }
+    if (!BT.aud) { try { BT.aud = new Audio(); BT.aud.preload = 'auto'; BT.aud.src = BEATS.audioUrl; BT.aud.loop = !!BEATS.custom; BT.aud.volume = .9; BT.aud.addEventListener('error', function () { BT.unavail = true; layoutSync(); }); } catch (e) { BT.aud = null; } }
     return BT.aud;
   }
   function beatsPre() { var a = audioEl(); if (a) { try { a.muted = BT.mute; a.load(); } catch (e) { /* ignore */ } } }
   function audioGain() { if (BT.aud) BT.aud.muted = BT.mute; }
+  function audioSync() {                                               // the Audio on/off button: the layout follows at once; the song pauses / resumes on the track clock
+    layoutSync(); var a = BT.aud; if (!a) return; a.muted = BT.mute; if (!BT.on) return;
+    if (BT.mute) { try { a.pause(); } catch (e) { /* ignore */ } clearInterval(BT.loop); BT.loop = 0; return; }
+    if (BEATS.custom) { if (a.paused) { try { if (a.duration > 0) a.currentTime = ((performance.now() - BT.t0) / 1000) % a.duration; } catch (e) { /* ignore */ } var p = a.play(); if (p && p.catch) p.catch(function () { /* ignore */ }); } }
+    else if (a.paused) audioStart();
+  }
   function audioStart() {
-    var a = audioEl(); if (!a) return; clearInterval(BT.loop); a.muted = BT.mute;
+    var a = audioEl(); if (!a) return; clearInterval(BT.loop); a.muted = BT.mute; if (BT.mute) return;
     var go = function () { try { a.currentTime = BEATS.startAt; } catch (e) { /* ignore */ } var pr = a.play(); if (pr && pr.catch) pr.catch(function () { /* the cues still run; tapping the sound button plays it */ }); };
-    go();
+    go(); if (BEATS.custom) return;                                     // an owner track simply loops (a.loop); the built-in song loops on its beat grid below
     var to = BEATS.startAt + BEATS.loopBeats * BEATS.beatMs / 1000;
     BT.loop = setInterval(function () { if (a.currentTime >= to || a.ended) { try { a.currentTime = BEATS.startAt; if (a.paused) a.play().catch(function () { /* ignore */ }); } catch (e) { /* ignore */ } } }, 30);   // a seamless on-beat loop, so the song never stops between shots
   }
   function audioStop() { clearInterval(BT.loop); BT.loop = 0; if (BT.aud) { try { BT.aud.pause(); BT.aud.currentTime = BEATS.startAt; } catch (e) { /* ignore */ } } }
-  function beatsStart(n) { if (!BEATS.enabled) return; beatsStop(); BT.on = true; BT.phase = 'shots'; BT.n = n; BT.i = 0; audioStart(); beatsRender(); }
+  function beatsStart(n) { if (!BEATS.enabled) return; beatsStop(); BT.on = true; BT.t0 = performance.now(); BT.phase = 'shots'; BT.n = n; BT.i = 0; audioStart(); beatsRender(); }
   function beatsCue(i) { if (!BT.on) return; BT.phase = 'shots'; BT.i = i; beatsRender(true); }
   function beatsAfter() {
-    if (!BT.on) return; clearInterval(BT.timer); BT.phase = 'after'; BT.ai = 0; beatsRender(true);
+    if (!BT.on) return; clearInterval(BT.timer); clearTimeout(BT.timer); BT.phase = 'after'; BT.ai = 0; beatsRender(true); if (!BEATS.after.length) return;
+    if (BEATS.custom && BEATS.timers && BEATS.timers.after && BEATS.timers.after.length) {      // each closing line stays for its own computed time, then the next one; the song carries on underneath
+      var step = function () { var d = (BEATS.timers.after[BT.ai] && BEATS.timers.after[BT.ai].ms) || 3000; BT.timer = setTimeout(function () { if (!BT.on || BT.phase !== 'after') return; BT.ai = (BT.ai + 1) % BEATS.after.length; beatsRender(true); step(); }, d); };
+      step(); return;
+    }
     BT.timer = setInterval(function () { BT.ai = (BT.ai + 1) % BEATS.after.length; beatsRender(true); }, BAR);
   }
-  function beatsStop() { clearInterval(BT.timer); BT.timer = 0; audioStop(); var was = BT.on; BT.on = false; BT.phase = ''; BT.i = -1; if (was) beatsRender(); }
+  function beatsStop() { clearInterval(BT.timer); clearTimeout(BT.timer); BT.timer = 0; audioStop(); var was = BT.on; BT.on = false; BT.phase = ''; BT.i = -1; if (was) beatsRender(); }
   function beatsOnBody() {                                              // every screen change: the panel follows the music through the shots and the link-sending screens, and stops everywhere else
     if (!BT.on) return; var ph = OH && OH.phase;
     if (ph === 'shoot') return;
@@ -5873,9 +5911,10 @@ html[data-navy] :is(.oh-pill,.oh-pop,.oh-cpill,.oh-cbox){background:#0b3a63;colo
       '<div class="oh-main"><div class="oh-lcol"><div class="oh-stage" id="ohStage"><div class="oh-half">' + (mineLeft ? me : other) + '</div><div class="oh-half">' + (mineLeft ? other : me) + '</div><div class="oh-count" id="ohCount" hidden></div><div class="oh-flash" id="ohFlash"></div></div>' +
       '<div class="oh-dots" id="ohDots">' + new Array(n + 1).join('<i></i>') + '</div><p class="oh-msg" id="ohMsg"></p>' +
       '<div class="oh-row"><button type="button" class="oh-b" id="ohSnap" disabled>Take my photos</button><button type="button" class="oh-b oh-b--ghost" id="ohBack">Back</button></div>' + (BEATS.enabled ? beatsHtml() : '') + '</div></div>');
+    trackLoad(true).then(function () { if (runId === my0) { layoutSync(); beatsRender(); beatsPre(); } }); var my0 = runId;
     beatsRender(); beatsPre();
     var vid = $('ohVid'), my = runId;
-    startCam(vid).then(function () { if (runId === my) { $('ohSnap').disabled = false; note(''); } }).catch(function () { note('Allow the camera to take your half, then tap Back and try again.', true); });
+    Promise.all([startCam(vid), trackLoad()]).then(function () { if (runId === my) { $('ohSnap').disabled = false; note(''); } }).catch(function () { note('Allow the camera to take your half, then tap Back and try again.', true); });
     bind('ohBack', function () { if (mineLeft) { if (OH.L.length) viewReady(); else viewIntro(); } else viewRef(); });
     bind('ohSnap', function () {
       $('ohSnap').disabled = true; $('ohBack').hidden = true; var out = [], run = runId, half = vid.parentNode, still = null; beatsStart(n);   /* the music starts with the timer */
@@ -5885,12 +5924,14 @@ html[data-navy] :is(.oh-pill,.oh-pop,.oh-cpill,.oh-cbox){background:#0b3a63;colo
           if (run !== runId) return; $('ohPh').textContent = 'Photo ' + (i + 1) + ' of ' + n;
           if (!mineLeft) { var rf = $('ohRef'); if (rf) rf.src = OH.L[i] || ''; }
           if (still) { still.remove(); still = null; }
-          beatsCue(i); if (BEATS.enabled) { await sleep(BEATS.poseMs); if (run !== runId) return; }   /* the cue for this shot is on screen, then the count */
+          var T = shotT(i), off = BEATS.custom ? shotOff(i) : 0, seg = function (ms, at) { return sleep(BEATS.custom ? Math.max(0, BT.t0 + at - performance.now()) : ms); };   /* an owner track: every step is scheduled on the song's clock, so the timers never drift from the lyrics */
+          if (BEATS.custom) await seg(0, off);
+          beatsCue(i); if (BEATS.enabled) { await seg(T.pose, off + T.pose); if (run !== runId) return; }   /* the cue for this shot is on screen, then the count */
           var cnt = $('ohCount'); cnt.hidden = false;
-          for (var c = 3; c > 0; c--) { cnt.textContent = c; await sleep(BEATS.enabled ? BEATS.countMs / 3 : 1000); if (run !== runId) return; }
+          for (var c = 3; c > 0; c--) { cnt.textContent = c; await seg(BEATS.enabled ? T.count / 3 : 1000, off + T.pose + (4 - c) * (T.count / 3)); if (run !== runId) return; }
           cnt.hidden = true; var fl = $('ohFlash'); fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go');
           var d = grab(vid); out.push(d); $('ohDots').children[i].classList.add('on');
-          still = document.createElement('img'); still.src = d; still.alt = ''; half.appendChild(still); await sleep(900);
+          still = document.createElement('img'); still.src = d; still.alt = ''; half.appendChild(still); await seg(900, off + T.pose + 3000 + T.hold);
         }
         if (run !== runId) return; stopCam(); beatsAfter();   /* the music + animated cues carry on while the link is sent */
         if (mineLeft) { OH.L = out; OH.R = []; OH.done = false; OH.partnerBusy = false; persist(); ready(); } else { OH.R = out; viewSend(); }
@@ -12965,6 +13006,7 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
       m.querySelector('.own-c').appendChild(sec);
       const fs = document.createElement('style'); fs.textContent = FR_CSS; document.head.appendChild(fs);
     } catch (e) { /* the other tools still work */ }
+    try { if (window.__denOhs) window.__denOhs.mount(m); } catch (e) { /* the other tools still work */ }   // Part 144: Other Half Lyrics & Audio (owner only: this panel only exists for the verified owner)
     document.body.appendChild(m);
     const close = () => { m.hidden = true; document.body.style.removeProperty('overflow'); ownGo(''); };
     m.addEventListener('click', (e) => {
@@ -13006,7 +13048,7 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
     });
     return m;
   }
-  const OWN_TITLES = { visits: 'Who visited', key: 'Den+ key maker', reset: 'Password reset code', rec: 'Account recovery link', subs: 'Spotlight submissions', strip: 'Strip Messages', frames: 'Community frames' };
+  const OWN_TITLES = { visits: 'Who visited', key: 'Den+ key maker', reset: 'Password reset code', rec: 'Account recovery link', subs: 'Spotlight submissions', strip: 'Strip Messages', frames: 'Community frames', ohsong: 'Other Half Lyrics & Audio' };
   function ownGo(v) {                                                          // '' = the four buttons; otherwise that one tool opens full screen
     const m = $('ownM'); if (!m) return;
     m.classList.toggle('full', !!v); $('ownHome').hidden = !!v; $('ownBack').hidden = !v; $('ownT').textContent = v ? OWN_TITLES[v] : 'Owner panel';
@@ -13016,6 +13058,7 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
     if (v === 'subs') subsLoad();
     if (v === 'strip') ownStripLoad();
     if (v === 'frames') frLoad();
+    if (v === 'ohsong' && window.__denOhs) window.__denOhs.load();
   }
   function ownCopy(text, btn) {
     const done = () => { if (btn) { const t = btn.textContent; btn.textContent = 'Copied'; setTimeout(() => { btn.textContent = t; }, 1400); } };
@@ -29540,6 +29583,139 @@ html:root body:not(.ev-live) #screen-landing[data-dh]:not([hidden]):not(.dh-x) .
   var fr = 0; function fq() { if (!fr) fr = requestAnimationFrame(function () { fr = 0; follow(); }); }
   L.addEventListener('scroll', fq, { passive: true }); window.addEventListener('scroll', fq, { passive: true });
   window.addEventListener('resize', measure, { passive: true }); new MutationObserver(function () { setTimeout(measure, 60); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-look', 'data-navy'] }); setTimeout(measure, 300); measure();
+})();
+</script>
+<style id="den-p144-oh">
+/* Part 144: Other Half audio on/off. AUDIO OFF (or no song): the split camera is centred, no lyric panel. AUDIO ON: camera slides left, ONE borderless lyric on the right. */
+.oh .oh-snd{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:4px 14px;border:2px solid currentColor;border-radius:999px;background:color-mix(in srgb,currentColor 8%,transparent);color:inherit;font:800 .82rem/1 inherit;letter-spacing:.06em;text-transform:uppercase;opacity:1;cursor:pointer;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .15s,background .2s}
+.oh .oh-snd:active{transform:translateY(1px) scale(.98)}
+.oh[data-audio="on"] .oh-snd{background:color-mix(in srgb,currentColor 24%,transparent);box-shadow:inset 0 0 0 1px currentColor}
+.oh[data-audio="off"] .oh-snd{opacity:.8}
+.oh[data-audio="none"] .oh-beats{display:none!important}
+.oh[data-audio="off"] .oh-beats .oh-bl,.oh[data-audio="off"] .oh-beats .oh-bhint{display:none!important}
+.oh[data-audio="off"] .oh-beats{justify-content:center;align-items:center;text-align:center}
+.oh[data-audio="off"] .oh-beats .oh-bh{position:static!important;margin:0 auto}
+@media (max-width:899px),(orientation:portrait){
+  .oh[data-audio="off"] .oh-beats{order:5;width:100%}
+  .oh[data-audio="on"] .oh-main{transform:none}
+}
+@media (min-width:900px) and (orientation:landscape){
+  .oh[data-audio="off"] .oh-main,.oh[data-audio="none"] .oh-main{transform:none}
+  .oh[data-audio="off"] .oh-lcol,.oh[data-audio="none"] .oh-lcol{grid-template-columns:auto;grid-template-areas:"stage" "beats" "dots" "msg" "row";justify-items:center}
+  .oh[data-audio="off"] .oh-lcol .oh-beats{align-self:center;justify-self:center;width:auto;justify-content:center;align-items:center}
+}
+/* owner panel: Other Half Lyrics & Audio */
+.ohs-box{border:2px solid var(--ink,#3b2f2f);border-radius:14px;background:var(--paper-2,#fff);color:var(--ink,#3b2f2f);padding:12px;margin-top:10px}
+.ohs-box h3{margin:0 0 6px}
+.ohs-box textarea{width:100%;box-sizing:border-box;min-height:120px;font:inherit;color:inherit;background:var(--paper,#fbf7ee);border:1.5px solid var(--ink,#3b2f2f);border-radius:10px;padding:8px 10px;resize:vertical}
+.ohs-box input[type=file]{width:100%;min-height:44px;font:inherit;color:inherit}
+.ohs-box audio{width:100%;margin-top:8px}
+.ohs-box .own-btn{min-height:44px;pointer-events:auto;touch-action:manipulation;color:inherit}
+.ohs-tb{width:100%;border-collapse:collapse;margin-top:8px;font-size:.86rem}
+.ohs-tb th,.ohs-tb td{text-align:left;padding:5px 6px;border-top:1px solid color-mix(in srgb,currentColor 25%,transparent)}
+.ohs-tb td:first-child{max-width:46vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ohs-pill{display:inline-block;padding:2px 10px;border-radius:999px;border:1.5px solid currentColor;font-size:.74rem;font-weight:800;letter-spacing:.05em}
+html[data-navy] .ohs-box,html[data-navy] .ohs-box textarea{background:#0b3a63;color:#F2E6B3;border-color:#F2E6B3}
+html[data-navy] .ohs-box textarea{background:#062B4D}
+</style>
+<script id="den-p144-ohs">
+(function () {
+  'use strict';
+  /* Owner Panel: Other Half Lyrics & Audio. The panel itself only exists after the server says "owner"; every call below is also owner-only on the server (404 for anyone else). It never reads, writes or clears a cookie, token or login. */
+  var $ = function (id) { return document.getElementById(id); };
+  var S = { audio: null, shots: [], after: [], durMs: 0, busy: false };
+  var MAXB = 14 * 1024 * 1024;
+  function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function msg(t, bad) { var m = $('ohsMsg'); if (m) { m.textContent = t || ''; m.className = 'own-msg' + (bad ? ' bad' : ''); } }
+  function lines(id) { var v = ($(id) || {}).value || ''; return v.split(/\r?\n/).map(function (x) { return x.replace(/\s+/g, ' ').trim().slice(0, 80); }).filter(Boolean); }
+  /* the same formula as the server (the server's answer is the one that is saved) */
+  function timers(shots, after, D) {
+    var wt = function (s) { return 1 + 0.6 * Math.max(1, String(s).trim().split(/\s+/).length); }; D = Math.max(1000, Math.round(D || 0));
+    var W = shots.concat(after).reduce(function (a, s) { return a + wt(s); }, 0) || 1, r = function (v) { return Math.round(v / 100) * 100; };
+    var sh = shots.map(function (s) { var w = Math.min(20000, Math.max(5400, r(D * wt(s) / W))); return { winMs: w, poseMs: w - 3900 }; });
+    var af = after.map(function (s) { return { ms: Math.min(12000, Math.max(2500, r(D * wt(s) / W))) }; });
+    return { shots: sh, after: af };
+  }
+  function fmt(ms) { return (ms / 1000).toFixed(1) + 's'; }
+  function table(t, shots, after) {
+    var h = '<table class="ohs-tb"><tr><th>Line</th><th>Stage</th><th>Time</th></tr>';
+    shots.forEach(function (l, i) { var x = t.shots[i]; h += '<tr><td title="' + esc(l) + '">' + esc(l) + '</td><td>Photo ' + (i + 1) + '</td><td>' + fmt(x.winMs) + ' <small>(pose ' + fmt(x.poseMs) + ' + count 3.0s + hold 0.9s)</small></td></tr>'; });
+    after.forEach(function (l, i) { h += '<tr><td title="' + esc(l) + '">' + esc(l) + '</td><td>After photos</td><td>' + fmt(t.after[i].ms) + '</td></tr>'; });
+    return h + '</table>';
+  }
+  function preview() {
+    var out = $('ohsTim'); if (!out) return; var sh = lines('ohsShots'), af = lines('ohsAfter');
+    if (!S.durMs) { out.innerHTML = '<div class="own-note">Upload a song first. Timers are calculated from its length.</div>'; return; }
+    if (sh.length < 3) { out.innerHTML = '<div class="own-note">Add at least 3 pose lines (one per photo, up to 4).</div>'; return; }
+    if (sh.length > 4) { out.innerHTML = '<div class="own-note">Only the first 4 pose lines are used (4 photos).</div>'; }
+    var s4 = sh.slice(0, 4), t = timers(s4, af, S.durMs), tot = 0; t.shots.forEach(function (x) { tot += x.winMs; }); t.after.forEach(function (x) { tot += x.ms; });
+    out.innerHTML = table(t, s4, af) + '<div class="own-note">Song ' + fmt(S.durMs) + ' &middot; session ' + fmt(tot) + (tot > S.durMs ? ' &middot; the song loops' : '') + '. Preview only until you press Save.</div>';
+  }
+  function paint(j) {
+    S.audio = j && j.audio || null; S.durMs = S.audio ? S.audio.durationMs || 0 : (j && j.durationMs) || 0;
+    var st = $('ohsState'); if (!st) return;
+    st.textContent = j && j.configured ? 'Live: both people hear this song' : (S.audio ? 'Song saved, add lyrics to go live' : 'Using the built-in song');
+    var a = $('ohsAud'); if (a) { a.hidden = !S.audio; if (S.audio) { var src = S.audio.url; if (a.getAttribute('data-src') !== src) { a.setAttribute('data-src', src); a.src = src; } } }
+    var nm = $('ohsName'); if (nm) nm.textContent = S.audio ? S.audio.name + ' · ' + fmt(S.durMs) + ' · ' + Math.round((S.audio.size || 0) / 1024) + ' KB' : 'No song uploaded';
+    var rm = $('ohsRm'); if (rm) rm.hidden = !S.audio;
+    if (j && j.shots && j.shots.length) { $('ohsShots').value = j.shots.join('\n'); $('ohsAfter').value = (j.after || []).join('\n'); }
+    preview();
+  }
+  async function api(path, opt) {
+    opt = opt || {}; opt.credentials = 'same-origin'; opt.cache = 'no-store'; opt.headers = Object.assign({ 'X-Den-Cloud': '1' }, opt.headers || {});
+    var r = await fetch(path, opt), j = await r.json().catch(function () { return {}; }); if (!r.ok || !j.ok) { var e = new Error(j.error || 'failed'); e.j = j; throw e; } return j;
+  }
+  async function load() {
+    msg('Loading...');
+    try {
+      var j = await api('/api/owner/oh-song'); var d = j.audio ? j : j; /* owner GET returns the raw shape incl. lyrics even when not live */
+      paint(d); msg('');
+    } catch (e) { msg('Could not load. ' + (e.message || ''), true); }
+  }
+  function measure(file) {
+    return new Promise(function (res, rej) {
+      var u = URL.createObjectURL(file), a = new Audio(); a.preload = 'metadata';
+      var done = function (v, err) { try { URL.revokeObjectURL(u); } catch (x) { /* ignore */ } err ? rej(err) : res(v); };
+      a.onloadedmetadata = function () { if (isFinite(a.duration) && a.duration > 0) done(a.duration); else done(0, new Error('no_duration')); };
+      a.onerror = function () { done(0, new Error('unreadable')); }; a.src = u;
+    });
+  }
+  async function upload() {
+    var f = $('ohsFile').files && $('ohsFile').files[0]; if (!f) return msg('Choose an audio file first.', true);
+    if (f.size > MAXB) return msg('That file is too big. Max is 14 MB.', true);
+    if (S.busy) return; S.busy = true; $('ohsUp').disabled = true; msg('Reading the song...');
+    try {
+      var sec = await measure(f); msg('Uploading...');
+      var j = await api('/api/owner/oh-song/audio?name=' + encodeURIComponent(f.name.slice(0, 80)) + '&dur=' + sec.toFixed(2), { method: 'PUT', body: f, headers: { 'Content-Type': f.type || 'application/octet-stream' } });
+      $('ohsFile').value = ''; paint(j); msg('Song saved. Timers are updated.');
+    } catch (e) { msg(e.message === 'unreadable' || e.message === 'no_duration' ? 'This browser could not read that audio. Try an MP3 or M4A.' : 'Upload failed. ' + (e.message || ''), true); }
+    S.busy = false; $('ohsUp').disabled = false;
+  }
+  async function saveLyrics() {
+    var sh = lines('ohsShots'), af = lines('ohsAfter');
+    if (sh.length < 3) return msg('Add at least 3 pose lines first.', true);
+    if (S.busy) return; S.busy = true; msg('Saving...');
+    try { var j = await api('/api/owner/oh-song/lyrics', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ shots: sh.slice(0, 4), after: af.slice(0, 12) }) }); paint(j); msg(j.configured ? 'Saved. Timers calculated. Live for both people.' : 'Saved. Upload a song to go live.'); }
+    catch (e) { msg('Save failed. ' + (e.message || ''), true); }
+    S.busy = false;
+  }
+  async function remove() {
+    if (S.busy) return; S.busy = true; msg('Removing...');
+    try { var j = await api('/api/owner/oh-song/audio/delete', { method: 'POST' }); S.audio = null; paint(j); msg('Song removed. The built-in song is back.'); } catch (e) { msg('Could not remove. ' + (e.message || ''), true); }
+    S.busy = false;
+  }
+  function mount(m) {
+    var tile = document.createElement('button'); tile.type = 'button'; tile.className = 'own-go'; tile.setAttribute('data-go', 'ohsong'); tile.innerHTML = '<b>Other Half Lyrics &amp; Audio</b><span>Upload the song, write the lines, timers are automatic</span>'; m.querySelector('#ownHome').appendChild(tile);
+    var sec = document.createElement('section'); sec.className = 'own-v'; sec.setAttribute('data-v', 'ohsong'); sec.hidden = true;
+    sec.innerHTML = '<div class="own-note">One song and one set of lines for Other Half. The first person and the other half both get the same track and the same timers. Nothing here touches anybody\'s login.</div>'
+      + '<div class="ohs-box"><h3>1. Song <span class="ohs-pill" id="ohsState">...</span></h3><div class="own-note" id="ohsName">No song uploaded</div><input type="file" id="ohsFile" accept="audio/*,.mp3,.m4a,.wav,.ogg"><div class="own-fr-b"><button type="button" class="own-btn p" id="ohsUp">Upload song</button><button type="button" class="own-btn bad" id="ohsRm" hidden>Remove song</button></div><audio id="ohsAud" controls preload="none" hidden></audio></div>'
+      + '<div class="ohs-box"><h3>2. Lyrics</h3><label for="ohsShots"><b>Pose lines</b> (one per photo, 3 to 4)</label><textarea id="ohsShots" placeholder="Smile together&#10;Hands up&#10;Act silly&#10;Blow a kiss"></textarea><label for="ohsAfter"><b>After the photos</b> (up to 12, shown while the link is sent)</label><textarea id="ohsAfter" placeholder="Nice one&#10;Send the link to your other half"></textarea><div class="own-fr-b"><button type="button" class="own-btn p" id="ohsSave">Save lyrics &amp; calculate timers</button></div></div>'
+      + '<div class="ohs-box"><h3>3. Timers</h3><div id="ohsTim"></div></div><div class="own-msg" id="ohsMsg" role="status" aria-live="polite"></div>';
+    m.querySelector('.own-c').appendChild(sec);
+    $('ohsUp').addEventListener('click', upload); $('ohsSave').addEventListener('click', saveLyrics); $('ohsRm').addEventListener('click', remove);
+    $('ohsShots').addEventListener('input', preview); $('ohsAfter').addEventListener('input', preview);
+  }
+  window.__denOhs = { mount: mount, load: load, timers: timers };
 })();
 </script>
 </body></html>
