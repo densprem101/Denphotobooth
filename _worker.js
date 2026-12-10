@@ -640,7 +640,7 @@ async function ownerOk(env, user) {
 let visitsReady = null;
 const ensureVisits = (env) => (visitsReady = visitsReady || (async () => {
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS den_visits (email TEXT PRIMARY KEY, name TEXT, first_ts INTEGER, last_ts INTEGER, n INTEGER)').run();
-  for (const c of ['city TEXT', 'region TEXT', 'country TEXT', 'lat REAL', 'lon REAL']) { try { await env.DB.prepare('ALTER TABLE den_visits ADD COLUMN ' + c).run(); } catch (e) { /* column already there */ } }   // approximate place from Cloudflare's own request data
+  for (const c of ['city TEXT', 'region TEXT', 'country TEXT', 'lat REAL', 'lon REAL', 'shoot_n INTEGER', 'shoot_ts INTEGER', 'print_n INTEGER', 'print_ts INTEGER']) { try { await env.DB.prepare('ALTER TABLE den_visits ADD COLUMN ' + c).run(); } catch (e) { /* column already there */ } }   // approximate place from Cloudflare's own request data
 })().catch((e) => { visitsReady = null; throw e; }));
 const cfText = (v, n) => String(v == null ? '' : v).normalize('NFKC').replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
 function cfPlace(req) {                                              // approximate only: city / region / country, and a position rounded to ~11 km. No browser GPS.
@@ -662,6 +662,7 @@ async function noteVisit(env, user, req) {                               // best
 let guestReady = null;
 const ensureGuests = (env) => (guestReady = guestReady || (async () => {
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS den_guest_visits (gid TEXT PRIMARY KEY, device TEXT, first_ts INTEGER, last_ts INTEGER, n INTEGER, city TEXT, region TEXT, country TEXT, lat REAL, lon REAL)').run();
+  for (const c of ['shoot_n INTEGER', 'shoot_ts INTEGER', 'print_n INTEGER', 'print_ts INTEGER']) { try { await env.DB.prepare('ALTER TABLE den_guest_visits ADD COLUMN ' + c).run(); } catch (e) { /* column already there */ } }
 })().catch((e) => { guestReady = null; throw e; }));
 function deviceOf(ua) {
   ua = String(ua || ''); let os = 'Unknown device', br = '';
@@ -702,17 +703,40 @@ async function signPayload(env, text) {                            // returns [p
   if (!(await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, pub, sig, bytes))) return 'mismatch';
   return [b64uEnc(bytes), b64uEnc(sig)];
 }
+/* "Did they actually use it?" for the owner's Who visited. The booth machine reports two things only: a finished shoot (all photos taken) and a tap on Print on the final page.
+   Just two counters + the last time, on the person's existing visit row (signed in) or the guest row (not signed in). No photo, no file, no text from the person. Never touches a login, cookie, token or session. */
+async function denUse(req, env, url, user) {
+  if (req.method !== 'POST') return fail(405, 'method'); if (!sameSiteOk(req, url)) return fail(403, 'forbidden');
+  let b = null; try { b = JSON.parse((await req.text()).slice(0, 200)); } catch (e) { b = null; }
+  const k = b && b.k === 'print' ? 'print' : b && b.k === 'shoot' ? 'shoot' : ''; if (!k) return fail(400, 'bad_request');
+  const c1 = k + '_n', c2 = k + '_ts', t = now();
+  try {
+    if (user) {
+      const email = String(user.email || '').trim().toLowerCase(); if (!email || /@social\.den\.local$/.test(email)) return json({ ok: true });
+      await ensureVisits(env);
+      const q = () => env.DB.prepare('UPDATE den_visits SET ' + c1 + ' = COALESCE(' + c1 + ', 0) + 1, ' + c2 + ' = ? WHERE email = ?').bind(t, email).run();
+      const r = await q(); if (!(r && r.meta && r.meta.changes > 0)) { await noteVisit(env, user, req); await q(); }
+    } else {
+      const ua = req.headers.get('User-Agent') || ''; if (!ua || /bot|crawl|spider|slurp|curl|wget|python|headless|lighthouse|monitor|preview|facebookexternalhit/i.test(ua)) return json({ ok: true });
+      await ensureGuests(env); const ip = req.headers.get('CF-Connecting-IP') || '';
+      const h = new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode('den-guest|' + ip + '|' + ua.slice(0, 200)))); let gid = ''; for (let i = 0; i < 10; i++) gid += h[i].toString(16).padStart(2, '0');
+      const q = () => env.DB.prepare('UPDATE den_guest_visits SET ' + c1 + ' = COALESCE(' + c1 + ', 0) + 1, ' + c2 + ' = ? WHERE gid = ?').bind(t, gid).run();
+      const r = await q(); if (!(r && r.meta && r.meta.changes > 0)) { await noteGuestVisit(env, req); await q(); }
+    }
+  } catch (e) { /* best effort: never affects the booth */ }
+  return json({ ok: true });
+}
 async function ownerRoute(req, env, url, path, user) {
   if (!(await ownerOk(env, user))) return fail(404, 'not_found');   // identical answer for everyone who is not the owner
   if (req.method !== 'GET' && !sameSiteOk(req, url)) return fail(403, 'forbidden');
   if (path === '/api/owner/me' && req.method === 'GET') return json({ ok: true, owner: true, signing: !!(await signingKey(env)) });
   if (path === '/api/owner/visits' && req.method === 'GET') {
-    try { await ensureVisits(env); await ensureAvatars(env); const r = await env.DB.prepare('SELECT v.email, v.name, v.first_ts, v.last_ts, v.n, v.city, v.region, v.country, v.lat, v.lon, a.v AS av, (SELECT u.picture FROM users u WHERE LOWER(u.email) = v.email LIMIT 1) AS pic FROM den_visits v LEFT JOIN den_avatars a ON a.email = v.email ORDER BY v.last_ts DESC LIMIT 300').all(); return json({ ok: true, visits: (r.results || []).map((v) => ({ email: v.email, name: v.name || '', first: v.first_ts, last: v.last_ts, n: v.n, city: v.city || '', region: v.region || '', country: v.country || '', lat: v.lat == null ? null : v.lat, lon: v.lon == null ? null : v.lon, av: v.av || 0, pic: /^https:\/\//.test(v.pic || '') ? String(v.pic).slice(0, 400) : '' })) }); }
+    try { await ensureVisits(env); await ensureAvatars(env); const r = await env.DB.prepare('SELECT v.email, v.name, v.first_ts, v.last_ts, v.n, v.shoot_n, v.shoot_ts, v.print_n, v.print_ts, v.city, v.region, v.country, v.lat, v.lon, a.v AS av, (SELECT u.picture FROM users u WHERE LOWER(u.email) = v.email LIMIT 1) AS pic FROM den_visits v LEFT JOIN den_avatars a ON a.email = v.email ORDER BY v.last_ts DESC LIMIT 300').all(); return json({ ok: true, visits: (r.results || []).map((v) => ({ shootN: v.shoot_n || 0, shootTs: v.shoot_ts || 0, printN: v.print_n || 0, printTs: v.print_ts || 0, email: v.email, name: v.name || '', first: v.first_ts, last: v.last_ts, n: v.n, city: v.city || '', region: v.region || '', country: v.country || '', lat: v.lat == null ? null : v.lat, lon: v.lon == null ? null : v.lon, av: v.av || 0, pic: /^https:\/\//.test(v.pic || '') ? String(v.pic).slice(0, 400) : '' })) }); }
     catch (e) { return fail(500, 'visits_failed'); }
   }
   if (path === '/api/owner/guests' && req.method === 'GET') {                  // not-signed-in visitors: device + approximate place + times. Never a photo, a name or an address.
-    try { await ensureGuests(env); const r = await env.DB.prepare('SELECT device, first_ts, last_ts, n, city, region, country, lat, lon FROM den_guest_visits ORDER BY last_ts DESC LIMIT 300').all();
-      return json({ ok: true, guests: (r.results || []).map((g) => ({ device: g.device || '', first: g.first_ts, last: g.last_ts, n: g.n, city: g.city || '', region: g.region || '', country: g.country || '', lat: g.lat == null ? null : g.lat, lon: g.lon == null ? null : g.lon })) }); }
+    try { await ensureGuests(env); const r = await env.DB.prepare('SELECT device, first_ts, last_ts, n, shoot_n, shoot_ts, print_n, print_ts, city, region, country, lat, lon FROM den_guest_visits ORDER BY last_ts DESC LIMIT 300').all();
+      return json({ ok: true, guests: (r.results || []).map((g) => ({ shootN: g.shoot_n || 0, shootTs: g.shoot_ts || 0, printN: g.print_n || 0, printTs: g.print_ts || 0, device: g.device || '', first: g.first_ts, last: g.last_ts, n: g.n, city: g.city || '', region: g.region || '', country: g.country || '', lat: g.lat == null ? null : g.lat, lon: g.lon == null ? null : g.lon })) }); }
     catch (e) { return fail(500, 'visits_failed'); }
   }
   if (path === '/api/owner/sign' && req.method === 'POST') {
@@ -1241,6 +1265,7 @@ export default {
       const user = await currentUser(req, env);
       if (path === '/api/frames/submit') return framesSubmit(req, env, url, user);   // a signed-in person sends a frame to the owner's review list (nothing becomes public by itself)
       if (path === '/api/spotlight/submit') return subsSubmit(req, env, url, user);   // a signed-in person sends a photo to the owner's review list (nothing becomes public by itself)
+      if (path === '/api/den-use') return denUse(req, env, url, user);   // the booth machine reports: finished a shoot / tapped Print (counters for the owner's Who visited)
       if (path === '/api/avatar' || path.startsWith('/api/avatar/')) return avatarRoute(req, env, url, path, user);   // a person's own picture only
       if (path.startsWith('/api/owner/')) return ownerRoute(req, env, url, path, user);   // 404 for everyone except the verified owner
       if (path === '/api/me' && req.method === 'GET' && !user) await noteGuestVisit(env, req);   // not signed in: device + approximate place only, for the owner's "Who visited"
