@@ -19458,7 +19458,7 @@ html body.has-nav #screen-landing .wh-left{margin-top:0}
     }
     try { var tt = $('tpxTotal'); if (tt) tt.textContent = total + (total === 1 ? ' template' : ' templates'); tpxReveal(body); } catch (e) { /* decoration only */ }
     if (keepSel) { var again = body.querySelector('.tp-card[data-l="' + keepSel.split('|')[0] + '"][data-t="' + keepSel.split('|')[1] + '"]'); if (again) pick(again); else { sel = null; $('tpStart').hidden = true; } }
-    [700, 2200].forEach(function (ms) { redoT.push(setTimeout(function () { redo.forEach(function (r) { try { A().tplThumb(r[0], r[1], r[2], window.devicePixelRatio > 1.2 ? Math.min(2, window.devicePixelRatio) : 1); } catch (e) { /* ignore */ } }); }, ms)); });   // artwork that loads late
+    [700, 2200].forEach(function (ms) { redoT.push(setTimeout(function () { var i = 0, mul = window.devicePixelRatio > 1.2 ? Math.min(2, window.devicePixelRatio) : 1; (function step() { var t0 = Date.now(); while (i < redo.length && Date.now() - t0 < 7) { var r = redo[i++]; try { A().tplThumb(r[0], r[1], r[2], mul); } catch (e) { /* ignore */ } } if (i < redo.length) redoT.push(setTimeout(step, 30)); })(); }, ms)); });   // artwork that loads late (p173: redrawn in small slices so scrolling never stalls)
   }
   var syncT = 0;
   window.addEventListener('den-tpl-sync', function () { clearTimeout(syncT); syncT = setTimeout(function () { try { var sc = $('screen-tpl'); if (built && sc && !sc.hidden) buildTpl(); } catch (e) { /* the page rebuilds on the next change */ } }, 140); });   // several changes in a row rebuild the page once
@@ -30024,4 +30024,22 @@ html body #screen-setup #layoutChoices.lc-track .choice-card.choice-card{transfo
   var k = 0, t = setInterval(function () { ask(); if (++k > 24) clearInterval(t); }, 250);   // the cards arrive in batches while the strip is built
 })();
 </script>
+<style id="den-p173-touch">
+/* p173: every control answers a single tap (no 300 ms / double-tap-zoom wait). :where() = zero specificity, so carousels that pan (touch-action:pan-x) and every older rule keep winning. */
+:where(button,a[href],[role="button"],select,summary,label.choice,.chip,.tp-card,.ft-pic,input[type="checkbox"],input[type="radio"],input[type="range"]){touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+</style>
+<style id="den-p174-landscape">
+/* p174: phones held sideways (short landscape). Home = copy left, booth right (like a desktop) instead of the booth under the copy; Capture = no stray 8px scroll; Templates rows are only painted when near the screen. */
+@media (orientation:landscape) and (max-height:520px) and (min-width:600px){
+html:root body:not(.ev-live) #screen-landing[data-dh]:not([hidden]):not(.dh-x){grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr)!important;grid-template-rows:auto auto!important;--dh-h:auto;align-items:center;column-gap:clamp(12px,3vw,32px)!important;padding-top:68px!important;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 40px)!important}
+html:root body:not(.ev-live) #screen-landing[data-dh]:not([hidden]):not(.dh-x) .wh-left{grid-column:1!important;grid-row:1!important;max-width:none!important}
+html:root body:not(.ev-live) #screen-landing[data-dh]:not([hidden]):not(.dh-x) .wh-left :is(.wh-tag,.wh-p){font-size:clamp(.82rem,1.9vw,.95rem)!important;line-height:1.35}
+html:root body:not(.ev-live) #screen-landing[data-dh]:not([hidden]):not(.dh-x) .wh-left .wh-title{font-size:clamp(1.7rem,5vw,2.3rem)!important;line-height:1}
+html:root body:not(.ev-live) #screen-landing[data-dh]:not([hidden]):not(.dh-x) .dh-depth{grid-area:1/2/2/3!important}
+html:root body:not(.ev-live) #screen-landing[data-dh]:not([hidden]):not(.dh-x) .booth{grid-column:2!important;grid-row:1!important;width:min(30vw,240px)!important;margin:0 auto!important;align-self:center}
+html:root body:not(.ev-live) #screen-landing[data-dh]:not([hidden]):not(.dh-x) .wh-sections{grid-row:2!important;grid-column:1/-1!important}
+html body #screen-capture{padding-bottom:0!important;overflow-y:hidden!important}
+}
+html body #screen-tpl .tpx-sec{content-visibility:auto;contain-intrinsic-size:auto 600px}
+</style>
 </body></html>
