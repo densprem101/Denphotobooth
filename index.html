@@ -14264,7 +14264,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
   }
   function lcSize() {                                                   // explicit pixel sizes: cards sit side by side, never overlap or stretch. The previews take ALL the free height: the biggest size that still leaves the title, timer row and buttons clear of each other.
     const tr = $('layoutChoices'), scr = $('screen-setup'), form = $('setupForm'), ttl = scr && scr.querySelector('.title'), land = window.innerWidth > window.innerHeight, maxW = Math.min(window.innerWidth * 0.8, 560);
-    if (LC.touched) { const k = window.innerWidth + '|' + land + '|' + tr.children.length; if (LC.szKey === k) return; LC.szKey = k; }   /* v434: card sizes are fixed once the strip is in the person's hands (a browser toolbar sliding in/out never resizes them) */
+    if (LC.touched) { const k = window.innerWidth + '|' + land + '|' + tr.children.length + '|' + (ttl ? ttl.offsetHeight : 0); if (LC.szKey === k) return; LC.szKey = k; }   /* v434: card sizes are fixed once the strip is in the person's hands (a browser toolbar sliding in/out never resizes them) */
     const apply = (base) => Array.from(tr.children).forEach((c) => {
       const ar = parseFloat(c.style.getPropertyValue('--ar')) || 0.33; let h = base, w = h * ar; if (w > maxW) { w = maxW; h = w / ar; }
       const cv = c.querySelector('canvas'); cv.style.width = Math.round(w) + 'px'; cv.style.height = Math.round(h) + 'px'; c.style.width = Math.max(140, Math.round(w) + 40) + 'px';
@@ -14272,7 +14272,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     let base = Math.max(120, Math.min(land ? 640 : 760, window.innerHeight * 0.9));
     apply(base);
     if (scr && form && scr.offsetHeight && form.offsetHeight) {
-      const cs = getComputedStyle(scr), avail = window.innerHeight - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0), gap = parseFloat(cs.rowGap) || 0;
+      const cs = getComputedStyle(scr), avail = window.innerHeight - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0) - (land && window.innerHeight < 560 ? 4 : 20), gap = parseFloat(cs.rowGap) || 0;
       for (let k = 0; k < 16; k++) {
         const used = form.offsetHeight + (ttl && ttl.offsetHeight ? ttl.offsetHeight + gap : 0), over = used - avail;
         if (over <= 0 || base <= 96) break;
@@ -14368,6 +14368,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
       const cur = lcStamp(), ready = cur.charAt(0) === 'R', cards = Array.from(tr.children), on = Math.max(0, cards.findIndex((c) => c.querySelector('input').checked)), jobs = [];
       cards.forEach((c, i) => {
         const inp = c.querySelector('input'), cv = c.querySelector('canvas'), tid = inp.getAttribute('data-t'); if (!tid || inp.value === 'idcard') return;
+        if (ready && Math.abs(i - on) <= 4 && (+c.dataset.fx || 0) < 2) { c.dataset.fx = String((+c.dataset.fx || 0) + 1); cv.removeAttribute('data-ok'); jobs.push({ lab: c, c: cv, lid: inp.value, tid }); return; }   /* p177: Safari can paint a card before its sample photo is decoded - the cards around the chosen one are always painted again twice */
         if (ready && cv.getAttribute('data-sv') !== cur) { cv.removeAttribute('data-ok'); jobs.push({ lab: c, c: cv, lid: inp.value, tid }); return; }
         if (Math.abs(i - on) > 8) return;
         if (cv.getAttribute('data-ok') === '1' && !lcBlank(cv)) return;
@@ -14404,7 +14405,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
       let ok = false; try { ok = lcLock(); } catch (e) { /* retry next frame */ }
       if (LC.touched || (ok && ready()) || performance.now() - t0 > 1500) {
         if (!LC.touched) { try { lcLock(); } catch (e) { /* ignore */ } }
-        tr.classList.remove('lc-pend'); lcHealN = 0; lcHeal(900);
+        tr.classList.remove('lc-pend'); lcHealN = 0; lcHeal(900); [2200, 5000, 9000].forEach((ms) => lcEnterT.push(setTimeout(() => { if (document.body.dataset.screen === 'setup') lcHeal(10); }, ms)));
         [90, 300, 700].forEach((ms) => lcEnterT.push(setTimeout(() => { if (!LC.touched) { try { lcLock(); } catch (e) { /* ignore */ } } }, ms)));
         return;
       }
@@ -14465,6 +14466,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
       tr.addEventListener('wheel', (e) => { const d = Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX, n = performance.now(); if (n - wt > 400) wd = 0; wt = n; if (n < wl) return; if (d > 0 && atEnd()) wd += d; else if (d < 0 && atStart()) wd += d; else wd = 0; if (wd > 160) { wd = 0; wl = n + 900; wrap(true); } else if (wd < -160) { wd = 0; wl = n + 900; wrap(false); } }, { passive: true });
       tr.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight' && atEnd()) wrap(true); else if (e.key === 'ArrowLeft' && atStart()) wrap(false); });
       const stepTo = (dir) => { const cs = Array.from(tr.children); if (cs.length < 2) return; LC.touched = true; LC.act = performance.now(); tr.classList.remove('lc-nosnap'); const i = cs.indexOf(lcFx()), j = (i + dir + cs.length) % cs.length; lcGo(cs[j], true); };   // arrows only move the strip (one card, looping); they never change the chosen template
+      document.addEventListener('den-setup-chip', (e) => { const c = e.detail && e.detail.card; if (!c) return; LC.touched = true; LC.act = performance.now(); tr.classList.remove('lc-nosnap'); lcGo(c, true); });   // group chips only move the strip, like the arrows
       [['lcPrev', -1], ['lcNext', 1]].forEach((p) => { const b = $(p[0]); if (b) b.addEventListener('click', (e) => { e.preventDefault(); stepTo(p[1]); }); });
       q();
     } catch (e) { /* the counter / loop are extras */ }
@@ -28954,10 +28956,10 @@ html body #screen-set .sc-card :is(button,.acct-item,.acct-plus){min-height:44px
     if (!ready) return c;
     var n = asp > 1.7 ? 2 : 1;
     for (var p = 0; p < n; p++) {
-      var im = pose(i + p); if (!im || !im.naturalWidth) continue;
+      var im = pose(i + p); if (!im || !im.naturalWidth) { c.__miss = 1; continue; }
       var cw = W / n, s = Math.min(H * 0.98 / im.naturalHeight, cw * 1.06 / im.naturalWidth), w = im.naturalWidth * s, h = im.naturalHeight * s;
       try { x.imageSmoothingQuality = 'high'; } catch (e) { /* default */ }
-      x.drawImage(im, cw * p + (cw - w) / 2, H - h + 1, w, h);
+      try { x.drawImage(im, cw * p + (cw - w) / 2, H - h + 1, w, h); } catch (e) { c.__miss = 1; }
     }
     return c;
   }
@@ -28966,7 +28968,7 @@ html body #screen-set .sc-card :is(button,.acct-item,.acct-plus){min-height:44px
     asp = Math.round(Math.max(0.4, Math.min(3, asp || 1)) * 20) / 20; var k = i + '|' + asp;
     if (cache[k]) return cache[k];
     var ok = left === 0, o = { id: 'den-pose-' + k, canvas: scene(i, asp, ok) };
-    if (ok) cache[k] = o;
+    if (ok && !o.canvas.__miss) cache[k] = o;
     return o;
   };
   SRC.forEach(function (u, n) { var im = new Image(); im.onload = im.onerror = function () { if (--left === 0) { try { window.dispatchEvent(new Event('den-samples-ready')); } catch (e) { /* ignore */ } } }; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(u); IM[n] = im; });
@@ -30041,5 +30043,158 @@ html:root body:not(.ev-live) #screen-landing[data-dh]:not([hidden]):not(.dh-x) .
 html body #screen-capture{padding-bottom:0!important;overflow-y:hidden!important}
 }
 html body #screen-tpl .tpx-sec{content-visibility:auto;contain-intrinsic-size:auto 600px}
+</style>
+<style id="den-p175-fixes">
+/* p175 (a) Home hero, tablets/desktop: the copy column may be taller than --dh-h; a grid with a definite height never grows a minmax(Npx,auto) row, so the last pills slid under DEN PICKS. Row 1 now sizes to its content and --dh-h becomes the copy column's min-height. */
+@media (min-width:861px) and (not ((orientation:landscape) and (max-height:520px))){
+html:root body:not(.ev-live) #screen-landing[data-dh]:not([hidden]):not(.dh-x){grid-template-rows:max-content auto!important}
+html:root body:not(.ev-live) #screen-landing[data-dh]:not([hidden]):not(.dh-x) .wh-left{min-height:var(--dh-h);justify-content:center;padding-bottom:28px}
+html:root body:not(.ev-live) #screen-landing[data-dh]:not([hidden]):not(.dh-x) .wh-sections{margin-top:8px!important}
+}
+/* p175 (b) Delay timer: digits truly centred in their circles (Safari ignored the baseline trick), room between circles so the selected ring never touches its neighbours. */
+html body #screen-setup #delayChips{gap:5px!important;line-height:0}
+html body #screen-setup #delayChips .chip{line-height:0}
+html body #screen-setup #delayChips .chip span{display:inline-flex!important;align-items:center!important;justify-content:center!important;padding:0!important;line-height:1!important}
+html body #screen-setup #delayChips .chip span::after{line-height:1;align-self:center;margin-top:.12em}
+html body #screen-setup #delayChips .chip input:checked + span{transform:none!important;box-shadow:0 0 0 2px var(--paper,#fbf7ee),0 0 0 3.5px var(--ink,#333)!important}
+/* p176: the digit sits exactly in the middle of its circle (lining numerals so 3/4/5 do not hang below the line); the small "s" hangs off to the side instead of pushing the digit off-centre. */
+html body #screen-setup #delayChips .chip span{position:relative;display:grid!important;place-items:center!important;font-variant-numeric:lining-nums!important;font-feature-settings:"lnum" 1!important;text-indent:0!important}
+html body #screen-setup #delayChips .chip span::after{position:absolute!important;left:calc(50% + .5em);top:50%;margin:0!important;transform:translateY(-38%);font-size:.42em;line-height:1}
+</style>
+<style id="den-p177-setup">
+/* p177 Set up your layout: smaller title (the previews are the hero), a calm gap under the panel, prev/next arrows on the two sides of the strip, counter stays bottom-centre. */
+html body #screen-setup #setupTitle{font-size:clamp(1.45rem,3vw,2.15rem)!important;line-height:1.1!important;margin-bottom:0!important}
+html body #screen-setup{padding-bottom:max(26px,env(safe-area-inset-bottom,0px) + 18px)!important}
+html body #screen-setup .lc-set{position:relative}
+html body #screen-setup #lcCnt{position:static}
+html body #screen-setup #lcCnt .lc-arr{position:absolute;top:calc(50% - 30px);z-index:6;width:48px;height:48px;pointer-events:auto;touch-action:manipulation}
+html body #screen-setup #lcCnt #lcPrev{left:clamp(6px,1.6vw,18px)}
+html body #screen-setup #lcCnt #lcNext{right:clamp(6px,1.6vw,18px)}
+@media (orientation:landscape) and (max-height:520px){html body #screen-setup #setupForm{margin-top:38px!important}}
+</style>
+<script id="den-p177-fonts">
+(function () { try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { setTimeout(function () { try { window.dispatchEvent(new Event('resize')); } catch (e) { /* cosmetic */ } }, 150); }); } catch (e) { /* cosmetic */ } })();
+</script>
+<style id="den-p178-setup-land">
+/* p178: phone held sideways. The timer + buttons become a SLIM column (the template previews stay the big thing), the small title and the depth lettering/orbs come back. */
+@media (orientation:landscape) and (max-height:560px){
+  html body #screen-setup #setupForm.panel{grid-template-columns:minmax(0,1fr) clamp(128px,15vw,156px)!important;column-gap:clamp(8px,1.4vw,16px)!important;row-gap:6px!important}
+  html body #screen-setup .dl-set{padding:6px 4px 5px!important;border-radius:16px!important}
+  html body #screen-setup .dl-set .label,html body #screen-setup .dl-set legend{font-size:.52rem!important;letter-spacing:.14em!important}
+  html body #screen-setup #delayChips{gap:0!important;padding:2px!important;margin-top:2px!important}
+  html body #screen-setup #delayChips .chip span{width:23px!important;height:23px!important;min-height:0!important;font-size:.74rem!important}
+  html body #screen-setup #delayChips .chip input:checked + span{box-shadow:0 0 0 1.5px var(--paper,#fbf7ee),0 0 0 2.5px var(--ink,#333)!important}
+  html body #screen-setup .setup-actions{gap:5px!important}
+  html body #screen-setup .setup-actions .btn{min-height:30px!important;font-size:.7rem!important;padding:0 8px!important;gap:5px!important;box-shadow:0 2px 0 var(--blue-deep,#4a6a52)!important}
+  html body #screen-setup #proceedBtn svg{width:18px!important;height:18px!important;padding:3px!important}
+  html body #screen-setup #setupTitle{display:block!important;position:absolute!important;top:12px;left:50%;transform:translateX(-50%);height:0!important;overflow:visible!important;margin:0!important;white-space:nowrap;font-size:clamp(1rem,2.6vw,1.3rem)!important;line-height:1;z-index:2}
+  html body #screen-setup #delayChips{width:fit-content!important;margin-inline:auto!important}
+  html body #screen-setup #proceedBtn svg{display:none!important}
+  html body #screen-setup .setup-actions .btn{font-size:.66rem!important;padding:0 4px!important;white-space:nowrap}
+  html body #screen-setup{padding-bottom:max(6px,env(safe-area-inset-bottom,0px))!important}
+  html body #screen-setup #layoutChoices.lc-track{padding-top:26px!important;padding-bottom:4px!important}
+  html body #screen-setup .lc-legend{margin-bottom:0!important}
+  html body #screen-setup #lcCnt{height:0!important;min-height:0!important;margin:0!important;padding:0!important;overflow:visible}
+  html body #screen-setup #lcCnt .lc-cnt-bar{display:none!important}
+  html body #screen-setup #lcCnt .lc-cnt-n{position:absolute!important;top:-9px;right:22px;font-size:.66rem!important;padding:0 8px;background:var(--paper,#fbf7ee);border-radius:99px;line-height:1.4}
+  html body #screen-setup .su-depth{display:block!important}
+  html body #screen-setup .su-wm{font-size:clamp(120px,34vw,200px)!important}
+}
+</style>
+<style id="den-p179-timer-center">
+/* p179: the circle sat at the TOP of its 40px touch box, so the digits looked high in the pill. The touch box now centres its circle, in every orientation; the pill hugs it. */
+html body #screen-setup #delayChips{align-items:center!important}
+html body #screen-setup #delayChips .chip{display:flex!important;align-items:center!important;justify-content:center!important}
+@media (orientation:landscape) and (max-height:560px){html body #screen-setup #delayChips .chip{min-height:30px!important;height:30px!important}}
+</style>
+<style id="den-p180-setup-chips">
+#setupChips{display:flex;flex-wrap:nowrap;gap:8px;margin:0 0 6px;padding:4px 2px 6px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;position:relative;z-index:6;pointer-events:auto}
+#setupChips::-webkit-scrollbar{display:none}
+#setupChips[hidden]{display:none}
+#setupChips .sc-chip{flex:0 0 auto;display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border:1.5px solid var(--ink,#2b2118);border-radius:999px;background:var(--paper,#fbf7ee);color:var(--ink,#2b2118);font:800 .68rem/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.09em;text-transform:uppercase;white-space:nowrap;cursor:pointer;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent;box-shadow:2px 2px 0 color-mix(in srgb,var(--ink,#2b2118) 28%,transparent);transition:background .14s,color .14s,transform .14s}
+#setupChips .sc-chip:active{transform:translateY(1px)}
+#setupChips .sc-chip[aria-pressed="true"]{background:var(--ink,#2b2118);color:var(--paper,#fbf7ee)}
+#setupChips .sc-chip:focus-visible{outline:3px solid currentColor;outline-offset:2px}
+@media (min-width:760px){#setupChips{justify-content:safe center}}
+@media (orientation:landscape) and (max-height:560px){#setupChips{gap:6px;margin-bottom:2px;padding:2px}#setupChips .sc-chip{min-height:26px;padding:0 10px;font-size:.58rem;flex-wrap:nowrap}#setupChips{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto}}
+</style>
+<script id="den-p180-setup-chips-js">
+(function(){
+  'use strict';
+  /* Group chips for Set up your layout. Only moves the strip (like the arrows) - never changes the chosen template. No network, storage or login code. */
+  var tr=document.getElementById('layoutChoices'); if(!tr) return;
+  var fs=tr.closest('fieldset'), lc=tr.parentNode; if(!fs||!lc) return;
+  var bar=document.createElement('div'); bar.id='setupChips'; bar.setAttribute('role','group'); bar.setAttribute('aria-label','Template groups'); bar.hidden=true;
+  fs.insertBefore(bar,lc);
+  var NAMES={1:'Solo Spotlight',2:'Duo Dates',3:'Triple Vibes',4:'Quad Squad',5:'High Five',6:'Sweet Six',8:'Super Eight',12:'Dozen Dreams'};
+  var LUX=['luxe5','nx10','nx11','ny02','ny03','ny04','ny06'],CAL=['cal','cal4','ny07'],POL=['nx12','nx13','nx14','nx15'],IPH=['nx16','nx17','ny08'];
+  var ORDER=['Solo Spotlight','Duo Dates','Triple Vibes','Quad Squad','High Five','Sweet Six','Super Eight','Dozen Dreams','Luxe','Calendar & Specials','Polaroid','iPhone Layout','ID Card'];
+  function grp(card){
+    var k=card.dataset.k||'',p=k.split('|'),lid=p[0],tid=p[1]||'';
+    if(lid==='idcard') return 'ID Card';
+    if(tid==='iphonegal'&&lid==='four') return 'iPhone Layout';
+    if(tid==='dencoolkid'||tid==='iphonegal') return 'Calendar & Specials';
+    if(CAL.indexOf(lid)>=0) return 'Calendar & Specials';
+    if(LUX.indexOf(lid)>=0) return 'Luxe';
+    if(POL.indexOf(lid)>=0) return 'Polaroid';
+    if(IPH.indexOf(lid)>=0) return 'iPhone Layout';
+    var n=0; try{ n=window.__denApp&&window.__denApp.layoutCount?window.__denApp.layoutCount(lid):0; }catch(e){ n=0; }
+    return n>0?(NAMES[n]||('Frame Fest · '+n)):'';
+  }
+  var sig='',map=[],t=0,cur='',raf=0;
+  function build(){
+    var cs=Array.prototype.slice.call(tr.children).filter(function(c){return c.dataset&&c.dataset.k;});
+    map=cs.map(function(c){return {c:c,g:grp(c)};});
+    var seen={},names=[]; map.forEach(function(m){ if(m.g&&!seen[m.g]){seen[m.g]=1;names.push(m.g);} });
+    names.sort(function(a,b){var x=ORDER.indexOf(a),y=ORDER.indexOf(b);return (x<0?99:x)-(y<0?99:y);});
+    var s=names.join('|'); if(s===sig) { mark(); return; } sig=s; bar.textContent='';
+    if(names.length<2){ bar.hidden=true; return; }
+    names.forEach(function(nm){ var b=document.createElement('button'); b.type='button'; b.className='sc-chip'; b.setAttribute('data-g',nm); b.textContent=nm; b.setAttribute('aria-pressed','false'); bar.appendChild(b); });
+    bar.hidden=false; mark(); try{ window.dispatchEvent(new Event('resize')); }catch(e){}
+  }
+  function mid(){
+    if(!tr.clientWidth) return null; var m=tr.scrollLeft+tr.clientWidth/2,best=null,bd=1e9;
+    map.forEach(function(x){ var cx=x.c.offsetLeft+x.c.offsetWidth/2,d=Math.abs(cx-m); if(d<bd){bd=d;best=x;} }); return best;
+  }
+  function mark(){
+    raf=0; var m=mid(),g=m?m.g:''; if(g===cur&&bar.querySelector('.sc-chip[aria-pressed="true"]')) return; cur=g;
+    Array.prototype.forEach.call(bar.querySelectorAll('.sc-chip'),function(b){
+      var on=b.getAttribute('data-g')===g; b.setAttribute('aria-pressed',on?'true':'false');
+      if(on&&bar.scrollWidth>bar.clientWidth+2){ var want=b.offsetLeft-(bar.clientWidth-b.offsetWidth)/2; bar.scrollLeft=Math.max(0,want); }
+    });
+  }
+  function q(){ if(!raf) raf=requestAnimationFrame(mark); }
+  tr.addEventListener('scroll',q,{passive:true});
+  bar.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('.sc-chip'); if(!b) return; e.preventDefault();
+    var g=b.getAttribute('data-g'),hit=null; for(var i=0;i<map.length;i++){ if(map[i].g===g){hit=map[i];break;} } if(!hit) return;
+    var c=hit.c; cur=''; Array.prototype.forEach.call(bar.querySelectorAll('.sc-chip'),function(x){x.setAttribute('aria-pressed',x===b?'true':'false');}); cur=g;
+    document.dispatchEvent(new CustomEvent('den-setup-chip',{detail:{card:c}}));
+  });
+  try{ new MutationObserver(function(){ clearTimeout(t); t=setTimeout(build,80); }).observe(tr,{childList:true}); }catch(e){}
+  window.addEventListener('resize',q); setInterval(function(){ if(document.body.dataset.screen==='setup'&&map.length!==tr.children.length) build(); },1500); build();
+})();
+</script>
+<style id="den-p181-chips-oneline">html body #setupChips{flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;justify-content:safe center;margin-bottom:2px!important;padding:2px!important}html body #setupChips .sc-chip{min-height:32px!important;padding:0 12px!important;font-size:.62rem!important;flex:0 0 auto!important}</style>
+<style id="den-p182-chips-land">@media (orientation:landscape) and (max-height:560px){html body #setupChips{gap:5px!important;margin:0!important;padding:0!important;justify-content:flex-start!important}html body #setupChips .sc-chip{min-height:24px!important;height:24px!important;padding:0 9px!important;font-size:.54rem!important;letter-spacing:.06em!important;box-shadow:1px 1px 0 color-mix(in srgb,var(--ink,#2b2118) 28%,transparent)!important}}</style>
+<style id="den-p183-capture-many">
+/* Capture page with many photo frames (9+): the photo slots become a compact multi-column grid instead of one very tall column, so the camera never gets pushed down. Presentation only. */
+@media (min-width:761px) and (min-height:561px){
+  html body #screen-capture:is([data-n="9"],[data-n="10"],[data-n="11"],[data-n="12"],[data-n="13"],[data-n="14"],[data-n="15"],[data-n="16"],[data-n="17"],[data-n="18"],[data-n="19"],[data-n="20"],[data-n="21"],[data-n="22"],[data-n="23"],[data-n="24"],[data-n="25"],[data-n="26"],[data-n="27"],[data-n="28"],[data-n="29"],[data-n="30"],[data-n="31"],[data-n="32"],[data-n="33"],[data-n="34"],[data-n="35"],[data-n="36"],[data-n="37"],[data-n="38"],[data-n="39"],[data-n="40"]) .capture-grid{align-items:start!important;grid-template-columns:minmax(0,1fr) clamp(150px,19vw,230px)!important}
+  html body #screen-capture:is([data-n="9"],[data-n="10"],[data-n="11"],[data-n="12"],[data-n="13"],[data-n="14"],[data-n="15"],[data-n="16"],[data-n="17"],[data-n="18"],[data-n="19"],[data-n="20"],[data-n="21"],[data-n="22"],[data-n="23"],[data-n="24"],[data-n="25"],[data-n="26"],[data-n="27"],[data-n="28"],[data-n="29"],[data-n="30"],[data-n="31"],[data-n="32"],[data-n="33"],[data-n="34"],[data-n="35"],[data-n="36"],[data-n="37"],[data-n="38"],[data-n="39"],[data-n="40"]) .slots{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important;align-self:start!important;margin-top:0!important;width:100%}
+  html body #screen-capture:is([data-n="16"],[data-n="17"],[data-n="18"],[data-n="19"],[data-n="20"],[data-n="21"],[data-n="22"],[data-n="23"],[data-n="24"],[data-n="25"],[data-n="26"],[data-n="27"],[data-n="28"],[data-n="29"],[data-n="30"],[data-n="31"],[data-n="32"],[data-n="33"],[data-n="34"],[data-n="35"],[data-n="36"],[data-n="37"],[data-n="38"],[data-n="39"],[data-n="40"]) .slots{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:6px!important}
+  html body #screen-capture:is([data-n="16"],[data-n="17"],[data-n="18"],[data-n="19"],[data-n="20"],[data-n="21"],[data-n="22"],[data-n="23"],[data-n="24"],[data-n="25"],[data-n="26"],[data-n="27"],[data-n="28"],[data-n="29"],[data-n="30"],[data-n="31"],[data-n="32"],[data-n="33"],[data-n="34"],[data-n="35"],[data-n="36"],[data-n="37"],[data-n="38"],[data-n="39"],[data-n="40"]) .capture-grid{grid-template-columns:minmax(0,1fr) clamp(190px,24vw,300px)!important}
+}
+@media (max-width:760px) and (orientation:portrait){
+  html body #screen-capture:is([data-n="9"],[data-n="10"],[data-n="11"],[data-n="12"],[data-n="13"],[data-n="14"],[data-n="15"],[data-n="16"],[data-n="17"],[data-n="18"],[data-n="19"],[data-n="20"],[data-n="21"],[data-n="22"],[data-n="23"],[data-n="24"],[data-n="25"],[data-n="26"],[data-n="27"],[data-n="28"],[data-n="29"],[data-n="30"],[data-n="31"],[data-n="32"],[data-n="33"],[data-n="34"],[data-n="35"],[data-n="36"],[data-n="37"],[data-n="38"],[data-n="39"],[data-n="40"]) .slots{width:100%!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:6px!important}
+  html body #screen-capture:is([data-n="16"],[data-n="17"],[data-n="18"],[data-n="19"],[data-n="20"],[data-n="21"],[data-n="22"],[data-n="23"],[data-n="24"],[data-n="25"],[data-n="26"],[data-n="27"],[data-n="28"],[data-n="29"],[data-n="30"],[data-n="31"],[data-n="32"],[data-n="33"],[data-n="34"],[data-n="35"],[data-n="36"],[data-n="37"],[data-n="38"],[data-n="39"],[data-n="40"]) .slots{grid-template-columns:repeat(6,minmax(0,1fr))!important}
+}
+@media (max-height:560px) and (orientation:landscape){
+  html body #screen-capture:is([data-n="9"],[data-n="10"],[data-n="11"],[data-n="12"],[data-n="13"],[data-n="14"],[data-n="15"],[data-n="16"],[data-n="17"],[data-n="18"],[data-n="19"],[data-n="20"],[data-n="21"],[data-n="22"],[data-n="23"],[data-n="24"],[data-n="25"],[data-n="26"],[data-n="27"],[data-n="28"],[data-n="29"],[data-n="30"],[data-n="31"],[data-n="32"],[data-n="33"],[data-n="34"],[data-n="35"],[data-n="36"],[data-n="37"],[data-n="38"],[data-n="39"],[data-n="40"]) .capture-grid{align-items:start!important;grid-template-columns:minmax(0,1fr) clamp(130px,26vw,200px)!important}
+  html body #screen-capture:is([data-n="9"],[data-n="10"],[data-n="11"],[data-n="12"],[data-n="13"],[data-n="14"],[data-n="15"],[data-n="16"],[data-n="17"],[data-n="18"],[data-n="19"],[data-n="20"],[data-n="21"],[data-n="22"],[data-n="23"],[data-n="24"],[data-n="25"],[data-n="26"],[data-n="27"],[data-n="28"],[data-n="29"],[data-n="30"],[data-n="31"],[data-n="32"],[data-n="33"],[data-n="34"],[data-n="35"],[data-n="36"],[data-n="37"],[data-n="38"],[data-n="39"],[data-n="40"]) .slots{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:4px!important;align-self:start!important;width:100%}
+  html body #screen-capture:is([data-n="16"],[data-n="17"],[data-n="18"],[data-n="19"],[data-n="20"],[data-n="21"],[data-n="22"],[data-n="23"],[data-n="24"],[data-n="25"],[data-n="26"],[data-n="27"],[data-n="28"],[data-n="29"],[data-n="30"],[data-n="31"],[data-n="32"],[data-n="33"],[data-n="34"],[data-n="35"],[data-n="36"],[data-n="37"],[data-n="38"],[data-n="39"],[data-n="40"]) .slots{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+  html body #screen-capture:is([data-n="9"],[data-n="10"],[data-n="11"],[data-n="12"],[data-n="13"],[data-n="14"],[data-n="15"],[data-n="16"],[data-n="17"],[data-n="18"],[data-n="19"],[data-n="20"],[data-n="21"],[data-n="22"],[data-n="23"],[data-n="24"],[data-n="25"],[data-n="26"],[data-n="27"],[data-n="28"],[data-n="29"],[data-n="30"],[data-n="31"],[data-n="32"],[data-n="33"],[data-n="34"],[data-n="35"],[data-n="36"],[data-n="37"],[data-n="38"],[data-n="39"],[data-n="40"]) .slots .slot-frame{min-height:0;font-size:.7rem}
+}
+html body #screen-capture:is([data-n="9"],[data-n="10"],[data-n="11"],[data-n="12"],[data-n="13"],[data-n="14"],[data-n="15"],[data-n="16"],[data-n="17"],[data-n="18"],[data-n="19"],[data-n="20"],[data-n="21"],[data-n="22"],[data-n="23"],[data-n="24"],[data-n="25"],[data-n="26"],[data-n="27"],[data-n="28"],[data-n="29"],[data-n="30"],[data-n="31"],[data-n="32"],[data-n="33"],[data-n="34"],[data-n="35"],[data-n="36"],[data-n="37"],[data-n="38"],[data-n="39"],[data-n="40"]) .slots .slot-frame{font-size:clamp(.7rem,1.8vw,1rem)!important;line-height:1!important;display:flex;align-items:center;justify-content:center;overflow:hidden}
 </style>
 </body></html>
