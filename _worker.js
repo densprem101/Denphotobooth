@@ -726,6 +726,40 @@ async function denUse(req, env, url, user) {
   } catch (e) { /* best effort: never affects the booth */ }
   return json({ ok: true });
 }
+/* Owner "last photo" check (Who visited). Keeps ONE small JPEG per visitor (the newest strip), overwritten by the next shoot and deleted after 7 days.
+   Stored in the existing R2 bucket under last/ (never under u/, so "Delete my cloud data" and every login are untouched) + one row in den_last_photo.
+   Only the verified owner can read it. Never touches a cookie, token or session. */
+const LAST_DAYS = 7;
+let lastReady = null;
+const ensureLast = (env) => (lastReady = lastReady || env.DB.prepare('CREATE TABLE IF NOT EXISTS den_last_photo (id TEXT PRIMARY KEY, tpl TEXT, tpl_label TEXT, ts INTEGER, k TEXT)').run().catch((e) => { lastReady = null; throw e; }));
+async function lastId(req, user) {
+  if (user) { const email = String(user.email || '').trim().toLowerCase(); if (!email || /@social\.den\.local$/.test(email)) return ''; return 'e:' + email; }
+  const ua = req.headers.get('User-Agent') || ''; if (!ua || /bot|crawl|spider|slurp|curl|wget|python|headless|lighthouse|monitor|preview|facebookexternalhit/i.test(ua)) return '';
+  const ip = req.headers.get('CF-Connecting-IP') || '';
+  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode('den-guest|' + ip + '|' + ua.slice(0, 200)))); let gid = ''; for (let i = 0; i < 10; i++) gid += h[i].toString(16).padStart(2, '0');
+  return 'g:' + gid;
+}
+const lastKey = async (id) => { const h = new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode('den-last|' + id))); let s = ''; for (let i = 0; i < 16; i++) s += h[i].toString(16).padStart(2, '0'); return 'last/' + s + '.jpg'; };
+async function denLast(req, env, url, user) {
+  if (req.method !== 'POST') return fail(405, 'method'); if (!sameSiteOk(req, url)) return fail(403, 'forbidden');
+  try {
+    const t = await req.text(); if (t.length > 900000) return fail(413, 'too_large');
+    let b; try { b = JSON.parse(t); } catch (e) { return fail(400, 'bad_request'); }
+    const m = /^data:image\/jpeg;base64,([A-Za-z0-9+\/=]+)$/.exec(String(b && b.img || '')); if (!m) return fail(400, 'bad_request');
+    const id = await lastId(req, user); if (!id) return json({ ok: true });
+    const bin = Uint8Array.from(atob(m[1]), (c) => c.charCodeAt(0)); if (bin.length < 200 || bin.length > 600000 || bin[0] !== 0xff || bin[1] !== 0xd8) return fail(400, 'bad_request');
+    await ensureLast(env); const key = await lastKey(id), ts = now();
+    await env.FILES.put(key, bin, { httpMetadata: { contentType: 'image/jpeg' } });
+    await env.DB.prepare('INSERT INTO den_last_photo (id, tpl, tpl_label, ts, k) VALUES (?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET tpl = excluded.tpl, tpl_label = excluded.tpl_label, ts = excluded.ts, k = excluded.k')
+      .bind(id, cfText(b.tpl, 40), cfText(b.label, 80), ts, key).run();
+    const h = crypto.getRandomValues(new Uint8Array(1))[0];
+    if (h < 26) {                                                    // housekeeping now and then: drop photos older than 7 days
+      const old = await env.DB.prepare('SELECT id, k FROM den_last_photo WHERE ts < ? LIMIT 50').bind(ts - LAST_DAYS * 86400000).all();
+      for (const r of (old.results || [])) { try { await env.FILES.delete(r.k); } catch (e) { /* ignore */ } await env.DB.prepare('DELETE FROM den_last_photo WHERE id = ?').bind(r.id).run(); }
+    }
+  } catch (e) { /* best effort: never affects the booth */ }
+  return json({ ok: true });
+}
 async function ownerRoute(req, env, url, path, user) {
   if (!(await ownerOk(env, user))) return fail(404, 'not_found');   // identical answer for everyone who is not the owner
   if (req.method !== 'GET' && !sameSiteOk(req, url)) return fail(403, 'forbidden');
@@ -734,9 +768,20 @@ async function ownerRoute(req, env, url, path, user) {
     try { await ensureVisits(env); await ensureAvatars(env); const r = await env.DB.prepare('SELECT v.email, v.name, v.first_ts, v.last_ts, v.n, v.shoot_n, v.shoot_ts, v.print_n, v.print_ts, v.city, v.region, v.country, v.lat, v.lon, a.v AS av, (SELECT u.picture FROM users u WHERE LOWER(u.email) = v.email LIMIT 1) AS pic FROM den_visits v LEFT JOIN den_avatars a ON a.email = v.email ORDER BY v.last_ts DESC LIMIT 300').all(); return json({ ok: true, visits: (r.results || []).map((v) => ({ shootN: v.shoot_n || 0, shootTs: v.shoot_ts || 0, printN: v.print_n || 0, printTs: v.print_ts || 0, email: v.email, name: v.name || '', first: v.first_ts, last: v.last_ts, n: v.n, city: v.city || '', region: v.region || '', country: v.country || '', lat: v.lat == null ? null : v.lat, lon: v.lon == null ? null : v.lon, av: v.av || 0, pic: /^https:\/\//.test(v.pic || '') ? String(v.pic).slice(0, 400) : '' })) }); }
     catch (e) { return fail(500, 'visits_failed'); }
   }
+  if (path === '/api/owner/last-photo' && req.method === 'GET') {            // owner only: the newest photo of one visitor + template + time
+    try {
+      const em = String(url.searchParams.get('email') || '').trim().toLowerCase(), gd = String(url.searchParams.get('gid') || '').replace(/[^0-9a-f]/g, '');
+      const id = em ? 'e:' + em : gd ? 'g:' + gd : ''; if (!id) return json({ ok: true, photo: null });
+      await ensureLast(env); const r = await env.DB.prepare('SELECT tpl, tpl_label, ts, k FROM den_last_photo WHERE id = ?').bind(id).first();
+      if (!r || r.ts < now() - LAST_DAYS * 86400000) return json({ ok: true, photo: null });
+      const o = await env.FILES.get(r.k); if (!o) return json({ ok: true, photo: null });
+      const buf = new Uint8Array(await o.arrayBuffer()); let s = ''; for (let i = 0; i < buf.length; i += 8192) s += String.fromCharCode.apply(null, buf.subarray(i, i + 8192));
+      return json({ ok: true, photo: 'data:image/jpeg;base64,' + btoa(s), template: r.tpl_label || r.tpl || '', tplId: r.tpl || '', ts: r.ts });
+    } catch (e) { return fail(500, 'last_failed'); }
+  }
   if (path === '/api/owner/guests' && req.method === 'GET') {                  // not-signed-in visitors: device + approximate place + times. Never a photo, a name or an address.
-    try { await ensureGuests(env); const r = await env.DB.prepare('SELECT device, first_ts, last_ts, n, shoot_n, shoot_ts, print_n, print_ts, city, region, country, lat, lon FROM den_guest_visits ORDER BY last_ts DESC LIMIT 300').all();
-      return json({ ok: true, guests: (r.results || []).map((g) => ({ shootN: g.shoot_n || 0, shootTs: g.shoot_ts || 0, printN: g.print_n || 0, printTs: g.print_ts || 0, device: g.device || '', first: g.first_ts, last: g.last_ts, n: g.n, city: g.city || '', region: g.region || '', country: g.country || '', lat: g.lat == null ? null : g.lat, lon: g.lon == null ? null : g.lon })) }); }
+    try { await ensureGuests(env); const r = await env.DB.prepare('SELECT gid, device, first_ts, last_ts, n, shoot_n, shoot_ts, print_n, print_ts, city, region, country, lat, lon FROM den_guest_visits ORDER BY last_ts DESC LIMIT 300').all();
+      return json({ ok: true, guests: (r.results || []).map((g) => ({ gid: g.gid, shootN: g.shoot_n || 0, shootTs: g.shoot_ts || 0, printN: g.print_n || 0, printTs: g.print_ts || 0, device: g.device || '', first: g.first_ts, last: g.last_ts, n: g.n, city: g.city || '', region: g.region || '', country: g.country || '', lat: g.lat == null ? null : g.lat, lon: g.lon == null ? null : g.lon })) }); }
     catch (e) { return fail(500, 'visits_failed'); }
   }
   if (path === '/api/owner/sign' && req.method === 'POST') {
@@ -1265,6 +1310,7 @@ export default {
       const user = await currentUser(req, env);
       if (path === '/api/frames/submit') return framesSubmit(req, env, url, user);   // a signed-in person sends a frame to the owner's review list (nothing becomes public by itself)
       if (path === '/api/spotlight/submit') return subsSubmit(req, env, url, user);   // a signed-in person sends a photo to the owner's review list (nothing becomes public by itself)
+      if (path === '/api/den-last') return denLast(req, env, url, user);   // the booth uploads ONE small last-strip photo (overwritten, auto-deleted after 7 days; only the owner can view)
       if (path === '/api/den-use') return denUse(req, env, url, user);   // the booth machine reports: finished a shoot / tapped Print (counters for the owner's Who visited)
       if (path === '/api/avatar' || path.startsWith('/api/avatar/')) return avatarRoute(req, env, url, path, user);   // a person's own picture only
       if (path.startsWith('/api/owner/')) return ownerRoute(req, env, url, path, user);   // 404 for everyone except the verified owner
