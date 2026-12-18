@@ -7349,7 +7349,9 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
         sleep(8000),
       ]);
       try { await v.play(); } catch (e) { /* autoplay can be refused; the stream still renders once visible */ }
-      setCamStatus(v.videoWidth ? 'ready' : 'unavailable');
+      { let vw = v.videoWidth; for (let k = 0; !vw && k < 14 && state.screen === 'capture' && state.stream === stream; k++) { await sleep(200); vw = v.videoWidth; }   /* v531: a camera that needs a moment to deliver its first frame is still 'starting', never flashed as 'unavailable' */
+        if (state.screen !== 'capture' || state.stream !== stream) return;
+        setCamStatus(vw ? 'ready' : 'unavailable'); }
       if (state.camStatus === 'ready') { camsApplyMirror(); setupCamZoom(); bgOnReady(); camsApply(); try { if (window.DenBooth) DenBooth.cam(); } catch (e2) { /* optional */ } }
     } catch (err) {
       setCamStatus(err && (err.name === 'NotAllowedError' || err.name === 'SecurityError') ? 'denied' : 'unavailable');
@@ -14521,8 +14523,9 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
       if ((document.body.dataset.screen !== 'setup') && window.requestIdleCallback && !step._idle) { step._idle = 1; requestIdleCallback(() => { step._idle = 0; step(); }, { timeout: 3000 }); return; }
       const t0 = performance.now(); const anc = lcAnchor();   /* v434: a preview that is painted while the strip is in the person's hands never moves what they are looking at */
       const calm = document.body.dataset.screen !== 'setup' || !!document.querySelector('#xmasPop:not([hidden])'); if (!calm && n >= 3 && performance.now() - LASTIN < 220) { setTimeout(step, 120); return; }   /* perf: the first three previews are fast, the rest wait while a finger is on the screen */
-      const BUD = calm ? 5 : (n < 3 ? 22 : 7); while (n < jobs.length && performance.now() - t0 < BUD) { const j = jobs[n++]; try { tplThumb(j.c, j.lid, j.tid); if (j.c.width > 1 && j.c.height > 1) { lcAr(j.lab, j.c.width / j.c.height); j.c.setAttribute('data-ok', '1'); j.c.setAttribute('data-sv', st0); } } catch (e) { /* the card keeps its blank paper */ } }
-      lcSize(); if (anc) lcRestore(anc); if (!LC.touched && document.body.dataset.screen === 'setup') { try { lcLock(); } catch (e) { /* ignore */ } } if (n < jobs.length) setTimeout(step, calm ? 450 : (n < 3 ? 14 : Math.min(400, Math.max(45, Math.round((performance.now() - t0) * 2.5)))));   /* perf: never more than ~30% of the time painting */ else { LC.busy = false; lcCenter(true); lcHeal(700); }
+      const far = !calm && n >= 12; if (far && performance.now() - LASTIN < 1500) { setTimeout(step, 400); return; }   /* v530: the 12 previews nearest the chosen card are painted first and fast; the other ~100 (off screen) trickle in quietly so opening Set up your layout never competes with them */
+      const BUD = calm ? 5 : far ? 4 : (n < 3 ? 22 : 7); while (n < jobs.length && performance.now() - t0 < BUD) { const j = jobs[n++]; try { tplThumb(j.c, j.lid, j.tid); if (j.c.width > 1 && j.c.height > 1) { lcAr(j.lab, j.c.width / j.c.height); j.c.setAttribute('data-ok', '1'); j.c.setAttribute('data-sv', st0); } } catch (e) { /* the card keeps its blank paper */ } }
+      if (n <= 12 || n >= jobs.length || (LC.szN = (LC.szN || 0) + 1) % 6 === 0) lcSize(); if (anc) lcRestore(anc); if (!LC.touched && document.body.dataset.screen === 'setup') { try { lcLock(); } catch (e) { /* ignore */ } } if (n < jobs.length) setTimeout(step, calm ? 450 : far ? Math.max(220, Math.round((performance.now() - t0) * 5)) : (n < 3 ? 14 : Math.min(400, Math.max(45, Math.round((performance.now() - t0) * 2.5)))));   /* perf: never more than ~30% of the time painting */ else { LC.busy = false; lcCenter(true); lcHeal(700); }
     };
     setTimeout(step, 30);
   }
@@ -14552,9 +14555,11 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     const apply = (base) => Array.from(tr.children).forEach((c) => {
       let ar = parseFloat(c.style.getPropertyValue('--ar')) || 0.33; const cv = c.querySelector('canvas'); if (cv && cv.width > 8 && cv.height > 8) { const pr = cv.width / cv.height; if (Math.abs(pr / ar - 1) > 0.03) ar = pr; }   /* v491: the box always matches the picture's own proportions - never squeezed */
       let h = base, w = h * ar; if (w > maxW) { w = maxW; h = w / ar; }
- cv.style.width = Math.round(w) + 'px'; cv.style.height = Math.round(h) + 'px'; c.style.width = Math.max(140, Math.round(w) + 40) + 'px';
+ { const W1 = Math.round(w) + 'px', H1 = Math.round(h) + 'px', C1 = Math.max(140, Math.round(w) + 40) + 'px'; if (cv && cv.style.width !== W1) cv.style.width = W1; if (cv && cv.style.height !== H1) cv.style.height = H1; if (c.style.width !== C1) c.style.width = C1; }   /* v532: write only what changed (this ran for all ~120 cards on every paint step) */
     });
-    let base = Math.max(120, Math.min(land ? 640 : 760, window.innerHeight * 0.9));
+    /* v532: start from the size that fitted last time (until the window, title or timer row changes) instead of the biggest size every call, so the cards stop jumping big -> small on every paint step */
+    const fitK = window.innerWidth + '|' + window.innerHeight + '|' + land + '|' + (ttl ? ttl.offsetHeight : 0) + '|' + ((document.getElementById('setupChips') || {}).offsetHeight || 0); if (LC.fitK !== fitK) { LC.fitK = fitK; LC.fit = 0; }
+    let base = LC.fit || Math.max(120, Math.min(land ? 640 : 760, window.innerHeight * 0.9));
     apply(base);
     if (scr && form && scr.offsetHeight && form.offsetHeight) {
       const cs = getComputedStyle(scr), avail = window.innerHeight - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0) - (land ? 4 : 20), gap = parseFloat(cs.rowGap) || 0;
@@ -14565,6 +14570,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
         base = Math.max(96, base - Math.max(4, over + 2)); apply(base);
       }
     }
+    LC.fit = base;
     lcKeep();
   }
   /* the focused card (and its two neighbours) get a sharper redraw so every detail inside the photo frames stays crisp at the bigger size */
@@ -14654,7 +14660,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
       const cur = lcStamp(), ready = cur.charAt(0) === 'R', cards = Array.from(tr.children), on = Math.max(0, cards.findIndex((c) => c.querySelector('input').checked)), jobs = [];
       cards.forEach((c, i) => {
         const inp = c.querySelector('input'), cv = c.querySelector('canvas'), tid = inp.getAttribute('data-t'); if (!tid || inp.value === 'idcard') return;
-        if (ready && Math.abs(i - on) <= 4 && (+c.dataset.fx || 0) < 2) { c.dataset.fx = String((+c.dataset.fx || 0) + 1); cv.removeAttribute('data-ok'); jobs.push({ lab: c, c: cv, lid: inp.value, tid }); return; }   /* p177: Safari can paint a card before its sample photo is decoded - the cards around the chosen one are always painted again twice */
+        if (ready && Math.abs(i - on) <= 4 && (+c.dataset.fx || 0) < 2 && (cv.getAttribute('data-ok') !== '1' || cv.getAttribute('data-sv') !== cur || lcBlank(cv))) { c.dataset.fx = String((+c.dataset.fx || 0) + 1); cv.removeAttribute('data-ok'); jobs.push({ lab: c, c: cv, lid: inp.value, tid }); return; }   /* p177: Safari can paint a card before its sample photo is decoded - the cards around the chosen one are always painted again twice */
         if (ready && cv.getAttribute('data-sv') !== cur) { cv.removeAttribute('data-ok'); jobs.push({ lab: c, c: cv, lid: inp.value, tid }); return; }
         if (Math.abs(i - on) > 8) return;
         if (cv.getAttribute('data-ok') === '1' && !lcBlank(cv)) return;
@@ -15616,7 +15622,8 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     } catch (e) { /* the booth keeps working with what it has */ }
   }
   window.addEventListener('den-event-pick', evRefresh);
-  window.addEventListener('den-samples-ready', () => { try { LC.ver++; LC.redraw = true; if (state.screen === 'setup') buildLayoutChoices(); renderTemplateMinis(); lcHealN = 0; lcHeal(400); } catch (e) { /* thumbnails repaint on their next visit */ } });
+  /* v532: the sample pictures report 'ready' from three places (several times each). Every report used to rebuild all the layout cards, which looked like Set up your layout loading again a few seconds after it opened. Now ONE repaint runs, once everything is really ready. */
+{ let srT = 0, srN = 0; window.addEventListener('den-samples-ready', () => { clearTimeout(srT); srT = setTimeout(function again() { try { const D = window.DenSamples; if (D && D.isReady && !D.isReady() && srN++ < 20) { srT = setTimeout(again, 400); return; } srN = 0; LC.ver++; LC.redraw = true; if (state.screen === 'setup') buildLayoutChoices(); renderTemplateMinis(); lcHealN = 0; lcHeal(400); } catch (e) { /* thumbnails repaint on their next visit */ } }, 450); }); }
   function tplList(lid) { const L = CONFIG.layouts.find((l) => l.id === lid); if (!L) return []; return tplOrder(CONFIG.templates).filter((t) => templateFits(t, L)).map((t) => ({ id: t.id, label: t.label, xmas: !!t.xmas, community: !!t.community, creator: t.creator || '', ig: t.ig || '' })); }
   { let xmT = 0; const xmCheck = () => { if (xmasLive()) return; clearInterval(xmT); try { LC.sig = ''; LC.ver++; LC.redraw = true; if (state.screen === 'setup') buildLayoutChoices(); } catch (e) { /* rebuilt on the next visit */ } try { window.dispatchEvent(new Event('den-tpl-sync')); } catch (e) { /* optional */ } }; xmT = setInterval(xmCheck, 30000); const xmMs = XMAS_END - Date.now(); if (xmMs > 0 && xmMs < 2147483000) setTimeout(xmCheck, xmMs + 100); }   /* the page lists update by themselves when the Christmas edition ends */
   /* extra groups for the Templates page: every other layout that has the person's own templates, plus templates whose layout no longer exists, so nothing saved is ever left out */
@@ -29309,7 +29316,7 @@ html body #screen-set .sc-card :is(button,.acct-item,.acct-plus){min-height:44px
     return (cache[key] = { id: 'den-pdf-' + key, canvas: c });
   };
   Object.keys(SRC).forEach(function (kd) {
-    IM[kd] = SRC[kd].map(function (u) { pending++; var im = new Image(); im.onload = im.onerror = function () { if (--pending === 0) { try { window.dispatchEvent(new Event('den-samples-ready')); } catch (e) { /* ignore */ } } }; im.src = u; return im; });
+    IM[kd] = SRC[kd].map(function (u) { pending++; var im = new Image(); var fin = function () { if (--pending === 0) { try { window.dispatchEvent(new Event('den-samples-ready')); } catch (e) { /* ignore */ } } }; im.onload = function () { if (im.decode) { im.decode().then(fin, fin); } else fin(); }; im.onerror = fin; im.src = u; return im; });
   });
 })();
 </script>
@@ -29333,10 +29340,12 @@ html body #screen-set .sc-card :is(button,.acct-item,.acct-plus){min-height:44px
     var im = IM[cand[((i % cand.length) + cand.length) % cand.length]], sw = im.naturalWidth, sh = im.naturalHeight, sx = 0, sy = 0, sW = sw, sH = sh;
     if (sw / sh > asp) { sW = sh * asp; sx = (sw - sW) / 2; } else { sH = sw / asp; sy = (sh - sH) * 0.18; }
     try { x.imageSmoothingQuality = 'high'; } catch (e) { /* default */ }
+    if (!im.complete || !im.naturalWidth) return { id: 'den-ill-wait', canvas: c };
     x.drawImage(im, sx, sy, sW, sH, 0, 0, W, H);
+    try { var q = x.getImageData(W >> 1, H >> 1, 1, 1).data, r = x.getImageData(W >> 2, H >> 2, 1, 1).data; if (q[0] === 239 && q[1] === 223 && q[2] === 196 && r[0] === 239 && r[1] === 223 && r[2] === 196) return { id: 'den-ill-wait', canvas: c }; } catch (er) { /* canvas read blocked: trust the draw */ }
     return (cache[key] = { id: 'den-ill-' + key, canvas: c });
   };
-  setTimeout(function () { SRC.forEach(function (u, n) { var im = new Image(); im.decoding = 'async'; im.onload = im.onerror = done; im.src = u; IM[n] = im; }); }, 250);
+  SRC.forEach(function (u, n) { var im = new Image(); IM[n] = im; im.onload = function () { if (im.decode) { im.decode().then(done, done); } else done(); }; im.onerror = done; im.src = u; });   /* ready only once every shot is decoded (Safari paints an un-decoded image as nothing) */
 })();
 </script>
 <script id="den-p137-router">
@@ -31265,9 +31274,9 @@ html.xp-open :not(#xmasPop):not(#xmasPop *):not(#xmasConfetti){animation-play-st
     if (RM || !live()) return; stopConf();
     cv = D.createElement('canvas'); cv.id = 'xmasConfetti'; cv.setAttribute('aria-hidden', 'true'); D.body.appendChild(cv);
     var low = false; try { low = (navigator.deviceMemory && navigator.deviceMemory <= 4) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4); } catch (e) { /* ignore */ }
-    var W = innerWidth, H = innerHeight, dpr = Math.min(low ? 1 : 1.5, window.devicePixelRatio || 1); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    var W = innerWidth, H = innerHeight, dpr = Math.min(1, window.devicePixelRatio || 1); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     var x = cv.getContext('2d', { alpha: true }); x.setTransform(dpr, 0, 0, dpr, 0, 0);
-    var COL = ['#e23b4e', '#ffc83d', '#3fd0ff', '#37b368', '#ffffff', '#ff7ad9'], P = [], n = (W < 520 ? 56 : 90) * (low ? .7 : 1), i;
+    var COL = ['#e23b4e', '#ffc83d', '#3fd0ff', '#37b368', '#ffffff', '#ff7ad9'], P = [], n = (W < 520 ? 44 : 70) * (low ? .7 : 1), i;
     function add(ox, oy, a0, spread, v0) { var a = a0 + (Math.random() - .5) * spread, v = v0 * (.55 + Math.random() * .6); P.push({ x: ox, y: oy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, w: 6 + Math.random() * 6, h: 3 + Math.random() * 4, r: Math.random() * 6.28, vr: (Math.random() - .5) * .35, c: (Math.random() * COL.length) | 0, round: Math.random() < .25, life: 0, max: 100 + Math.random() * 40 }); }
     var card = pop && pop.querySelector('.xp-card'), r = card ? card.getBoundingClientRect() : { left: W / 2, top: H / 2, width: 0 };
     for (i = 0; i < n * .5; i++) add(r.left + r.width / 2, r.top + 40, -Math.PI / 2, Math.PI * 1.1, 13);
@@ -31285,7 +31294,7 @@ html.xp-open :not(#xmasPop):not(#xmasPop *):not(#xmasConfetti){animation-play-st
         else { var c = Math.cos(p.r), sn = Math.sin(p.r); x.setTransform(dpr * c, dpr * sn, -dpr * sn, dpr * c, dpr * p.x, dpr * p.y); x.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); x.setTransform(dpr, 0, 0, dpr, 0, 0); }
       }
       x.globalAlpha = 1;
-      if (alive && now - t0 < 3400) raf = requestAnimationFrame(frame); else stopConf();
+      if (alive && now - t0 < 2600) raf = requestAnimationFrame(frame); else stopConf();
     })(performance.now());
   }
   function stopConf() { if (cT) { clearTimeout(cT); cT = 0; } if (raf) cancelAnimationFrame(raf); raf = 0; if (cv && cv.parentNode) cv.parentNode.removeChild(cv); cv = null; }
@@ -31611,6 +31620,84 @@ html body #screen-capture#screen-capture.cam-full #fvHint:empty{display:none}
 @media(max-width:699px){html body #screen-capture#screen-capture.cam-full .fv-bottom{right:max(12px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 198px)}}
 @media(min-width:700px){html body #screen-capture#screen-capture.cam-full .fv-bottom{left:80px;right:80px;bottom:calc(env(safe-area-inset-bottom,0px) + 22px)}}
 }</style>
+<script id="den-p143-proceed">
+(function () {
+  'use strict';
+  /* v530: the card in the middle of the strip is the template. A swipe that has just stopped (or is still settling) can never leave an older card ticked when Proceed to Shoot is tapped.
+     Reads the strip, ticks the middle card's own radio; no scroll, no state write, no storage, nothing about the login or session. */
+  var b = document.getElementById('proceedBtn'), tr = document.getElementById('layoutChoices'); if (!b || !tr) return;
+  function sync() {
+    try {
+      if (!tr.clientWidth || !tr.children.length) return;
+      var mid = tr.scrollLeft + tr.clientWidth / 2, best = null, bd = 1e9, cs = tr.children, i, d;
+      for (i = 0; i < cs.length; i++) { d = Math.abs(cs[i].offsetLeft + cs[i].offsetWidth / 2 - mid); if (d < bd) { bd = d; best = cs[i]; } }
+      var inp = best && best.querySelector('input[name="layout"]'); if (inp && !inp.checked) inp.checked = true;
+    } catch (e) { /* the ticked card is used as before */ }
+  }
+  b.addEventListener('click', sync, true);
+})();
+</script>
+<style id="den-p145-css">@media screen{#layoutChoices .choice,#layoutChoices .choice-card,#lcCnt .lc-arr,#proceedBtn,#surpriseBtn{pointer-events:auto;touch-action:manipulation}}</style>
+<script id="den-p145-lock">
+(function () {
+  'use strict';
+  /* v533: ONE source of truth on Set up your layout = the card in the middle of the strip.
+     1) When a swipe / arrow / wheel settles, that card's own radio is ticked (and remembered), so a late rebuild, repaint or re-centre can only ever go back to the card the person is looking at.
+     2) Proceed to Shoot: any glide is stopped, the middle card is locked (layout + its printed photo count), every pending strip helper is frozen, and the Capture page is checked against that lock.
+     Memory + the existing session pick only: no cookies, tokens, login or session code. */
+  var tr = document.getElementById('layoutChoices'), form = document.getElementById('setupForm'); if (!tr || !form) return;
+  var LCx = function () { return window.__denLC || {}; }, lock = null, T = 0, fixed = 0, W = 0;
+  function mid() {
+    var m = tr.scrollLeft + tr.clientWidth / 2, best = null, bd = 1e9, cs = tr.children, i, d;
+    for (i = 0; i < cs.length; i++) { d = Math.abs(cs[i].offsetLeft + cs[i].offsetWidth / 2 - m); if (d < bd) { bd = d; best = cs[i]; } }
+    return best;
+  }
+  function tick(card) {
+    var r = card && card.querySelector('input[name="layout"]');
+    if (r && !r.checked) { r.checked = true; try { tr.dispatchEvent(new Event('change')); } catch (e) { /* the pick is still ticked */ } }   // target = the strip itself: remembers the pick, never re-scrolls
+    return r;
+  }
+  function settle() { clearTimeout(T); T = setTimeout(function () { var L = LCx(); if (lock || L.down || !tr.clientWidth) return; tick(mid()); }, 140); }
+  tr.addEventListener('scroll', settle, { passive: true }); tr.addEventListener('scrollend', settle, { passive: true });
+  function state() { var A = window.__denApp; return A && A.state; }
+  function lockNow() {
+    try { tr.scrollTo({ left: tr.scrollLeft, behavior: 'instant' }); } catch (e) { /* no glide to stop */ }
+    var r = tick(mid()) || tr.querySelector('input[name="layout"]:checked'); if (!r) return;
+    var card = r.closest('.choice'), m = /(\d+)\s*Photo/i.exec((card && card.textContent) || '');
+    lock = { lid: r.value, tid: r.getAttribute('data-t') || '', n: m ? +m[1] : 0 }; fixed = 0;
+    var L = LCx(); L.touched = true; L.down = false; L.act = L.sc = L.lock = 1e12; clearTimeout(L.defT); clearTimeout(L.cT);   // freeze every pending strip helper (lcEnter resets them when Set up opens again)
+    clearTimeout(T); clearTimeout(W);
+    setTimeout(verify, 0); var k = 0; (function again() { if (!lock || ++k > 12) return; W = setTimeout(function () { verify(); again(); }, 220); })();
+  }
+  function verify() {
+    var S = state(); if (!lock || !S || lock.lid === 'idcard') return;
+    var bad = S.layoutId !== lock.lid || (lock.n && S.photos && S.photos.length !== lock.n && S.screen !== 'result');
+    if (!bad || fixed >= 1) return; fixed = 1;
+    S.layoutId = lock.lid; S.photos = new Array(lock.n || 4).fill(null);     // the exact card that was chosen, with its exact photo count
+    try { form.requestSubmit(); } catch (e) { /* the next tap re-runs it */ }
+  }
+  var b = document.getElementById('proceedBtn');
+  if (b) b.addEventListener('click', lockNow, true);
+  form.addEventListener('submit', function () { if (!lock) lockNow(); }, true);
+  try { new MutationObserver(function () { if (document.body.dataset.screen === 'setup') { lock = null; fixed = 0; clearTimeout(W); } }).observe(document.body, { attributes: true, attributeFilter: ['data-screen'] }); } catch (e) { /* optional */ }
+})();
+</script>
+<script id="den-p144-calm">
+(function () {
+  'use strict';
+  /* v531: the app may refresh itself after an update only when the person is truly idle on the welcome screen: no tap / key / scroll for 25 s and no page change in the last 25 s.
+     (A refresh during "Step into the booth" looked like Set up your layout opening and then loading again.) Never touches cookies, tokens, storage or the session. */
+  var last = Date.now(), lastScr = Date.now(), scr = '';
+  function mark() { last = Date.now(); }
+  ['pointerdown', 'touchstart', 'keydown', 'wheel', 'scroll'].forEach(function (ev) { window.addEventListener(ev, mark, { capture: true, passive: true }); });
+  setInterval(function () { var c = document.body && document.body.dataset.screen || ''; if (c !== scr) { scr = c; lastScr = Date.now(); } }, 500);
+  /* v532: an update never reloads the page while the app is in front of the person (no reload after the confetti / Christmas card, none during Step into the booth).
+     It is applied only as the app is re-opened after being in the background for 30 s or more, on the welcome screen with no photos. Cookies, tokens and storage are never touched. */
+  var hiddenAt = 0, okUntil = 0, base = window.denIdle;
+  document.addEventListener('visibilitychange', function () { if (document.hidden) hiddenAt = Date.now(); else if (hiddenAt && Date.now() - hiddenAt > 30000) { okUntil = Date.now() + 6000; hiddenAt = 0; } });
+  if (typeof base === 'function') window.denIdle = function () { return !!base() && !document.hidden && Date.now() < okUntil && !document.documentElement.classList.contains('xp-open'); };
+})();
+</script>
 <style id="den-p142-glass">
 /* v528: Set up your layout. Liquid-glass template cards + one soft-dark dock for DELAY TIMER | Proceed to Shoot | Surprise me.
    Presentation only: same inputs, same buttons, same single tap. No backdrop-filter (keeps the carousel lag-free on the APK WebView). */
