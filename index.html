@@ -31996,6 +31996,43 @@ html[data-navy] :is(.ldr-card,.ldr-how,.ldr-for li,.pg-card,.tp-sec,.sp-card,.dp
 html body #denPlus #payChoices .choice-card,.wh-fq-scrim,.gc-scrim,.ap-scrim,.gb-dim,.sp-sub,.sm-md,.tz-scrim,.pin-gate,.pp-modal,#fbPubM,html body #screen-tpl .tpx-filter,#capGate{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 .wh-fq-scrim,.gc-scrim,.ap-scrim,.sp-sub,.sm-md,.tz-scrim{background-color:rgba(18,16,14,.68)}
 </style>
+<style id="den-p555">
+/* v555 1) nav: only the route-bound button (aria-current) is ever highlighted; Settings is plain unless active */
+html body .den-nav .nv button.nv-cta:not([aria-current="page"]),html body #denNav button.nv-cta:not([aria-current="page"]){background:transparent!important;border-color:transparent!important;box-shadow:none!important;filter:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;color:#fff}
+html body .den-nav .nv button[data-nav]:not([aria-current="page"]):focus,html body .den-nav .nv button[data-nav]:not([aria-current="page"]):active{background:transparent!important;box-shadow:none!important}
+/* v555 2) Set up your layout: strict viewport, pinned bottom dock */
+html body #screen-setup:not([hidden]){min-height:100dvh!important;max-height:100dvh!important;height:100dvh!important;overflow:hidden!important;display:flex!important;flex-direction:column!important}
+html body #screen-setup .setup-actions,html body #screen-setup .dl-set{flex-shrink:0!important;position:relative!important;z-index:20!important;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+html body #screen-setup #proceedBtn,html body #screen-setup #surpriseBtn,html body #screen-setup #delayChips button{pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+/* v555 3) Settings readability: deep-navy surface, pure white text */
+html[data-navy] :is(#camsPanel,#prPanel,#prLp,#evModal,#screen-set .acct-menu,#screen-set .acct-item,#screen-set .pg-card){background:rgba(4,22,40,.90)!important;border-color:rgba(255,255,255,.16)!important;color:#FFFFFF!important}
+html[data-navy] :is(#camsPanel,#prPanel,#prLp,#evModal,#screen-set .acct-item) :is(h1,h2,h3,h4,p,span,label,small,li,b,strong,summary,div,legend,.cams-l,.cams-note,.ev-l,.bgr-radio,.bgr-master){color:#FFFFFF!important;opacity:1!important}
+html[data-navy] :is(#camsPanel,#prPanel,#prLp,#evModal) :is(input,select,textarea){background:rgba(255,255,255,.08)!important;color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF;border:1px solid rgba(255,255,255,.28)!important}
+html[data-navy] :is(#camsPanel,#prPanel,#prLp,#evModal) :is(input,textarea)::placeholder{color:rgba(255,255,255,.78)!important;-webkit-text-fill-color:rgba(255,255,255,.78);opacity:1}
+html[data-navy] :is(#camsPanel,#prPanel,#prLp,#evModal) select option{background:#062B4D;color:#FFFFFF}
+html[data-navy] :is(#camsPanel,#prPanel,#prLp,#evModal) :is(.bgr-b,.pr-link){color:#FFFFFF!important;border-color:rgba(255,255,255,.4)!important}
+html[data-navy] :is(#camsPanel,#prPanel,#prLp,#evModal) svg{color:#fff;stroke:currentColor}
+html[data-navy] .toast,html[data-navy] #toast{background:rgba(4,22,40,.94)!important;color:#FFFFFF!important;border:1px solid rgba(255,255,255,.22)!important}
+</style>
+<style id="den-p556">
+/* v556 typography audit: real text never gets a stroke the same colour as its fill; decorative outlined watermarks are left alone */
+html[data-navy] :is(h1,h2,h3,h4,h5,h6,p,span,b,i,em,strong,small,label,button,a,li,summary,legend,input,select,textarea,td,th,div):not(.dx-wm):not(.ld2-wm):not(.ld2-wm2):not(.tpx-wm):not(.tpx-wm2):not(.tpx-bgword):not(.tpx-bgword2):not(.su-wm):not(.dx-bgword):not(.dx-bgword2):not(.dh-wm):not(.dh-wm *):not(.dx-wm *){-webkit-text-stroke:0!important;paint-order:normal!important}
+html[data-navy] :is(button,input,select,textarea,label,summary,.btn,.dp-get,.dp-sec,.tpx-make-btn,.wh-lnk,.ev-in,.ev-l,.ev-cal *,.dx-plaque *,.ev-modal *,.cams-panel *,.bg-panel *,.sp-sub *,.sm-md *){-webkit-text-fill-color:currentColor;mix-blend-mode:normal!important;-webkit-text-stroke:0!important;paint-order:normal!important}
+html:root:root[data-navy] body :is(.dp-get,.dp-sec,.tpx-make-btn,.wh-lnk,.wh-lnk-frame):not(#xw1):not(#xw2){color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important}
+/* Get featured / Create your frame / No. 01 plaque: solid deep-navy backing, crisp light border, white text */
+html:root:root[data-navy] body :is(.dp-get,#dpGet,#spGet2,.tpx-make-btn,#fbOpen,#ftFrame,.wh-lnk-frame,.dp-sec):not(#xw1):not(#xw2):not(#xw3){background:rgba(4,22,40,.90)!important;background-image:none!important;border:1px solid rgba(255,255,255,.55)!important;color:#FFFFFF!important;text-shadow:0 1px 2px rgba(3,18,33,.78)!important;box-shadow:0 4px 14px rgba(3,18,33,.45)!important;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+html:root:root[data-navy] body :is(.tpx-make,#fbCallout):not(#xw1):not(#xw2){background:rgba(4,22,40,.90)!important;border:1px solid rgba(255,255,255,.32)!important;color:#FFFFFF!important}
+html[data-navy] :is(.tpx-make,#fbCallout) :is(h2,h3,p,span,b,small,strong){color:#FFFFFF!important;text-shadow:none!important}
+html:root:root[data-navy] body .dx-plaque:not(#xw1):not(#xw2){background:rgba(4,22,40,.90)!important;border:1px solid rgba(255,255,255,.4)!important;border-radius:10px;padding:6px 12px}
+html[data-navy] .dx-plaque :is(b,i){color:#FFFFFF!important;opacity:1!important;text-shadow:none!important;mix-blend-mode:normal!important}
+/* Event name / title modal incl. calendar and date controls */
+html:root:root[data-navy] body :is(.ev-modal,#evModal) :is(.ev-in,input,select,textarea,.ev-cal,.ev-cal-sum,.ev-cal-nav,.ev-cal-title,.ev-cal-link,.ev-cal button,.ev-cal-grid *,.ev-cal [role="gridcell"],.ev-cal td){background-color:rgba(4,22,40,.90)!important;color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;border-color:rgba(255,255,255,.32)!important;text-shadow:none!important;opacity:1!important}
+html[data-navy] :is(.ev-modal,#evModal) .ev-cal :is(.ev-cd.on,.ev-cm.on,[aria-selected="true"],[aria-pressed="true"]){background:#2f86d6!important;border-color:#FFFFFF!important}
+html[data-navy] :is(.ev-modal,#evModal) .ev-cal :is(.ev-cd.out,[disabled]){opacity:.55!important}
+html[data-navy] :is(.ev-modal,#evModal) :is(input,textarea)::placeholder{color:rgba(255,255,255,.78)!important;-webkit-text-fill-color:rgba(255,255,255,.78)!important;opacity:1}
+/* Any outline on text must be dark navy, never the fill colour */
+html[data-navy] :is(.ln-num b,.ln-wel b){-webkit-text-stroke-color:rgba(3,18,33,.78)!important}
+</style>
 <script id="den-p543-nosubmit">
 (function(){var f=document.getElementById('setupForm');if(!f)return;try{f.setAttribute('action','javascript:void(0)');f.setAttribute('method','post');}catch(e){}
 /* v543: the set-up form can never navigate/reload the page by itself, whatever else throws; the app's own handlers still run (this one only cancels the browser default) */
@@ -32293,12 +32330,57 @@ html[data-navy] input[type=range]{touch-action:pan-y}
 </style>
 <style id="den-p551-blue-controls">
 /* v551: every call-to-action is a blue glass button with white text (never a pale pill with dark or white-on-white ink); badges and pills keep white text on a deep colour */
-html:root:root[data-navy] body :is(.btn--primary,.hero-cta,#heroEnter,#printBtn,#captureBtn,#proceedBtn,#surpriseBtn,.nv-cta,.oh-b):not(#xw1):not(#xw2):not(#xw3){background:linear-gradient(180deg,#2f86d6,#14589a)!important;color:#FFFFFF!important;border:1px solid rgba(255,255,255,.6)!important;box-shadow:0 6px 18px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.35)!important;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);pointer-events:auto;touch-action:manipulation}
+html:root:root[data-navy] body :is(.btn--primary,.hero-cta,#heroEnter,#printBtn,#captureBtn,#proceedBtn,#surpriseBtn,.oh-b):not(#xw1):not(#xw2):not(#xw3){background:linear-gradient(180deg,#2f86d6,#14589a)!important;color:#FFFFFF!important;border:1px solid rgba(255,255,255,.6)!important;box-shadow:0 6px 18px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.35)!important;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);pointer-events:auto;touch-action:manipulation}
 html:root:root[data-navy] body :is(#heroEnter,.hero-cta) :is(span,svg,b){color:#FFFFFF!important}
 html:root:root[data-navy] body :is(.dp-wk-pill,#dpWkPill,.hi5-st){background:#14589a!important;border:1px solid rgba(255,255,255,.55)!important;color:#FFFFFF!important}
 html:root:root[data-navy] body .lc-bd.bd-trend{background:#c25b10!important;color:#FFFFFF!important}
 html:root:root[data-navy] body #screen-setup :is(.ln-num,.ln-num b,.ln-vf b){text-shadow:0 1px 3px rgba(0,0,0,.55),0 0 8px rgba(6,43,77,.5)}
 html:root:root[data-navy] body :is(.acct-tab,.nv-cta,button,.btn):not(.swatch):not(.btn--primary):not(#xw1){border-color:rgba(255,255,255,.34)}
 html:root:root[data-navy] body :is(.acct-tab[aria-selected="true"],.acct-tab.on,button[aria-pressed="true"],button[aria-checked="true"],button.active,button.is-on,button.selected):not(.swatch){background-color:rgba(255,255,255,.2)!important;border-color:#FFFFFF!important}
+</style>
+<style id="den-p557-contrast">
+/* v557 sitewide contrast + border separation (Deep Navy #062B4D default). Presentation only: no storage, cookies, tokens, network or layout/logic changes.
+   Rule of thumb used everywhere below: white text/icons on a dark-navy container (rgba(3,18,33,.88-.94)) with a cool-ice border (rgba(165,205,255,.32-.5)), so a border is never the same colour as its own text/icon or fill. */
+html[data-navy]{color-scheme:dark}
+html[data-navy] :is(#evModal,.ev-modal,.ev-cal,input[type="date"],input[type="time"],select){color-scheme:dark}
+/* 1. buttons, pills, chips, tabs: ice border (was white-on-white) */
+html:root:root[data-navy] body :is(.btn,.btn--primary,.btn--quiet,#heroEnter,#heroJoin,.hero-cta,.hero-join,.acct-tab,.bgr-b,.pr-link,.dp-get,.dp-sec,.dp-home-go,.dp-wk-pill,.tpx-chip,.tpx-make-btn,.wh-lnk,.wh-lnk-frame,#ftFrame,#fbOpen,#dpGet,#spGet2,#dpSub,.chip,.dc-trig,.sm-add,.dp-wk-b,.tpx-go,.dp-x,.xp-x,.ev-b,.ev-cal-nav,.ev-cal-title,.ev-cal-link,.ev-cd,.ev-cm):not(#xw1):not(#xw2):not(#xw3){border-color:rgba(165,205,255,.42)!important;outline-color:rgba(165,205,255,.7)}
+html:root:root[data-navy] body :is(.acct-tab[aria-selected="true"],.acct-tab.on,.tpx-chip.on,.tpx-chip[aria-pressed="true"],button[aria-pressed="true"],button[aria-checked="true"],button.active,button.is-on,button.selected):not(.swatch):not(#xw1):not(#xw2):not(#xw3){border-color:rgba(165,205,255,.9)!important}
+html:root:root[data-navy] body :is(#xpGo,.xp-go){outline-color:rgba(165,205,255,.85)!important;border-color:#7d1220!important}
+html:root:root[data-navy] body :is(.hi5-st,.cg-opt,.cg-opt *,.ld2-go,.ld2-cta,.ld2-start):not(#xw1):not(#xw2):not(#xw3){border-color:rgba(165,205,255,.5)!important;outline-color:rgba(165,205,255,.8)!important}
+/* 2. badges: dark-navy container, white text, ice border, a small coloured edge says which kind it is */
+html:root:root[data-navy] body :is(.tp-bd,.lc-bd):not(#xw1):not(#xw2):not(#xw3){background:rgba(3,18,33,.92)!important;background-image:none!important;color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;border:1px solid rgba(165,205,255,.42)!important;text-shadow:none!important;-webkit-text-stroke:0!important;box-shadow:inset 3px 0 0 var(--bdc,#a5cdff),0 3px 8px rgba(0,0,0,.3)!important;mix-blend-mode:normal!important;opacity:1!important}
+html:root:root[data-navy] body :is(.bd-trend):not(#xw1):not(#xw2):not(#xw3){--bdc:#ffb347}
+html:root:root[data-navy] body :is(.bd-special):not(#xw1):not(#xw2):not(#xw3){--bdc:#ffd84a}
+html:root:root[data-navy] body :is(.bd-new):not(#xw1):not(#xw2):not(#xw3){--bdc:#6fe0a3}
+html:root:root[data-navy] body :is(.bd-xmas):not(#xw1):not(#xw2):not(#xw3){--bdc:#ff7b7b}
+html:root:root[data-navy] body :is(.bd-tpl,.bd-fig,.bd-sec,.bd-grid,.bd-dl,.bd-card):not(#xw1):not(#xw2):not(#xw3){--bdc:#a5cdff}
+/* 3. numbered colour slots (1..N): a navy disc behind the digit instead of a text outline */
+html[data-navy] .lc-sf b{display:grid;place-items:center;box-sizing:border-box;min-width:1.55em;aspect-ratio:1;padding:.08em;border-radius:50%;background:rgba(3,18,33,.9);color:#FFFFFF;-webkit-text-fill-color:#FFFFFF;border:1px solid rgba(165,205,255,.42);text-shadow:none;-webkit-text-stroke:0;line-height:1}
+@supports (width:1cqmin){html[data-navy] .lc-sf b{font-size:clamp(9px,30cqmin,56px)}}
+html[data-navy] :is(.ln-num b,.ln-wel b){-webkit-text-stroke:0!important;paint-order:normal!important;text-shadow:0 2px 6px rgba(3,18,33,.85)!important}
+/* 4. date / calendar trigger and its mini calendar icon (was white on cream) */
+html:root:root[data-navy] body :is(#dcTrig,.dc-trig):not(#xw1):not(#xw2):not(#xw3){background:rgba(3,18,33,.92)!important;color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;border:1px solid rgba(165,205,255,.42)!important;box-shadow:none!important}
+html:root:root[data-navy] body :is(#dcTrig,.dc-trig) span:not(#xw1):not(#xw2):not(#xw3){color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important}
+html:root:root[data-navy] body .dc-ico:not(#xw1):not(#xw2):not(#xw3){background:#FFFFFF!important;border:1px solid rgba(3,18,33,.35)!important}
+html:root:root[data-navy] body .dc-ico b:not(#xw1):not(#xw2):not(#xw3){background:#e9806a!important;color:#2b0f0a!important;-webkit-text-fill-color:#2b0f0a!important}
+html:root:root[data-navy] body .dc-ico i:not(#xw1):not(#xw2):not(#xw3){color:#062B4D!important;-webkit-text-fill-color:#062B4D!important}
+html:root:root[data-navy] body .dc-trig em:not(#xw1):not(#xw2):not(#xw3){background:#e9806a!important;color:#2b0f0a!important;-webkit-text-fill-color:#2b0f0a!important;border:0!important}
+/* 5. light-surfaced controls that inherited white text: give them the navy container */
+html:root:root[data-navy] body :is(.dp-wk-b,.sm-add,.tpx-go,.dp-x,.den-plus,.dp-badge,#denPlus .dp-badge):not(#xw1):not(#xw2):not(#xw3){background:rgba(3,18,33,.92)!important;background-image:none!important;color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;border:1px solid rgba(165,205,255,.42)!important;text-shadow:none!important}
+html:root:root[data-navy] body :is(.dp-wk-b,.sm-add,.tpx-go,.dp-x) svg:not(#xw1):not(#xw2):not(#xw3){color:#FFFFFF!important;stroke:currentColor}
+/* 6. Event name / title modal: solid navy surface, calendar borders in ice */
+html:root:root[data-navy] body :is(.ev-modal,#evModal):not(#xw1):not(#xw2):not(#xw3){background:rgba(3,18,33,.94)!important;-webkit-backdrop-filter:blur(14px) saturate(1.1);backdrop-filter:blur(14px) saturate(1.1)}
+html:root:root[data-navy] body :is(.ev-modal,#evModal) :is(.ev-in,input,select,textarea,.ev-cal,.ev-cal-sum,.ev-cal-nav,.ev-cal-title,.ev-cal-link,.ev-cal button,.ev-cd,.ev-cm):not(#xw1):not(#xw2):not(#xw3){border-color:rgba(165,205,255,.32)!important}
+html:root:root[data-navy] body :is(.ev-modal,#evModal) .ev-cal :is(.ev-cd.on,.ev-cm.on,[aria-selected="true"],[aria-pressed="true"]):not(#xw1):not(#xw2):not(#xw3){background:#2f86d6!important;border-color:rgba(165,205,255,.95)!important}
+html:root:root[data-navy] body :is(.ev-modal,#evModal) .ev-cal .ev-cd.today{box-shadow:inset 0 0 0 2px rgba(165,205,255,.85)}
+/* 7. Spotlight + Templates plaques and callouts */
+html:root:root[data-navy] body :is(.dx-plaque,.tpx-make,#fbCallout):not(#xw1):not(#xw2):not(#xw3){border-color:rgba(165,205,255,.42)!important}
+html:root:root[data-navy] body :is(.dp-get,#dpGet,#spGet2,.tpx-make-btn,#fbOpen,#ftFrame,.wh-lnk-frame,.dp-sec,.dp-home-go):not(#xw1):not(#xw2):not(#xw3){background:rgba(3,18,33,.92)!important;color:#FFFFFF!important;border-color:rgba(165,205,255,.5)!important}
+/* 8. outlined watermark words: hollow letters (stroke only), so no stroke ever sits on a same-colour fill */
+html[data-navy] :is(.tpx-wm,.dx-wm,.ld2-wm,.su-wm,.dh-wm .b){color:transparent!important;-webkit-text-fill-color:transparent!important}
+/* 9. no text outline / blend tricks on real text anywhere */
+html[data-navy] :is(h1,h2,h3,h4,h5,h6,p,li,label,button,a,summary,legend,td,th,.btn,.tp-bd,.lc-bd,.dx-plaque *,.ev-modal *,.cams-panel *){-webkit-text-fill-color:currentColor;mix-blend-mode:normal}
+html[data-navy] svg{outline:0}
 </style>
 </body></html>

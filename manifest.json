@@ -17,11 +17,11 @@
     { "src": "/icon-maskable-512.png?v=7", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "screenshots": [
-    { "src": "/screenshots/blue-home-narrow.png?v=7", "sizes": "540x960", "type": "image/png", "form_factor": "narrow", "label": "Home" },
-    { "src": "/screenshots/blue-setup-narrow.png?v=7", "sizes": "540x960", "type": "image/png", "form_factor": "narrow", "label": "Set up your layout" },
-    { "src": "/screenshots/blue-edit-narrow.png?v=7", "sizes": "540x960", "type": "image/png", "form_factor": "narrow", "label": "Editing" },
-    { "src": "/screenshots/blue-home-wide.png?v=7", "sizes": "1280x720", "type": "image/png", "form_factor": "wide", "label": "Home" },
-    { "src": "/screenshots/blue-setup-wide.png?v=7", "sizes": "1280x720", "type": "image/png", "form_factor": "wide", "label": "Set up your layout" }
+    { "src": "/screenshots/blue-home-narrow.png?v=8", "sizes": "540x960", "type": "image/png", "form_factor": "narrow", "label": "Home" },
+    { "src": "/screenshots/blue-setup-narrow.png?v=8", "sizes": "540x960", "type": "image/png", "form_factor": "narrow", "label": "Set up your layout" },
+    { "src": "/screenshots/blue-edit-narrow.png?v=8", "sizes": "540x960", "type": "image/png", "form_factor": "narrow", "label": "Editing" },
+    { "src": "/screenshots/blue-home-wide.png?v=8", "sizes": "1280x720", "type": "image/png", "form_factor": "wide", "label": "Home" },
+    { "src": "/screenshots/blue-setup-wide.png?v=8", "sizes": "1280x720", "type": "image/png", "form_factor": "wide", "label": "Set up your layout" }
   ],
   "lang": "en",
   "dir": "ltr",
