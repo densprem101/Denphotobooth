@@ -1,5 +1,5 @@
 /* Den Collective: offline-ready app (PWA). Bump VERSION every time you upload a new index.html so installed apps update. */
-const VERSION = 'den-v558';
+const VERSION = 'den-v560';
 const SHELL = ['/', '/index.html', '/manifest.json', '/favicon-32x32.png?v=7', '/favicon-48x48.png?v=7', '/favicon.ico?v=7', '/apple-touch-icon.png?v=7', '/icon-192.png?v=7', '/icon-512.png?v=7', '/icon-maskable-512.png?v=7', '/logo.png', '/icon-maskable-192.png', '/assets/den-art.js?v=202', '/assets/den-wav.js?v=202'];
 const EXTRA = [
   'https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap',   // third-party files cached on install so they also work offline (fonts are added the first time the app is opened online)
