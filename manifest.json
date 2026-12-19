@@ -1,34 +1,29 @@
 {
   "name": "Den Collective",
   "short_name": "Den Collective",
-  "description": "Photo booth for events: photo strips, live photos, templates, printing, and event reminders. Works offline once installed.",
+  "description": "Photo booth for events: strips, live photos, templates, printing and Den+. Works offline once installed.",
   "id": "/",
   "start_url": "/?source=pwa",
   "scope": "/",
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui"],
-  "orientation": "portrait",
-  "background_color": "#fbf7ee",
-  "theme_color": "#fbf7ee",
-  "categories": ["photo", "entertainment", "lifestyle"],
-  "lang": "en",
-  "dir": "ltr",
-  "prefer_related_applications": false,
-  "launch_handler": { "client_mode": "navigate-existing" },
-  "handle_links": "preferred",
+  "orientation": "any",
+  "background_color": "#062B4D",
+  "theme_color": "#062B4D",
+  "categories": ["photo", "entertainment"],
   "icons": [
-    { "src": "/logo.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
-    { "src": "/icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
-    { "src": "/icon-maskable-512.png?v=5", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
-    { "src": "/icon-192.png?v=5", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/icon-512.png?v=5", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+    { "src": "/icon-192.png?v=7", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png?v=7", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-maskable-512.png?v=7", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "screenshots": [
-    { "src": "/screenshots/home-narrow.png", "sizes": "540x960", "type": "image/png", "form_factor": "narrow", "label": "Den Collective home" },
-    { "src": "/screenshots/setup-narrow.png", "sizes": "540x960", "type": "image/png", "form_factor": "narrow", "label": "Choose your strip layout" },
-    { "src": "/screenshots/home-wide.png", "sizes": "1280x720", "type": "image/png", "form_factor": "wide", "label": "Den Collective on a tablet or desktop" }
+    { "src": "/screenshots/blue-home-narrow.png?v=7", "sizes": "540x960", "type": "image/png", "form_factor": "narrow", "label": "Home" },
+    { "src": "/screenshots/blue-setup-narrow.png?v=7", "sizes": "540x960", "type": "image/png", "form_factor": "narrow", "label": "Set up your layout" },
+    { "src": "/screenshots/blue-edit-narrow.png?v=7", "sizes": "540x960", "type": "image/png", "form_factor": "narrow", "label": "Editing" },
+    { "src": "/screenshots/blue-home-wide.png?v=7", "sizes": "1280x720", "type": "image/png", "form_factor": "wide", "label": "Home" },
+    { "src": "/screenshots/blue-setup-wide.png?v=7", "sizes": "1280x720", "type": "image/png", "form_factor": "wide", "label": "Set up your layout" }
   ],
-  "shortcuts": [
-    { "name": "Start a photo strip", "short_name": "Get started", "url": "/?source=shortcut", "icons": [{ "src": "/icon-192.png?v=5", "sizes": "192x192", "type": "image/png" }] }
-  ]
+  "lang": "en",
+  "dir": "ltr",
+  "prefer_related_applications": false
 }
