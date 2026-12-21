@@ -575,7 +575,9 @@ async function shareRoute(req, env, url, path) {
       if (await boothLimit(env, 'sc:' + (netOf(req) || '?'), SHARE.perHour, 3600e3)) return fail(429, 'too_many');
       let body = {}; try { body = await req.json(); } catch (e) { return fail(400, 'bad_json'); }
       if (Math.random() < 0.1) await shareSweep(env);
-      const id = hex(rand(16)), key = hex(rand(16)), exp = t + SHARE.ttlMs, ev = String((body && body.event) || '').slice(0, 80);
+      const ca = Number(body && body.capturedAt) || 0;                                                         // v570: the 24 h window starts when the photo was CAPTURED (never later than now, never more than 24 h ago)
+      if (ca && ca <= t - SHARE.ttlMs) return fail(410, 'expired');
+      const id = hex(rand(16)), key = hex(rand(16)), exp = (ca && ca <= t ? ca : t) + SHARE.ttlMs, ev = String((body && body.event) || '').slice(0, 80);
       await env.DB.prepare('INSERT INTO shares (token, wkey, event, meta, created, expires_at, done, bytes, purged) VALUES (?, ?, ?, ?, ?, ?, 0, 0, 0)').bind(id, key, ev, JSON.stringify(shareMeta(body)), t, exp).run();
       return json({ ok: true, token: 'den-v' + id, key, expires_at: exp, ttl: Math.round(SHARE.ttlMs / 1000) });
     }

@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><script id="den-xmas-core">(function(){'use strict';if(window.DenXmas)return;var END=Date.parse('2027-01-01T00:00:00+08:00');window.DenXmas={END:END,live:function(){return Date.now()<END;},isXmasId:function(id){return typeof id==='string'&&/^xms\d+$/.test(id);}};})();</script><style id="den-p137-boot">html.den-route-boot #screen-landing{visibility:hidden!important}</style><script id="den-p133-route">/* booth-named links: /other-half/CODE, /duo-booth/CODE, /group-booth/CODE open exactly like the older ?half= / ?booth= (?duo=) / ?group= links (those keep working). Runs first, changes only the address bar. */
+<!doctype html><html lang="en"><head><meta charset="utf-8"><script id="den-xmas-core">(function(){'use strict';if(window.DenXmas)return;var END=Date.parse('2027-01-01T00:00:00+08:00');var OFF=/[?&]after-xmas=1(&|$)/.test(location.search);window.DenXmas={END:END,live:function(){return !OFF&&Date.now()<END;},isXmasId:function(id){return typeof id==='string'&&/^xms\d+$/.test(id);}};})();</script><style id="den-p137-boot">html.den-route-boot #screen-landing{visibility:hidden!important}</style><script id="den-p133-route">/* booth-named links: /other-half/CODE, /duo-booth/CODE, /group-booth/CODE open exactly like the older ?half= / ?booth= (?duo=) / ?group= links (those keep working). Runs first, changes only the address bar. */
 (function(){try{if(/^\/(long-distance|templates|spotlight|settings|setup|capture|editing|final)\/?$/i.test(location.pathname)){document.documentElement.classList.add('den-route-boot');setTimeout(function(){document.documentElement.classList.remove('den-route-boot')},12000);}
 var P={'other-half':'half','duo-booth':'booth','group-booth':'group'},m=location.pathname.match(/^\/(other-half|duo-booth|group-booth)\/([A-Za-z0-9]{4,8})\/?$/i);
 if(m){history.replaceState(null,'','/?'+P[m[1].toLowerCase()]+'='+m[2].toUpperCase()+location.hash);}
@@ -1566,7 +1566,7 @@ html[data-navy] .wh-slot{display:none !important}
      Older / fallback links (den-s...) still use the direct booth connection above. */
   var SV = /^den-v[0-9a-f]{32}$/.test(id), svExp = 0;
   function svHide() { ['egLiveS', 'egStripS', 'egPhS'].forEach(function (k) { $(k).hidden = true; }); $('egAll').hidden = true; $('egBar').style.display = 'none'; }
-  function svExpired() { finished = true; gen++; svHide(); $('egRetry').hidden = true; $('egEv').textContent = 'Link expired after 24 hours'; D.title = 'Link expired'; stat('Photo links stay available for 24 hours after the photo booth makes them, and this one has passed that time. Please ask the event host about your photos.'); }
+  function svExpired() { finished = true; gen++; svHide(); $('egRetry').hidden = true; $('egEv').textContent = 'Expired (24h limit)'; D.title = 'Link expired'; stat('Photo links stay available for 24 hours after the photo booth makes them, and this one has passed that time. Please ask the event host about your photos.'); }
   function svMissing() { finished = true; gen++; svHide(); $('egRetry').hidden = true; $('egEv').textContent = 'Link not found'; stat('We could not find this photo link. Please scan the QR code again.'); }
   function svUntil() { try { return ' This link stays active until ' + new Date(svExp).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) + ' (24 hours after it was made).'; } catch (e) { return ''; } }
   function startServer() {
@@ -1633,7 +1633,7 @@ html[data-navy] .wh-slot{display:none !important}
 </style>
 
 <style id="camera-settings">
-/* ===== Camera Settings (main menu) ===== */
+/* ===== Camera &amp; Capture Settings (main menu) ===== */
 .cams-panel { max-height: 90vh; z-index: 2147482000; }
 .cams-panel.bg-panel { z-index: 2147482000; }
 #camsScrim { z-index: 2147481999; background: rgba(0,0,0,.18); }
@@ -3786,7 +3786,7 @@ body[data-screen="landing"],body[data-screen="capture"]{position:fixed;inset:0;w
 /* iPhone / iPad Safari (not the installed app) floats a toolbar over the bottom of the page: keep the last buttons clear of it */
 @media (display-mode:browser){@supports (-webkit-touch-callout:none){:root{--fit-bar:58px}}}
 
-/* Why the sheets were short: the generic ".bg-panel{max-height:46vh}" came later in the file and beat ".cams-panel{max-height:90vh}", so Camera Settings, Print Setup and the
+/* Why the sheets were short: the generic ".bg-panel{max-height:46vh}" came later in the file and beat ".cams-panel{max-height:90vh}", so Camera &amp; Capture Settings, Print Setup and the
    other menu sheets only got half the screen. They now use the real visible height, scroll inside themselves, and keep their title + Close button pinned at the top. */
 @media (max-width:719px){
   .bg-panel.cams-panel{top:auto;max-height:92vh;max-height:calc(100dvh - max(10px,var(--fit-top)));overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
@@ -4419,6 +4419,36 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
     </form>
   </section>
 
+  <!-- v559: ONE cached geometry for the layout strip. Scroll handlers read card centres from here (binary search), never from the DOM. Pure reads: no storage, no network, no login code. -->
+  <script id="den-p559-lcgeo">
+  (function () {
+    'use strict';
+    var tr = document.getElementById('layoutChoices'); if (!tr) return;
+    var C = [], W = 0, N = -1, dirty = true, ro = null, seen = new WeakSet();
+    function measure() { var k = tr.children, n = k.length, i; C.length = n; for (i = 0; i < n; i++) C[i] = k[i].offsetLeft + k[i].offsetWidth / 2; W = tr.clientWidth; N = n; dirty = false; }
+    function ensure() { if (dirty || tr.children.length !== N) measure(); }
+    function inval() { dirty = true; }
+    function nearest(m) { ensure(); var lo = 0, hi = C.length - 1, mid; if (hi < 0) return -1; while (lo < hi) { mid = (lo + hi) >> 1; if (C[mid] < m) lo = mid + 1; else hi = mid; } if (lo > 0 && Math.abs(C[lo - 1] - m) <= Math.abs(C[lo] - m)) lo--; return lo; }
+    function watch() { if (!ro) return; var k = tr.children, i; for (i = 0; i < k.length; i++) if (!seen.has(k[i])) { seen.add(k[i]); try { ro.observe(k[i]); } catch (e) { /* ignore */ } } }
+    try { ro = new ResizeObserver(inval); ro.observe(tr); } catch (e) { ro = null; }
+    try { new MutationObserver(function () { inval(); watch(); }).observe(tr, { childList: true }); } catch (e) { /* ignore */ }
+    window.addEventListener('resize', inval); window.addEventListener('orientationchange', inval);
+    document.addEventListener('visibilitychange', inval);
+    setTimeout(function () { inval(); watch(); }, 600);
+    window.__denLCG = {
+      centers: function () { ensure(); return C; },
+      width: function () { ensure(); return W; },
+      nearest: nearest,
+      mid: function () { ensure(); return nearest(tr.scrollLeft + W / 2); },
+      inval: inval
+    };
+    /* while the strip moves, decorative loops (twinkle, orbs) rest so the scroll gets every frame */
+    var de = document.getElementById('screen-setup') || document.documentElement, t = 0;      /* v560: flag the screen, not <html> (an html class change re-styles the whole page) */
+    tr.addEventListener('scroll', function () { if (!de.classList.contains('lc-scrolling')) de.classList.add('lc-scrolling'); clearTimeout(t); t = setTimeout(function () { de.classList.remove('lc-scrolling'); }, 180); }, { passive: true });
+  })();
+  </script>
+
+
   <!-- ====================== 3. CAPTURE ====================== -->
   <section class="screen" id="screen-capture" data-screen="capture" hidden aria-labelledby="captureTitle">
     <h1 class="title" id="captureTitle" data-text="captureTitle"></h1>
@@ -4569,10 +4599,10 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
     <p class="cams-note" id="prJobNote"></p>
   </aside>
 
-  <!-- ====================== Camera Settings (opened from the main menu) ====================== -->
+  <!-- ====================== Camera &amp; Capture Settings (opened from the main menu) ====================== -->
   <div class="bg-scrim" id="camsScrim" hidden></div>
-  <aside class="bg-panel cams-panel" id="camsPanel" role="dialog" aria-label="Camera Settings" hidden>
-    <div class="bg-h"><button class="btn btn--quiet sub-back mb-back" type="button"><span>Back</span></button><h2>Camera Settings</h2><button class="bg-x" id="camsClose" type="button" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close" /></svg></button></div>
+  <aside class="bg-panel cams-panel" id="camsPanel" role="dialog" aria-label="Camera &amp; Capture Settings" hidden>
+    <div class="bg-h"><button class="btn btn--quiet sub-back mb-back" type="button"><span>Back</span></button><h2>Camera &amp; Capture Settings</h2><button class="bg-x" id="camsClose" type="button" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close" /></svg></button></div>
 
     <div class="cams-l">Camera</div>
     <select class="cams-sel" id="camsDev" aria-label="Camera source"><option value="">Automatic (default camera)</option></select>
@@ -4581,6 +4611,9 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
     </select>
     <label class="bgr-master" style="margin-top:12px"><span>Mirror Camera (flip horizontally)</span><input type="checkbox" role="switch" id="camsMirror" checked /><i class="bgr-sw" aria-hidden="true"></i></label>
     <p class="cams-note" id="camsMirrorNote" role="status"></p>
+    <label class="cams-l" for="camsEach" style="display:flex;justify-content:space-between;margin-top:14px"><span>Display each photo</span><output id="camsEachOut">3s</output></label>
+    <input type="range" id="camsEach" min="1" max="20" step="1" value="3" style="width:100%;min-height:44px;accent-color:#0B4F8A" />
+    <label class="bgr-master" style="margin-top:12px"><span>Blink flash when recording with back camera</span><input type="checkbox" role="switch" id="camsBlink" /><i class="bgr-sw" aria-hidden="true"></i></label>
     <div class="cams-btns">
       <button type="button" class="bgr-b" id="camsDetect">Detect cameras</button>
       <button type="button" class="bgr-b" id="camsTest">Test camera</button>
@@ -4620,7 +4653,7 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
           <li><b>Sony:</b> Menu &gt; USB Connection &gt; set <b>USB Streaming</b> (or PC Remote / webcam mode on older bodies, with the free Imaging Edge Webcam app).</li>
           <li><b>Canon:</b> install <b>EOS Webcam Utility</b> on Windows/macOS, or on newer bodies choose the <b>Video / webcam (UVC)</b> USB mode.</li>
           <li><b>Nikon:</b> install <b>Nikon Webcam Utility</b>, or on supported Z bodies set USB mode to the webcam (UVC) option.</li>
-          <li>Open this menu &gt; Camera Settings, tap <b>Detect cameras</b>, pick the camera, then <b>Test camera</b>.</li>
+          <li>Open this menu &gt; Camera &amp; Capture Settings, tap <b>Detect cameras</b>, pick the camera, then <b>Test camera</b>.</li>
         </ol>
         <h3>Option B: HDMI + capture card (works with almost any DSLR/mirrorless)</h3>
         <ol>
@@ -5046,7 +5079,7 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
         </div>
     <div class="acct-gap" aria-hidden="true"></div>
     <button class="acct-item" id="menuThemeGuest" type="button" aria-haspopup="true"><span class="ico"><svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4C9 4 4 9 4 15.5S9 28 15 28c2.2 0 3-1.4 2.2-3-.9-1.8.2-3.6 2.3-3.6H23c3 0 5-2 5-5C28 9 22.6 4 16 4z"/><circle cx="10.5" cy="14" r="1.7"/><circle cx="15" cy="9.5" r="1.7"/><circle cx="21" cy="11.5" r="1.7"/></svg>Theme &amp; fonts</span></button>
-    <button class="acct-item" id="menuCameraGuest" type="button" aria-haspopup="dialog"><span class="ico"><svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M4 10h5l2-3h10l2 3h5v15H4z"/><circle cx="16" cy="17" r="4.5"/></svg>Camera Settings</span></button>
+    <button class="acct-item" id="menuCameraGuest" type="button" aria-haspopup="dialog"><span class="ico"><svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M4 10h5l2-3h10l2 3h5v15H4z"/><circle cx="16" cy="17" r="4.5"/></svg>Camera &amp; Capture Settings</span></button>
         <button class="acct-item" id="menuPrintGuest" type="button" aria-haspopup="dialog"><span class="ico"><svg class="icon" aria-hidden="true"><use href="#i-print" /></svg>Print Setup</span><svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" /></svg></button>
     <button class="acct-item pa-row" id="menuPrintAnimGuest" type="button" role="switch" aria-checked="true" aria-label="Printing animation"><span class="ico"><svg class="icon" aria-hidden="true"><use href="#i-print" /></svg>Printing animation</span><span class="pa-pill" aria-hidden="true"><i></i><b>ON</b></span></button>
         <div id="dmSlotGuest" hidden style="display:none"></div>
@@ -5082,7 +5115,7 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
       </div>
       <div class="acct-gap" aria-hidden="true"></div>
       <div class="acct-foot">
-        <button class="acct-item" id="menuCamera" type="button" aria-haspopup="dialog"><span class="ico"><svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M4 10h5l2-3h10l2 3h5v15H4z"/><circle cx="16" cy="17" r="4.5"/></svg>Camera Settings</span><svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" /></svg></button>
+        <button class="acct-item" id="menuCamera" type="button" aria-haspopup="dialog"><span class="ico"><svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M4 10h5l2-3h10l2 3h5v15H4z"/><circle cx="16" cy="17" r="4.5"/></svg>Camera &amp; Capture Settings</span><svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" /></svg></button>
         <button class="acct-item" id="menuPrint" type="button" aria-haspopup="dialog"><span class="ico"><svg class="icon" aria-hidden="true"><use href="#i-print" /></svg>Print Setup</span><svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" /></svg></button>
         <button class="acct-item pa-row" id="menuPrintAnim" type="button" role="switch" aria-checked="true" aria-label="Printing animation"><span class="ico"><svg class="icon" aria-hidden="true"><use href="#i-print" /></svg>Printing animation</span><span class="pa-pill" aria-hidden="true"><i></i><b>ON</b></span></button>
         <div id="dmSlotUser" style="display:contents"></div>
@@ -5409,7 +5442,7 @@ A.strips.dendivider={a:"/assets/e/7ab48698c7.webp?v=543",s:[600,1800],h:[[0.4995
 A.strips.denblack3x6={a:"/assets/e/dd2c95574a.webp?v=543",s:[900,1800],h:[[0.5, 0.12194, 1.0, 0.21056, 0], [0.5, 0.34431, 1.0, 0.21028, 0], [0.5, 0.56667, 1.0, 0.21056, 0], [0.5, 0.78931, 1.0, 0.21028, 0]]};
 A.strips.denransom3x6={a:"/assets/e/8c836163b6.webp?v=543",s:[900,1800],h:[[0.5, 0.12514, 1.0, 0.25028, 0], [0.5, 0.37514, 1.0, 0.25028, 0], [0.5, 0.62514, 1.0, 0.25028, 0], [0.5, 0.87514, 1.0, 0.24972, 0]]};
 A.strips.denfull3x6={a:"data:image/webp;base64,UklGRmQAAABXRUJQVlA4TFgAAAAvg8PBEQcQEREQkCT9/09G9D/jP//5z3/+85///Oc///nPf/7zn//85z//+c9//vOf//znP//5z3/+85///Oc///nPf/7zn//85z//+c9//vOf//zn/7cC",s:[900,1800],h:[[0.5, 0.16903, 1.0, 0.33806, 0], [0.5, 0.50347, 1.0, 0.33139, 0], [0.5, 0.83444, 1.0, 0.33111, 0]]};
-A.strips.dentwin4x6={a:"/assets/e/7f1cb480b1.webp?v=543",s:[1200,1800],h:[[0.23396, 0.17069, 0.22792, 0.20528, 0], [0.23396, 0.39014, 0.22792, 0.20528, 0], [0.23396, 0.60972, 0.22792, 0.20556, 0], [0.23396, 0.82931, 0.22792, 0.20528, 0], [0.76604, 0.17069, 0.22792, 0.20528, 0], [0.76604, 0.39014, 0.22792, 0.20528, 0], [0.76604, 0.60972, 0.22792, 0.20556, 0], [0.76604, 0.82931, 0.22792, 0.20528, 0]],m:[0, 1, 2, 3, 2, 3, 4, 5]};
+A.strips.dentwin4x6={a:"/assets/e/7f1cb480b1.webp?v=543",s:[1200,1800],h:[[0.23396, 0.17069, 0.22792, 0.20528, 0], [0.23396, 0.39014, 0.22792, 0.20528, 0], [0.23396, 0.60972, 0.22792, 0.20556, 0], [0.23396, 0.82931, 0.22792, 0.20528, 0], [0.76604, 0.17069, 0.22792, 0.20528, 0], [0.76604, 0.39014, 0.22792, 0.20528, 0], [0.76604, 0.60972, 0.22792, 0.20556, 0], [0.76604, 0.82931, 0.22792, 0.20528, 0]],m:[0, 1, 2, 3, 4, 5, 6, 7]};
 A.strips.dengrid3x4={a:"data:image/webp;base64,UklGRtwCAABXRUJQVlA4TNACAAAvg8MrEQrIbSNJkuS/5VPPRC+WdUQwim2rzacaSP2gABtREw+QYgUt8RAFdRu2lY3aSJJk2BcMEx1pL9VPMP7jP/7jv3/zVCbUDNfOne/2Pb7FcXu659O7Z7n+rvGsnnf6V/aEYnNjKpxO+75itbKifDoyjeF4uplXLf+styaYUDV3Tem0BiOq9ZR+1p2KRO90Ond3r2qLxiPj6Z22FWEQ2dPp7rMuiAXjKRbwH//xH//xH//xH//xH//xH//xH//xH//xH//xH//xH//xH//xH//xH//xH//xH//xH//xH//xH//xH//xH//xH//xH//xH//xH//xH//xH//xH//xH//xH//xH//xH//xH//xH//xH//xH//xH//xH//xH//xH//xH//xH//xH//xH//xH//xH//xH//xH//xH//xH//xH//xH//xH//xH//xH//xH//xH//xH//xH//xH//x338nvsIZ/fwNzqrpb3BmW3+As0v7I5zh3X/lZlk4/zv8H/ny9/6JPZ9TmM9R//3OXVbu3QPqvoUz5IWm+nQ4nd6+hdW7w/lwPndPzz6vWvpZ15Du759V2WBEvZV3bNIjesfm7VXtkQm9Y3Pbv8E3FfmP//iP//iP//iP//iP//iP//iP//iP//iP//iP//iP//iP//iP//iP//iP//iP//iP//iP//iP//iP//iP//iP//iP//iP//iP//iP//iP//iP//iP//iP//iP//iP//iP//iP//iP//iP//iP//iP//iP//iP//iP//iP//iP//iP//iP//iP//iP//iP//iP//iP//iP//iP//iP//iP//iP//iP//iP//iP//iP//iP//gP2fhv8///ZCAW39Pp7dS6WHKPp7NX9A1prpqf9c+IWrHz2fa26XSz+b2mfDrb2wbU7Tzl82m2Z9Syyh5R93yC8R//8R//8d//3Q4=",s:[900,1200],h:[[0.24944, 0.25417, 0.46778, 0.46667, 0], [0.75222, 0.25417, 0.46778, 0.46667, 0], [0.24944, 0.73771, 0.46778, 0.47542, 0], [0.75222, 0.73771, 0.46778, 0.47542, 0]]};
 A.strips.denfeelin={a:"/assets/e/a666c3e957.webp?v=543",s:[600,1800],h:[[0.37417, 0.29944, 0.60167, 0.14778, 0],[0.375, 0.53028, 0.59667, 0.14278, 0],[0.38167, 0.75972, 0.6, 0.14611, 0]]};
 A.strips.dengooddays={a:"/assets/e/29db47dd19.webp?v=543",s:[600,1800],h:[[0.5, 0.30389, 0.65667, 0.14, 0],[0.5, 0.52139, 0.65667, 0.14056, 0],[0.5, 0.73417, 0.65667, 0.14056, 0]]};
@@ -5427,7 +5460,7 @@ A.strips.dencoolkid={a:"/assets/e/aab602c66d.webp?v=543",s:[1200,1800],h:[[0.5, 
 A.strips.dbm01={a:"/assets/dbm01.webp?v=509",s:[600, 1800],h:[[0.5, 0.20611, 0.60333, 0.16444, 0], [0.5, 0.40278, 0.60333, 0.16444, 0], [0.5, 0.59944, 0.60333, 0.16444, 0], [0.5, 0.79556, 0.60333, 0.16444, 0]]};
 A.strips.dbm02={a:"/assets/dbm02.webp?v=509",s:[600, 1800],h:[[0.54667, 0.22, 0.40667, 0.18333, 0], [0.54667, 0.41611, 0.40667, 0.18333, 0], [0.54667, 0.61222, 0.40667, 0.18333, 0], [0.54667, 0.80833, 0.40667, 0.18333, 0]]};
 A.strips.dbm03={a:"/assets/dbm03.webp?v=509",s:[600, 1800],h:[[0.44833, 0.16833, 0.44333, 0.2, 0], [0.44833, 0.38222, 0.44333, 0.2, 0], [0.44833, 0.59556, 0.44333, 0.2, 0], [0.44833, 0.80889, 0.44333, 0.2, 0]]};
-A.strips.dbm04={a:"/assets/dbm04.webp?v=509",s:[1200, 1800],h:[[0.5, 0.5, 1.0, 1.0, 0], [0.49051, 0.12416, 0.3404, 0.24833, 0], [0.48828, 0.49963, 0.41183, 0.46543, 0], [0.49051, 0.87844, 0.3404, 0.24312, 0]],m:[3, 0, 1, 2]};
+A.strips.dbm04={a:"/assets/dbm04l.webp?v=565",s:[1800, 1200],h:[[0.5, 0.5, 1.0, 1.0, 0], [0.12416, 0.50949, 0.24833, 0.3404, 0], [0.49963, 0.51172, 0.46543, 0.41183, 0], [0.87844, 0.50949, 0.24312, 0.3404, 0]],m:[3, 0, 1, 2]};
 A.strips.dbm05={a:"/assets/dbm05.webp?v=509",s:[900, 1800],h:[[0.54018, 0.25319, 0.51403, 0.19643, 0, 48], [0.75383, 0.45695, 0.40816, 0.26722, 0, 48], [0.64031, 0.65848, 0.5102, 0.19579, 0, 48]]};
 A.strips.dbm06={a:"/assets/dbm06.webp?v=509",s:[900, 1800],h:[[0.37755, 0.51977, 0.51531, 0.21429, 0, 16], [0.67602, 0.6926, 0.56122, 0.23597, 0, 16], [0.0523, 0.02966, 0.07908, 0.04018, 0, 35]],m:[0, 1, 0]};
 A.strips.dbm07={a:"/assets/dbm07.webp?v=509",s:[1200, 1800],h:[[0.17333, 0.11694, 0.28, 0.23389, 0], [0.51667, 0.11694, 0.28, 0.23389, 0], [0.86042, 0.11694, 0.27917, 0.23389, 0], [0.13958, 0.37167, 0.27917, 0.23556, 0], [0.48333, 0.37167, 0.28, 0.23556, 0], [0.82667, 0.37167, 0.28, 0.23556, 0], [0.17333, 0.625, 0.28, 0.23556, 0], [0.51667, 0.625, 0.28, 0.23556, 0], [0.86042, 0.625, 0.27917, 0.23556, 0], [0.13958, 0.88222, 0.27917, 0.23556, 0], [0.48333, 0.88222, 0.28, 0.23556, 0], [0.82667, 0.88222, 0.28, 0.23556, 0]]};
@@ -6672,7 +6705,7 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
       { id: 'bm01', label: 'A Day in My Life (4 photos)', hint: 'A Day in My Life', count: 4, widthIn: 2, heightIn: 6, bottomIn: 0, customText: false, tplOnly: true, frames: [{"x": 0.19833, "y": 0.12389, "w": 0.60333, "h": 0.16444, "r": 0.0}, {"x": 0.19833, "y": 0.32056, "w": 0.60333, "h": 0.16444, "r": 0.0}, {"x": 0.19833, "y": 0.51722, "w": 0.60333, "h": 0.16444, "r": 0.0}, {"x": 0.19833, "y": 0.71334, "w": 0.60333, "h": 0.16444, "r": 0.0}] },
       { id: 'bm02', label: 'Last Week’s Shoot (4 photos)', hint: 'Last Week’s Shoot', count: 4, widthIn: 2, heightIn: 6, bottomIn: 0, customText: false, tplOnly: true, frames: [{"x": 0.34334, "y": 0.12834, "w": 0.40667, "h": 0.18333, "r": 0.0}, {"x": 0.34334, "y": 0.32444, "w": 0.40667, "h": 0.18333, "r": 0.0}, {"x": 0.34334, "y": 0.52055, "w": 0.40667, "h": 0.18333, "r": 0.0}, {"x": 0.34334, "y": 0.71666, "w": 0.40667, "h": 0.18333, "r": 0.0}] },
       { id: 'bm03', label: 'Lace Burgundy (4 photos)', hint: 'Lace Burgundy', count: 4, widthIn: 2, heightIn: 6, bottomIn: 0, customText: false, tplOnly: true, frames: [{"x": 0.22667, "y": 0.06833, "w": 0.44333, "h": 0.2, "r": 0.0}, {"x": 0.22667, "y": 0.28222, "w": 0.44333, "h": 0.2, "r": 0.0}, {"x": 0.22667, "y": 0.49556, "w": 0.44333, "h": 0.2, "r": 0.0}, {"x": 0.22667, "y": 0.70889, "w": 0.44333, "h": 0.2, "r": 0.0}] },
-      { id: 'bm04', label: 'iPhone Photo View (4 photos)', hint: 'iPhone Photo View', count: 4, widthIn: 4, heightIn: 6, bottomIn: 0, customText: false, tplOnly: true, frames: [{"x": 0.32031, "y": -0.0, "w": 0.3404, "h": 0.24833, "r": 0.0}, {"x": 0.28236, "y": 0.26692, "w": 0.41183, "h": 0.46543, "r": 0.0}, {"x": 0.32031, "y": 0.75688, "w": 0.3404, "h": 0.24312, "r": 0.0}, {"x": 0.0, "y": 0.0, "w": 1.0, "h": 1.0, "r": 0.0}] },
+      { id: 'bm04', label: 'iPhone Photo View (4 photos)', hint: 'iPhone Photo View', count: 4, widthIn: 6, heightIn: 4, bottomIn: 0, customText: false, tplOnly: true, frames: [{"x": 0.0, "y": 0.33929, "w": 0.24833, "h": 0.3404, "r": 0.0}, {"x": 0.26691, "y": 0.30581, "w": 0.46543, "h": 0.41183, "r": 0.0}, {"x": 0.75688, "y": 0.33929, "w": 0.24312, "h": 0.3404, "r": 0.0}, {"x": 0.0, "y": 0.0, "w": 1.0, "h": 1.0, "r": 0.0}] },
       { id: 'bm05', label: 'Today’s Highlights (3 photos)', hint: 'Today’s Highlights', count: 3, widthIn: 3, heightIn: 6, bottomIn: 0, customText: false, tplOnly: true, frames: [{"x": 0.28317, "y": 0.15498, "w": 0.51403, "h": 0.19643, "r": 0.0}, {"x": 0.54975, "y": 0.32334, "w": 0.40816, "h": 0.26722, "r": 0.0}, {"x": 0.38521, "y": 0.56058, "w": 0.5102, "h": 0.19579, "r": 0.0}] },
       { id: 'bm06', label: 'Story Folder (2 photos)', hint: 'Story Folder', count: 2, widthIn: 3, heightIn: 6, bottomIn: 0, customText: false, tplOnly: true, frames: [{"x": 0.11989, "y": 0.41262, "w": 0.51531, "h": 0.21429, "r": 0.0}, {"x": 0.39541, "y": 0.57461, "w": 0.56122, "h": 0.23597, "r": 0.0}] },
       { id: 'bm07', label: 'Twelve Grid (12 photos)', hint: 'Twelve Grid', count: 12, widthIn: 4, heightIn: 6, bottomIn: 0, customText: false, tplOnly: true, frames: [{"x": 0.03333, "y": -0.0, "w": 0.28, "h": 0.23389, "r": 0.0}, {"x": 0.37667, "y": -0.0, "w": 0.28, "h": 0.23389, "r": 0.0}, {"x": 0.72084, "y": -0.0, "w": 0.27917, "h": 0.23389, "r": 0.0}, {"x": -0.0, "y": 0.25389, "w": 0.27917, "h": 0.23556, "r": 0.0}, {"x": 0.34333, "y": 0.25389, "w": 0.28, "h": 0.23556, "r": 0.0}, {"x": 0.68667, "y": 0.25389, "w": 0.28, "h": 0.23556, "r": 0.0}, {"x": 0.03333, "y": 0.50722, "w": 0.28, "h": 0.23556, "r": 0.0}, {"x": 0.37667, "y": 0.50722, "w": 0.28, "h": 0.23556, "r": 0.0}, {"x": 0.72084, "y": 0.50722, "w": 0.27917, "h": 0.23556, "r": 0.0}, {"x": -0.0, "y": 0.76444, "w": 0.27917, "h": 0.23556, "r": 0.0}, {"x": 0.34333, "y": 0.76444, "w": 0.28, "h": 0.23556, "r": 0.0}, {"x": 0.68667, "y": 0.76444, "w": 0.28, "h": 0.23556, "r": 0.0}] },
@@ -6696,6 +6729,7 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
       { id: 'big5', label: '4x6 (5 photos)', hint: 'one big frame and four small ones', count: 5, widthIn: 4, heightIn: 6, bottomIn: 0, customText: false, tplOnly: true, frames: [{"x":0.0,"y":0.0,"w":0.7,"h":1.0,"r":0},{"x":0.705,"y":0.0,"w":0.29083,"h":0.24944,"r":0},{"x":0.705,"y":0.25167,"w":0.29083,"h":0.24833,"r":0},{"x":0.705,"y":0.50278,"w":0.29083,"h":0.24778,"r":0},{"x":0.705,"y":0.75111,"w":0.29083,"h":0.24889,"r":0}] },
       { id: 'sq4', label: '4x4 (4 photos)', hint: 'four square frames', count: 4, widthIn: 4, heightIn: 4, bottomIn: 0, customText: false, tplOnly: true, frames: [{"x":0.0,"y":0.0,"w":0.5,"h":0.5,"r":0},{"x":0.5,"y":0.0,"w":0.5,"h":0.5,"r":0},{"x":0.0,"y":0.5,"w":0.5,"h":0.5,"r":0},{"x":0.5,"y":0.5,"w":0.5,"h":0.5,"r":0}] },
       { id: 'grid12', label: '4x6 (12 photos)', hint: 'twelve small frames', count: 12, widthIn: 4, heightIn: 6, bottomIn: 0, customText: false, tplOnly: true, frames: [{"x":1e-05,"y":0.0,"w":0.33333,"h":0.22056,"r":0},{"x":0.3375,"y":0.0,"w":0.33333,"h":0.22056,"r":0},{"x":0.675,"y":0.0,"w":0.325,"h":0.22056,"r":0},{"x":1e-05,"y":0.22334,"w":0.33333,"h":0.22111,"r":0},{"x":0.3375,"y":0.22334,"w":0.33333,"h":0.22111,"r":0},{"x":0.675,"y":0.22334,"w":0.325,"h":0.22111,"r":0},{"x":1e-05,"y":0.44667,"w":0.33333,"h":0.22111,"r":0},{"x":0.3375,"y":0.44667,"w":0.33333,"h":0.22111,"r":0},{"x":0.675,"y":0.44667,"w":0.325,"h":0.22111,"r":0},{"x":1e-05,"y":0.67056,"w":0.33333,"h":0.22,"r":0},{"x":0.3375,"y":0.67056,"w":0.33333,"h":0.22,"r":0},{"x":0.675,"y":0.67056,"w":0.325,"h":0.22,"r":0}] },
+      { id: 'twin8', label: '4x6 (8 photos)', hint: 'two strips, four photos each', count: 8, widthIn: 4, heightIn: 6, bottomIn: 0, customText: false, tplOnly: true, frames: [{"x":0.12,"y":0.06805,"w":0.22792,"h":0.20528,"r":0},{"x":0.12,"y":0.2875,"w":0.22792,"h":0.20528,"r":0},{"x":0.12,"y":0.50694,"w":0.22792,"h":0.20556,"r":0},{"x":0.12,"y":0.72667,"w":0.22792,"h":0.20528,"r":0},{"x":0.65208,"y":0.06805,"w":0.22792,"h":0.20528,"r":0},{"x":0.65208,"y":0.2875,"w":0.22792,"h":0.20528,"r":0},{"x":0.65208,"y":0.50694,"w":0.22792,"h":0.20556,"r":0},{"x":0.65208,"y":0.72667,"w":0.22792,"h":0.20528,"r":0}] },
       { id: 'luxe5', label: 'Luxe 5 (5 photos)', hint: 'one centre frame and four side frames', count: 5, widthIn: 6, heightIn: 4, bottomIn: 0, customText: false, tplOnly: true, frames: [{"x":0.12833,"y":0.28917,"w":0.24333,"h":0.42167,"r":0},{"x":0.5,"y":0,"w":0.25,"h":0.5,"r":0},{"x":0.75,"y":0,"w":0.25,"h":0.5,"r":0},{"x":0.5,"y":0.5,"w":0.25,"h":0.5,"r":0},{"x":0.75,"y":0.5,"w":0.25,"h":0.5,"r":0}] },
     ],
 
@@ -6804,7 +6838,7 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
       { id: 'denblack3x6', label: 'Black Border', paint: 'strips', art: true, counts: [4], noHeader: true, ownDate: true, lockBg: true, bg: '#000000', frame: '#000000', accent: 'ink', sample: true, ar: 1 / 2 },
       { id: 'denransom3x6', label: 'Den Collective Ransom', paint: 'strips', art: true, counts: [4], noHeader: true, ownDate: true, lockBg: true, bg: '#FFFFFF', frame: '#000000', accent: 'ink', sample: true, ar: 1 / 2 },
       { id: 'denfull3x6', label: 'Full Frame Wide', paint: 'strips', art: true, counts: [3], noHeader: true, ownDate: true, lockBg: true, bg: '#FFFFFF', frame: '#000000', accent: 'ink', sample: true, ar: 1 / 2 },
-      { id: 'dentwin4x6', label: 'Polka Dot Twin Strips', paint: 'strips', art: true, layouts: ['six'], noHeader: true, ownDate: true, lockBg: true, bg: '#F4F0E8', frame: '#000000', accent: 'ink', sample: true, ar: 2 / 3 },
+      { id: 'dentwin4x6', label: 'Polka Dot Twin Strips', paint: 'strips', art: true, layouts: ['twin8'], noHeader: true, ownDate: true, lockBg: true, bg: '#F4F0E8', frame: '#000000', accent: 'ink', sample: true, ar: 2 / 3 },
       { id: 'dengrid3x4', label: 'Grid', paint: 'strips', art: true, counts: [4], noHeader: true, ownDate: true, lockBg: true, bg: '#000000', frame: '#000000', accent: 'ink', sample: true, ar: 3 / 4, hin: 4 },
       { id: 'vintbooth', label: 'Vintage Booth', paint: 'strips', art: true, counts: [4], noHeader: true, ownDate: true, lockBg: true, bg: '#FFFFFF', frame: '#000000', accent: 'ink', ar: 356 / 1800, autoFilter: 'vintage' },
       { id: 'y2kpc', label: 'Y2K Computer', paint: 'strips', art: true, counts: [4], noHeader: true, ownDate: true, lockBg: true, bg: '#3C8DE0', frame: '#1A1A1A', accent: 'ink' },
@@ -6929,7 +6963,7 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
     uploadMode: false,
     running: false,
     cancel: false,
-    activeSlot: -1, retakeSlot: -1, previewing: false, previewIdx: -1,
+    activeSlot: -1, retakeSlot: -1, rvFocus: -1, rvIdx: -1, previewing: false, previewIdx: -1,
     pendingSlots: [],
     finalBlob: null,
     finalUrl: null,
@@ -7217,7 +7251,10 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
     const diff = Math.abs(r - a) > 0.03; g.hidden = !diff;
     if (diff) { if (r > a) { g.style.width = '100%'; g.style.height = (a / r * 100).toFixed(2) + '%'; } else { g.style.height = '100%'; g.style.width = (r / a * 100).toFixed(2) + '%'; } }
   }
+  /* v570: was an event launched WHEN the photos were taken? Stamped at capture, so closing the event later never changes it. */
+  function capStamp(force) { try { if (state.capTag && !force) return; const n = (typeof eventName === 'function') ? eventName() : ''; state.capTag = { on: !!n, id: (window.denEvent && window.denEvent.id) || '', name: n || '', at: Date.now() }; } catch (e) { /* ignore */ } }
   function enterCapture() {
+    capStamp();
     try { tlEnforce('capture'); } catch (e) { /* ignore */ }   // v536: camera shape + slots come from the locked template
     const g = geometry(currentLayout(), outDpi());
     const grid = $('captureGrid');
@@ -8151,9 +8188,9 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
     return { pal, lut };
   }
 
-  function gifQuant(d, w, h, lut, out) {
+  function gifQuant(d, w, h, lut, out, dyn) {
     for (let y = 0, k = 0; y < h; y++) for (let x = 0; x < w; x++, k++) {
-      const i = k * 4, t = (GIF_BAYER[(y & 3) * 4 + (x & 3)] - 7.5) * 2;
+      const i = k * 4, t = dyn && !dyn[k] ? 0 : (GIF_BAYER[(y & 3) * 4 + (x & 3)] - 7.5) * 2;   /* v565: the unchanging template is never dithered, only the moving photo pixels */
       let r = d[i] + t, g = d[i + 1] + t, b = d[i + 2] + t;
       r = r < 0 ? 0 : r > 255 ? 255 : r; g = g < 0 ? 0 : g > 255 ? 255 : g; b = b < 0 ? 0 : b > 255 ? 255 : b;
       out[k] = lut[((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3)];
@@ -8201,7 +8238,7 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
 
   /** The Live Photo sheet: ONE looping animated GIF (about 3.5 s) of two identical moving strips, same template / filter / stickers / text as the static sheet. */
   async function buildLiveStrip() {
-    const token = ++state.liveToken, L = CONFIG.live, ldpi = Math.min(L.dpi, 420 / (currentLayout().widthIn || CONFIG.strip.widthIn), 1500 / (currentLayout().heightIn || CONFIG.strip.heightIn));
+    const token = ++state.liveToken, L = CONFIG.live, ldpi = Math.min(260, 780 / (currentLayout().widthIn || CONFIG.strip.widthIn), 1500 / (currentLayout().heightIn || CONFIG.strip.heightIn));   /* v565: higher GIF resolution so the template art stays crisp */
     state.liveBlob = null; state.liveExt = ''; state.bundle = null;
     if (!state.photos.some((p) => p && p.frames && p.frames.length > 1)) return;   // e.g. uploaded photos: static only
     try {
@@ -8214,7 +8251,9 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
           ? { id: `live${i}-${k}${panOk(p.pan) ? '~' + panKey(p.pan) : ''}`, canvas: panCanvas(p.frames[Math.min(k, p.frames.length - 1)], p.pan) } : adjPhoto({ id: p.id, canvas: p.canvas, pan: p.pan })));
         renderStrip(work, ldpi, { photos });
         const f = document.createElement('canvas'); f.width = W; f.height = H;
-        const fx = f.getContext('2d'); fx.imageSmoothingQuality = 'high'; fx.drawImage(work, 0, 0, W, H);
+        const fx = f.getContext('2d'); fx.imageSmoothingQuality = 'high';
+        if (Math.abs(work.width - W) <= 1 && Math.abs(work.height - H) <= 1) { fx.fillStyle = CONFIG.sheet.bg; fx.fillRect(0, 0, W, H); fx.drawImage(work, 0, 0); }   /* v565: 1:1, never a sub-pixel resample of the template */
+        else fx.drawImage(work, 0, 0, W, H);
         seq.push(f);
         await sleep(0);
         if (token !== state.liveToken) return;
@@ -8232,16 +8271,24 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
       let delay; for (;;) { delay = Math.max(4, Math.min(12, Math.round(L.gifMs / order.length / 10))); if (order.length * delay * 10 <= 4000 || order.length <= 8) break; order = order.filter((_, i) => i % 2 === 0); }
       // one shared 255-colour palette for the whole animation
       const hist = new Uint32Array(32768), every = Math.max(1, Math.ceil(seq.length / 10));
+      const dyn = new Uint8Array(N); let d0 = null;
+      for (let i = 0; i < seq.length; i += every) {
+        const d = frameData(i);
+        if (!d0) d0 = new Uint8ClampedArray(d);
+        else for (let p = 0; p < N; p++) { const o = p * 4; if (Math.abs(d[o] - d0[o]) + Math.abs(d[o + 1] - d0[o + 1]) + Math.abs(d[o + 2] - d0[o + 2]) > 3) dyn[p] = 1; }
+        await sleep(0); if (token !== state.liveToken) return;
+      }
       for (let i = 0; i < seq.length; i += every) {
         const d = frameData(i);
         for (let p = 0; p < N; p += 5) hist[((d[p * 4] >> 3) << 10) | ((d[p * 4 + 1] >> 3) << 5) | (d[p * 4 + 2] >> 3)]++;
         await sleep(0); if (token !== state.liveToken) return;
       }
+      if (d0) for (let p = 0; p < N; p += 2) if (!dyn[p]) hist[((d0[p * 4] >> 3) << 10) | ((d0[p * 4 + 1] >> 3) << 5) | (d0[p * 4 + 2] >> 3)] += 3;   // template colours get palette priority
       const { pal, lut } = gifPalette(hist), gif = gifBuilder(SW, FH, pal), cache = new Map();
       let prev = null;
       for (const i of order) {
         let idx = cache.get(i);
-        if (!idx) { idx = new Uint8Array(N); gifQuant(frameData(i), SW, FH, lut, idx); cache.set(i, idx); }
+        if (!idx) { idx = new Uint8Array(N); gifQuant(frameData(i), SW, FH, lut, idx, dyn); cache.set(i, idx); }
         if (!prev) gif.add(0, 0, SW, FH, idx, delay);
         else {                                                  // only the changed rectangle is stored; unchanged pixels are transparent
           let x0 = SW, y0 = FH, x1 = -1, y1 = -1;
@@ -8662,9 +8709,9 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
     try { return await countdownRun(sec, onLast); } finally { state.counting = false; HI5.n = 0; }
   }
   async function countdownRun(sec, onLast) {
-    if (!(sec >= 1)) { try { if (onLast) onLast(); } catch (e) { /* optional */ } return true; }          // timer Off: no numbers, straight to the shot
+    if (!(sec >= 1)) { await blink(); try { if (onLast) onLast(); } catch (e) { /* optional */ } return true; }          // timer Off: no numbers, straight to the shot
     for (let n = sec; n >= 1; n--) {
-      showCount(n);
+      showCount(n); blink();
       try { if (window.DenSfx && DenSfx.countTick) DenSfx.countTick(n === 1); } catch (e) { /* sound is optional */ }
       if (n === 1 && onLast) onLast();
       for (let t = 0; t < 1000; t += 100) {
@@ -8676,10 +8723,43 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
     return true;
   }
 
+  /* v573: per-shot preview time and rear-camera torch blink, both kept on this device */
+  const pref = (k, v) => { try { if (v !== undefined) localStorage.setItem(k, v); return localStorage.getItem(k); } catch (e) { return null; } };
+  const PV = { sec: Math.min(20, Math.max(1, parseInt(pref('den.eachSec'), 10) || 3)), blink: pref('den.blink') === '1' };
+  { const r = $('camsEach'), o = $('camsEachOut'), b = $('camsBlink');
+    r.value = PV.sec; o.textContent = PV.sec + 's'; b.checked = PV.blink;
+    r.addEventListener('input', () => { PV.sec = +r.value; o.textContent = r.value + 's'; pref('den.eachSec', r.value); });
+    b.addEventListener('change', () => { PV.blink = b.checked; pref('den.blink', b.checked ? '1' : '0'); }); }
+  let torchQ = Promise.resolve();
+  function blink() {
+    if (!PV.blink) return torchQ;
+    torchQ = torchQ.then(async () => {
+      try {
+        const t = state.stream && state.stream.getVideoTracks()[0];
+        if (!t || !t.getCapabilities || !t.getCapabilities().torch || t.getSettings().facingMode !== 'environment') return;
+        try { await t.applyConstraints({ advanced: [{ torch: true }] }); await sleep(150); }
+        finally { await t.applyConstraints({ advanced: [{ torch: false }] }); }
+      } catch (e) { /* no torch: carry on without it */ }
+    });
+    return torchQ;
+  }
+  async function showShot(idx) {
+    const p = state.photos[idx], c = p && p.canvas; if (!c || p.online) { await sleep(CONFIG.camera.pauseAfterShotMs); return; }
+    const d = document.createElement('div'), v = document.createElement('canvas'), x = document.createElement('button'), k = Math.min(1, 1600 / Math.max(c.width, c.height));
+    d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Photo ' + (idx + 1));
+    d.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:#05070B;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))';
+    v.width = Math.round(c.width * k); v.height = Math.round(c.height * k); v.getContext('2d').drawImage(c, 0, 0, v.width, v.height);
+    v.style.cssText = 'flex:1;min-height:0;width:100%;object-fit:contain';
+    x.type = 'button'; x.textContent = 'Stop'; x.style.cssText = 'min-height:44px;padding:0 28px;border-radius:999px;border:1px solid #4A5D7A;background:#121824;color:#FFFFFF';
+    x.onclick = () => { state.cancel = true; };
+    d.append(v, x); document.body.appendChild(d);
+    try { const end = Date.now() + PV.sec * 1000; while (Date.now() < end && !state.cancel) await sleep(100); } finally { d.remove(); }
+  }
+
   /** Auto-capture: runs the countdown + shot for each slot in turn, no extra clicks needed. */
   async function runSequence(indices) {
     if (state.running || state.camStatus !== 'ready') return;
-    state.running = true; state.cancel = false;
+    state.running = true; state.cancel = false; document.documentElement.classList.add('den-shooting'); try { capStamp(!state.photos.some(Boolean)); } catch (e) { /* ignore */ }
     let live = null;
     setLight(true);                                  // light ramps up before the first countdown ends
     try {
@@ -8697,14 +8777,68 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
           if (p && frames.length && !p.online && !(p.frames && p.frames.__duo)) p.frames = frames;
           try { if (window.DenBooth) DenBooth.frames(idx, frames); } catch (e) { /* the online booth is optional */ }
           try { if (window.DenGroupCap) DenGroupCap.frames(idx, frames); } catch (e) { /* the group booth is optional */ }
-        } else await sleep(CONFIG.camera.pauseAfterShotMs);
+        }
+        await showShot(idx);
+        if (state.cancel) break;
       }
     } finally {
       if (live) live.stop();
-      state.running = false; state.activeSlot = -1; state.cancel = false;
+      state.running = false; state.activeSlot = -1; state.cancel = false; document.documentElement.classList.remove('den-shooting');
       setLight(false);
       showCount(null); renderSlots(); updateCaptureUI();
+      try { rvAfterSequence(indices); } catch (e) { /* the review step is optional */ }
     }
+  }
+
+  /* ---- Post-capture review: every shot on its own, swipe / scroll sideways (no arrow buttons), Retake the centred shot or confirm all ---- */
+  let rvUrls = [];
+  function rvBuild() {
+    let d = $('rvOv'); if (d) return d;
+    d = document.createElement('div'); d.id = 'rvOv'; d.className = 'rv'; d.hidden = true; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', 'Review your shots');
+    d.innerHTML = '<div class="rv-top"><strong class="rv-ind" id="rvInd" role="status" aria-live="polite"></strong><div class="rv-dots" id="rvDots" aria-hidden="true"></div></div>' +
+      '<div class="rv-track" id="rvTrack" tabindex="0" aria-label="Your shots. Swipe sideways to look at each one."></div>' +
+      '<div class="rv-act"><button type="button" class="rv-btn rv-retake" id="rvRetake">Retake</button><button type="button" class="rv-btn rv-ok" id="rvOk">Looks good<small>Edit my strip</small></button></div>';
+    document.body.appendChild(d);
+    const tr = d.querySelector('#rvTrack'); let raf = 0;
+    const cur = () => { const items = tr.children; if (!items.length) return 0; const mid = tr.scrollLeft + tr.clientWidth / 2; let best = 0, bd = 1e9; for (let i = 0; i < items.length; i++) { const dd = Math.abs(items[i].offsetLeft + items[i].offsetWidth / 2 - mid); if (dd < bd) { bd = dd; best = i; } } return best; };
+    const sync = () => { raf = 0; const i = cur(); if (i !== state.rvIdx) { state.rvIdx = i; rvPaintInd(); } };
+    tr.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(sync); }, { passive: true });
+    $('rvRetake').addEventListener('click', () => {
+      const i = state.rvIdx >= 0 ? state.rvIdx : cur(); state.rvFocus = i; rvClose(); redo(i);
+    });
+    $('rvOk').addEventListener('click', () => { state.rvFocus = -1; rvClose(); try { $('toEditBtn').click(); } catch (e) { /* ignore */ } });
+    return d;
+  }
+  function rvPaintInd() {
+    const n = state.photos.length, i = Math.max(0, state.rvIdx);
+    $('rvInd').textContent = 'Photo ' + (i + 1) + ' of ' + n;
+    $('rvRetake').textContent = 'Retake';
+    const ds = $('rvDots').children; for (let k = 0; k < ds.length; k++) ds[k].classList.toggle('on', k === i);
+    const items = $('rvTrack').children; for (let k = 0; k < items.length; k++) items[k].classList.toggle('is-on', k === i);
+  }
+  function rvClose() { const d = $('rvOv'); if (d) d.hidden = true; rvUrls.forEach((u) => { try { URL.revokeObjectURL(u); } catch (e) { /* ignore */ } }); rvUrls = []; if ($('rvTrack')) $('rvTrack').innerHTML = ''; }
+  function rvOpen(start) {
+    const d = rvBuild(), tr = $('rvTrack'), dots = $('rvDots'), n = state.photos.length;
+    tr.innerHTML = ''; dots.innerHTML = ''; rvUrls = [];
+    state.photos.forEach((p, i) => {
+      const it = document.createElement('div'); it.className = 'rv-item';
+      const im = document.createElement('img'); im.alt = 'Photo ' + (i + 1) + ' of ' + n; im.decoding = 'async'; im.draggable = false;
+      const c = p && p.canvas; if (c) { const k = Math.min(1, 1000 / Math.max(c.width, c.height)); if (k < 1) { const t = document.createElement('canvas'); t.width = Math.round(c.width * k); t.height = Math.round(c.height * k); t.getContext('2d').drawImage(c, 0, 0, t.width, t.height); im.src = t.toDataURL('image/jpeg', 0.9); } else im.src = c.toDataURL('image/jpeg', 0.92); im.style.aspectRatio = c.width + ' / ' + c.height; }
+      it.appendChild(im); tr.appendChild(it);
+      const dt = document.createElement('i'); dots.appendChild(dt);
+    });
+    d.hidden = false; state.rvIdx = -1;
+    const go = Math.max(0, Math.min(n - 1, start | 0));
+    const place = () => { const it = tr.children[go]; if (!it) return; tr.style.scrollBehavior = 'auto'; tr.scrollLeft = it.offsetLeft - (tr.clientWidth - it.offsetWidth) / 2; state.rvIdx = go; rvPaintInd(); };
+    place(); requestAnimationFrame(place);
+    try { $('rvOk').focus({ preventScroll: true }); } catch (e) { /* ignore */ }
+  }
+  function rvAfterSequence(indices) {
+    if (state.uploadMode || state.screen !== 'capture' || emptySlots().length || state.retakeSlot >= 0) { return; }
+    if (state.photos.some((p) => p && p.online)) return;
+    const back = state.rvFocus >= 0 ? state.rvFocus : (indices.length === 1 ? indices[0] : 0);
+    state.rvFocus = -1;
+    rvOpen(back);
   }
 
   /* Fallback when no camera is available: fill slots from the device's photos. */
@@ -9067,7 +9201,23 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
   }
 
   const filterCache = new Map();
+  /* v563: Set up your layout slot placeholders. A slot with no real sample shot is painted INSIDE the strip like a photo (colour block + number at the slot's exact size / shape / rotation), so the template's own foreground (ribbons, stickers, borders, depth) is drawn on top and stays intact. */
+  const phCache = new Map();
+  function phCanvas(photo, w, h) {
+    const nv = document.documentElement.hasAttribute('data-navy') ? 'n' : '', key = photo.id + '|' + w + 'x' + h + nv; let c = phCache.get(key); if (c) return c;
+    c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h));
+    const x = c.getContext('2d'), m = Math.min(c.width, c.height) * (photo.ph.top ? 0.4 : 1), cx = c.width / 2, cy = photo.ph.top ? c.height * 0.17 : c.height / 2;   /* a full-canvas backdrop slot: its number sits in the free top band, not behind the centre window */
+    x.fillStyle = photo.ph.color; x.fillRect(0, 0, c.width, c.height);
+    const g = x.createLinearGradient(0, c.height * 0.55, 0, c.height); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.12)'); x.fillStyle = g; x.fillRect(0, 0, c.width, c.height);
+    x.strokeStyle = 'rgba(255,255,255,.18)'; x.lineWidth = 1; x.strokeRect(.5, .5, c.width - 1, c.height - 1);
+    const n = String(photo.ph.n);
+    if (nv) { const d = Math.max(10, Math.min(m * 0.44, c.width * 0.5)); x.beginPath(); x.arc(cx, cy, d / 2, 0, Math.PI * 2); x.fillStyle = 'rgba(3,18,33,.9)'; x.fill(); x.lineWidth = Math.max(1, d / 40); x.strokeStyle = 'rgba(165,205,255,.42)'; x.stroke(); x.fillStyle = '#FFFFFF'; x.font = '700 ' + Math.round(d * 0.58) + 'px system-ui,-apple-system,Segoe UI,sans-serif'; }
+    else { x.fillStyle = '#fffaf0'; x.shadowColor = 'rgba(0,0,0,.35)'; x.shadowBlur = Math.max(1, m * 0.03); x.shadowOffsetY = 1; x.font = '700 ' + Math.round(Math.max(10, Math.min(m * 0.44, 84))) + 'px system-ui,-apple-system,Segoe UI,sans-serif'; }
+    x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(n, cx, cy + m * 0.01);
+    if (phCache.size > 160) phCache.clear(); phCache.set(key, c); return c;
+  }
   function filteredPhoto(photo, w, h, filter) {
+    if (photo && photo.ph) return phCanvas(photo, w, h);
     const L = state.lensId && photo.lens && photo.lens.id === state.lensId ? photo.lens : null;
     const key = `${photo.id}|${w}x${h}|${filter.id}|${L ? L.id : ''}`;
     if (filterCache.has(key)) return filterCache.get(key);
@@ -9970,6 +10120,7 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
   }
   const hirCover = new Map();
   function hirPhoto(p, w, h) {          // crop the shot to fill the camera screen (cover), never stretch it
+    if (p && p.ph) return p;
     const key = p.id + '|' + w + 'x' + h; let c = hirCover.get(key);
     if (!c) { c = (Math.abs(p.canvas.width / p.canvas.height / (w / h) - 1) > 0.02 && duoCanvas(p, w, h)) || null; if (!c) { c = document.createElement('canvas'); c.width = w; c.height = h; drawCover(c.getContext('2d'), p.canvas, p.canvas.width, p.canvas.height, 0, 0, w, h, false); } if (hirCover.size > 40) hirCover.clear(); hirCover.set(key, c); }
     return { id: 'hir' + key, canvas: c };
@@ -10152,7 +10303,7 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
         const w = r[2] * AW + 3, h = r[3] * AH + 3, ow = Math.ceil(r[2] * g.W) + 3, oh = Math.ceil(r[3] * g.H) + 3, pi = S.m ? S.m[i] : i, p = v.photos[pi];
         if (!S.m || S.m.indexOf(pi) === i) recF(pi, r[0] * g.W - r[2] * g.W / 2, r[1] * g.H - r[3] * g.H / 2, r[2] * g.W, r[3] * g.H, r[4] * 180 / Math.PI, r[5] ? r[5] * g.W / AW : 0);
         ctx.save(); ctx.translate(r[0] * g.W, r[1] * g.H); ctx.scale(g.W / AW, g.H / AH); ctx.rotate(r[4]);
-        if (r[5]) { ctx.beginPath(); rr(ctx, -w / 2, -h / 2, w, h, r[5] + 1.5); ctx.clip(); }
+        ctx.beginPath(); if (r[5]) rr(ctx, -w / 2, -h / 2, w, h, r[5] + 1.5); else ctx.rect(-w / 2, -h / 2, w, h); ctx.clip();   /* v565: live / GIF frames stay strictly inside the cutout, the template art is composited above */
         if (p) ctx.drawImage(filteredPhoto(hirPhoto(p, ow, oh), ow, oh, sfx ? getFilter(sfx[pi] || 'original') : filter), -w / 2, -h / 2, w, h);
         else { ctx.fillStyle = '#E2DCCD'; ctx.fillRect(-w / 2, -h / 2, w, h); }
         ctx.restore();
@@ -11952,7 +12103,7 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
   function resetAll() {
     stopCamera(); warmDrop();
     if (state.finalUrl) URL.revokeObjectURL(state.finalUrl);
-    state.finalUrl = null; state.finalBlob = null; state.sheetBlob = null; state.bundle = null; state.bundleApplied = null; state.galleryPromise = null; state.galleryUrl = ''; state.assetsPromise = null; state.shareBufP = null; state.sessionId = ''; if (state.peer) { try { state.peer.destroy(); } catch (e) { /* ignore */ } state.peer = null; }
+    state.finalUrl = null; state.finalBlob = null; state.sheetBlob = null; state.bundle = null; state.bundleApplied = null; state.galleryPromise = null; state.galleryUrl = ''; state.assetsPromise = null; state.shareBufP = null; state.sessionId = ''; state.capTag = null; if (state.peer) { try { state.peer.destroy(); } catch (e) { /* ignore */ } state.peer = null; }
     state.liveBlob = null; state.liveExt = ''; state.livePromise = null; state.liveToken++; try { lvReset(); } catch (e) { /* ignore */ }
     state.layoutId = CONFIG.defaults.layout; state.delay = CONFIG.defaults.delay; state.tplFlow = null; state.lockedTpl = null; tlSave(); window.__denPick = null;
     state.hQuotes = null; state.photos = []; state.photoSeq = 0; state.activeSlot = -1; state.retakeSlot = -1; state.previewing = false; state.previewIdx = -1; if (typeof closePhotoPreview === 'function') closePhotoPreview(); state.running = false;
@@ -12081,7 +12232,7 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
     const liveExpected = !!state.livePromise && state.photos.some((p) => p && p.frames && p.frames.length > 1);
     const meta = { photos: photoN, live: liveExpected, ar, pars, files: (hasStrip ? 3 : 0) + photoN + (liveExpected ? 1 : 0) };
     const ac = typeof AbortController === 'function' ? new AbortController() : null, to = setTimeout(() => { try { ac && ac.abort(); } catch (e) { /* ignore */ } }, 8000);
-    let r; try { r = await shareFetch('/create', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ event: eventName(), meta }), signal: ac ? ac.signal : undefined }); } finally { clearTimeout(to); }
+    let r; try { r = await shareFetch('/create', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ event: (state.capTag && state.capTag.name) || eventName(), capturedAt: (state.capTag && state.capTag.at) || undefined, meta }), signal: ac ? ac.signal : undefined }); } finally { clearTimeout(to); }
     const c = await r.json().catch(() => ({})); if (!r.ok || !c.ok || !c.token) throw new Error('share_create_' + r.status);
     state.shareExp = c.expires_at;
     const put = async (kind, i, name, type, buf) => {
@@ -12120,7 +12271,7 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
   }
   function qrPrepare(force) {
     if (!eventName()) return null;
-    if (force || !state.galleryPromise) state.galleryPromise = startShare().then((u) => { state.galleryUrl = u; return u; }).catch((e) => { state.galleryPromise = null; throw e; });
+    if (force || !state.galleryPromise) state.galleryPromise = startShare().then((u) => { state.galleryUrl = u; if (state.shareServer && state.sessionId) archAttachShare(state.sessionId, u); return u; }).catch((e) => { state.galleryPromise = null; throw e; });
     return state.galleryPromise;
   }
   let qrOpener = null;
@@ -12347,7 +12498,8 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
     const thumb = (await shrinkBlob(a.strip, 520, 0.78)) || null;
     const photos = []; for (const b of (a.photos || [])) { photos.push(smaller(await shrinkBlob(b, 1600, 0.86), b)); }
     const keepLive = live ? live.blob : (prev && prev.live) || null, keepExt = live ? live.ext : (prev && prev.liveExt) || '';
-    return archWrite(owner, { id, owner, name: `${base}.${extOf(strip)}`, blob: strip, thumb, photos, live: keepLive, liveExt: keepExt, event: ev, size: 0, draft: !!draft, ts: prev ? prev.ts : Date.now() });
+    const tg = archTag(prev, ev);
+    return archWrite(owner, Object.assign({ id, owner, name: `${base}.${extOf(strip)}`, blob: strip, thumb, photos, live: keepLive, liveExt: keepExt, event: tg.event, size: 0, draft: !!draft, ts: prev ? prev.ts : Date.now() }, tg.f));
   }
   async function savePhotoFor(owner, blob, name) { return saveSessionFor(owner, { strip: blob, photos: [] }, null); }
   /** Adds the live GIF / video to a session that is already saved. */
@@ -12357,6 +12509,71 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
     return archWrite(owner, Object.assign({}, rec, { live: live.blob, liveExt: live.ext || 'gif' }));
   }
   function archRefreshUi() { try { if (!$('acctPanel').hidden) renderGallery(); } catch (e) { /* ignore */ } }
+
+  /* ---------- v570: Photo Archive guest QR, bound to whether an event was launched WHEN the photo was captured (not whether it is still running) ----------
+     Each saved session carries capturedDuringEvent / eventId / capturedAt / qrExpiresAt (= capturedAt + 24 h). The QR shows for the whole 24 h even after the event is closed,
+     then reads "Expired (24h limit)" and the server refuses the link (HTTP 410). Sessions captured on the normal booth never get a QR. Nothing here touches login, cookies or tokens. */
+  const QR_MS = 24 * 3600e3;
+  function archTag(prev, ev) {
+    if (prev && prev.capturedAt) { const f = { capturedDuringEvent: !!prev.capturedDuringEvent, eventId: prev.eventId || '', capturedAt: prev.capturedAt, qrExpiresAt: prev.qrExpiresAt || 0, qrUrl: prev.qrUrl || '' }; if (!f.qrUrl && f.capturedDuringEvent && state.shareServer && state.galleryUrl) f.qrUrl = state.galleryUrl; return { event: prev.event || ev, f }; }
+    const c = state.capTag || { on: !!ev, id: (window.denEvent && window.denEvent.id) || '', name: ev, at: Date.now() };
+    return { event: c.name || ev, f: { capturedDuringEvent: !!c.on, eventId: c.on ? c.id : '', capturedAt: c.at, qrExpiresAt: c.on ? c.at + QR_MS : 0, qrUrl: c.on && state.shareServer && state.galleryUrl ? state.galleryUrl : '' } };
+  }
+  function archQrInfo(p) {                                                  // sessions saved before v570 have no tag: a named event means it was captured during an event
+    const legacy = p.capturedDuringEvent === undefined, on = legacy ? !!p.event : p.capturedDuringEvent === true; if (!on) return { on: false };
+    const at = p.capturedAt || p.ts || 0, exp = p.qrExpiresAt || (at + QR_MS); return { on: true, at, exp, expired: Date.now() > exp, url: p.qrUrl || '' };
+  }
+  async function archAttachShare(sid, url) {
+    try { const owner = archOwner(); await archRun(async () => { const rec = (await listPhotos(owner)).find((p) => p.id === sid); if (!rec || rec.qrUrl === url) return; await archWrite(owner, Object.assign({}, rec, { qrUrl: url })); }); archRefreshUi(); } catch (e) { /* the QR is rebuilt when the session is opened */ }
+  }
+  const ARCH_SHARING = new Map();
+  /** Makes the guest link for a saved session that does not have one yet (event ended before anyone opened the QR). Only inside the 24 h window; the server anchors the expiry to capturedAt. */
+  function archEnsureShare(rec, info) {
+    if (ARCH_SHARING.has(rec.id)) return ARCH_SHARING.get(rec.id);
+    const job = (async () => {
+      const ph = rec.photos || [], meta = { photos: Math.min(40, ph.length), live: !!rec.live, ar: 0, pars: [], files: 1 + Math.min(40, ph.length) + (rec.live ? 1 : 0) };
+      const r = await shareFetch('/create', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ event: rec.event || '', capturedAt: info.at, meta }) });
+      const c = await r.json().catch(() => ({})); if (!r.ok || !c.ok || !c.token) throw new Error('share_create_' + r.status);
+      const put = async (kind, i, name, type, blob) => { const buf = await blobBuf(blob); for (let k = 0; k < 3; k++) { try { const x = await shareFetch(`/${c.token}/f/${kind}/${i}`, { method: 'PUT', headers: { 'X-Share-Key': c.key, 'X-Share-Name': name, 'Content-Type': type }, body: buf }); if (x.ok) return true; if ([403, 410, 413, 415].includes(x.status)) return false; } catch (e) { /* retry */ } await sleep(700 * (k + 1)); } return false; };
+      const st = rec.blob.type === 'image/png' ? 'png' : 'jpg'; if (!(await put(st === 'png' ? 'strip' : 'strip-web', 0, 'photo-strip.' + st, st === 'png' ? 'image/png' : 'image/jpeg', rec.blob))) throw new Error('share_put');
+      for (let i = 0; i < Math.min(40, ph.length); i++) await put('photo', i, `photo-${i + 1}.jpg`, 'image/jpeg', ph[i]);
+      if (rec.live) await put('live', 0, `live.${rec.liveExt || 'gif'}`, MIME[rec.liveExt || 'gif'] || 'image/gif', rec.live);
+      for (let k = 0; k < 3; k++) { try { const x = await shareFetch(`/${c.token}/done`, { method: 'POST', headers: { 'X-Share-Key': c.key } }); if (x.ok || [403, 410].includes(x.status)) break; } catch (e) { /* retry */ } await sleep(600 * (k + 1)); }
+      const url = `${location.origin}/?archive=${c.token}`; await archAttachShare(rec.id, url); rec.qrUrl = url; return url;
+    })().finally(() => ARCH_SHARING.delete(rec.id));
+    ARCH_SHARING.set(rec.id, job); return job;
+  }
+  function qrCanvas(url) {                                                   // local encoder: pure black modules on a pure white 4-module quiet zone
+    const q = window.qrcode(0, 'M'); q.addData(url); q.make();
+    const n = q.getModuleCount(), m = 4, dpr = Math.max(1, Math.min(3, window.devicePixelRatio || 1)), sc = Math.max(4, Math.floor((300 * dpr) / (n + 2 * m))), cv = document.createElement('canvas'); cv.width = cv.height = (n + 2 * m) * sc;
+    const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height); x.fillStyle = '#000';
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) x.fillRect((c + m) * sc, (r + m) * sc, sc, sc);
+    cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'QR code for your Photo Archive'); return cv;
+  }
+  const qrWhen = (t) => { try { return new Date(t).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }); } catch (e) { return ''; } };
+  /** Builds the QR card at the top of an opened archive session. Returns null for sessions captured on the normal booth. */
+  function archQrSection(rec, host) {
+    const info = archQrInfo(rec); if (!info.on) return null;
+    const sec = document.createElement('section'); sec.className = 'bd-sec bd-qrbox'; const h = document.createElement('h3'); h.textContent = 'Guest QR code'; sec.append(h);
+    const body = document.createElement('div'); body.className = 'bd-qrbody'; sec.append(body);
+    const line = (cls, text) => { const p = document.createElement('p'); p.className = cls; p.textContent = text; return p; };
+    const render = () => {
+      body.textContent = ''; const cur = archQrInfo(rec);
+      if (cur.expired) { const b = document.createElement('div'); b.className = 'bd-qrx'; const t = document.createElement('strong'); t.textContent = 'Expired (24h limit)'; b.append(t, line('bd-qrn', 'This QR link stopped working 24 hours after the photos were taken (' + qrWhen(cur.exp) + '). Guests can no longer open or download through it.')); body.append(b); return; }
+      const until = line('bd-qrn', 'Active until ' + qrWhen(cur.exp) + ' (24 hours after capture). It keeps working even if the event is closed.');
+      const show = (url) => {
+        body.textContent = ''; const wrap = document.createElement('div'); wrap.className = 'bd-qrw'; wrap.append(qrCanvas(url)); const u = document.createElement('p'); u.className = 'bd-qru'; u.textContent = url;
+        const cp = document.createElement('button'); cp.type = 'button'; cp.className = 'btn bd-qrcp'; cp.textContent = 'Copy link'; cp.addEventListener('click', () => { try { navigator.clipboard.writeText(url).then(() => toast('Link copied.')).catch(() => toast('Could not copy.')); } catch (e) { toast('Could not copy.'); } });
+        body.append(wrap, until, u, cp);
+      };
+      if (cur.url) { try { show(cur.url); return; } catch (e) { /* rebuild below */ } }
+      body.append(line('bd-qrn', 'Getting your QR ready…'));
+      archEnsureShare(rec, cur).then((url) => { if (sec.isConnected) show(url); }).catch(() => { if (!sec.isConnected) return; body.textContent = ''; const rt = document.createElement('button'); rt.type = 'button'; rt.className = 'btn bd-qrcp'; rt.textContent = 'Try again'; rt.addEventListener('click', render); body.append(line('bd-qrn', 'Could not make the QR. Check the internet connection.'), rt); });
+    };
+    render();
+    const left = info.exp - Date.now(); if (left > 0 && left < 2147483000) sec._t = setTimeout(() => { if (sec.isConnected) render(); }, left + 400);
+    return sec;
+  }
 
   /** Called after a strip is rendered, and again when it is downloaded / shared / printed. Works for guests and every account.
       The "saved" mark is only set after the write really succeeded, so a failure is retried on the next call. Never throws. */
@@ -12426,7 +12643,7 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
   const validEmail = (v) => /^\S+@\S+\.\S+$/.test(v);
   function fmtMB(n) { return n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; }
 
-  /** One sheet at a time: the menu, Camera Settings, Print Setup and Feedback never show together. */
+  /** One sheet at a time: the menu, Camera &amp; Capture Settings, Print Setup and Feedback never show together. */
   function closeSheets(keep) {
     if (keep !== 'acct' && !$('acctPanel').hidden) setAcctOpen(false);
     if (keep !== 'chat' && !$('chatPanel').hidden) setChat(false);
@@ -12460,7 +12677,7 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
     const f = $(step).querySelector('input'); if (f && !$('acctPanel').hidden) f.focus({ preventScroll: true });
   }
 
-  /** Signed-in only features (Event name, Welcome screen, Theme & fonts, Camera Settings, Print Setup): the page is locked until a real session exists. */
+  /** Signed-in only features (Event name, Welcome screen, Theme & fonts, Camera &amp; Capture Settings, Print Setup): the page is locked until a real session exists. */
   function authGate() {
     const u = !!acct.user; document.documentElement.setAttribute('data-auth', u ? 'in' : 'out');
     if (!u) { try { if (!$('camsPanel').hidden) camsClose(); if (!$('prPanel').hidden) prClose(); if (!$('prLp').hidden) prEdClose(); } catch (e) { /* ignore */ } }
@@ -12524,9 +12741,10 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
   function openBundle(rec, opener) {
     bdCur = { rec, d: recToData(rec), opener }; $('bdTitle').textContent = rec.event ? rec.event : 'Your photo session';
     $('bdSub').textContent = new Date(rec.ts).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
-    renderBundle($('bdBody'), bdCur.d); $('bdModal').hidden = false; $('bdClose').focus();
+    renderBundle($('bdBody'), bdCur.d); try { const qs = archQrSection(rec); if (qs) { $('bdBody').prepend(qs); bdCur.qrSec = qs; } } catch (e) { /* the files still show */ }
+    $('bdModal').hidden = false; $('bdClose').focus();
   }
-  function closeBundle() { $('bdModal').hidden = true; if (bdCur) { bdCur.d.urls.forEach((u) => URL.revokeObjectURL(u)); if (bdCur.opener && bdCur.opener.focus) bdCur.opener.focus(); } bdCur = null; $('bdBody').textContent = ''; }
+  function closeBundle() { $('bdModal').hidden = true; if (bdCur) { try { if (bdCur.qrSec) clearTimeout(bdCur.qrSec._t); } catch (e) { /* ignore */ } bdCur.d.urls.forEach((u) => URL.revokeObjectURL(u)); if (bdCur.opener && bdCur.opener.focus) bdCur.opener.focus(); } bdCur = null; $('bdBody').textContent = ''; }
 
   async function renderGallery() {
     acct.urls.forEach((u) => URL.revokeObjectURL(u)); acct.urls = [];
@@ -12543,6 +12761,7 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
       const card = document.createElement('button'); card.type = 'button'; card.className = 'acct-ph'; card.setAttribute('aria-label', 'Open this session: final strip, photos and live GIF');
       const img = document.createElement('img'); img.src = url; img.alt = ''; img.loading = 'lazy'; card.append(img);
       if ((p.photos && p.photos.length) || p.live) { const bd = document.createElement('span'); bd.className = 'bd-count'; bd.textContent = `+${(p.photos ? p.photos.length : 0) + (p.live ? 1 : 0)}`; card.append(bd); }
+      { const qi = archQrInfo(p); if (qi.on) { const qb = document.createElement('span'); qb.className = 'bd-qr' + (qi.expired ? ' x' : ''); qb.textContent = qi.expired ? 'QR expired' : 'QR'; card.append(qb); } }
       card.addEventListener('click', () => openBundle(p, card));
       grid.append(card);
     });
@@ -14622,7 +14841,9 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
   }
   /* v549: Set up your layout slot blocks. A slot with no real sample photo is a pure CSS coloured block with its number centred (no image, no silhouette, nothing to decode); slots that have a real sample shot are left alone. */
   const LC_SLOT_COL = ['#7d8a3c', '#4f7ea6', '#d9a93a', '#9a4f86', '#c0674d', '#3f9488', '#7b72b0', '#c28a8a'];   /* olive, steel blue, gold, dusty plum, terracotta, teal, slate violet, rose: repeats after 8 */
+  const lcPhDummy = document.createElement('canvas'); lcPhDummy.width = lcPhDummy.height = 2;
   function lcSlots(c) {
+    { const pv0 = c && c.parentNode; if (pv0 && pv0.querySelector) { const o0 = pv0.querySelector(':scope > .lc-sl'); if (o0) o0.remove(); } return; }   /* v563: the slots are painted into the canvas now; the old flat overlay is never added */
     const pv = c && c.parentNode; if (!pv || !pv.classList || !pv.classList.contains('lc-pv')) return;
     const fr = c.__fr, D = c.__frD, real = c.__real || [];
     let ov = null; for (let q = pv.firstChild; q; q = q.nextSibling) if (q.className === 'lc-sl') { ov = q; break; }
@@ -14645,7 +14866,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
   let lcDrawTok = 0;
   /* the person's chosen card is remembered for this tab, so coming back from Capture lands on it again */
   let lcPk = null;
-  function lcPicked() { if (lcPk) return lcPk; try { const v = JSON.parse(sessionStorage.getItem('den-pick')); return Array.isArray(v) ? v : null; } catch (e) { return null; } }
+  function lcPicked() { if (lcPk) { if (lcPk[1] === 'dentwin4x6' && lcPk[0] === 'six') lcPk = ['twin8', 'dentwin4x6']; return lcPk; } try { const v = JSON.parse(sessionStorage.getItem('den-pick')); if (Array.isArray(v) && v[1] === 'dentwin4x6' && v[0] === 'six') v[0] = 'twin8'; return Array.isArray(v) ? v : null; } catch (e) { return null; } }   /* v564: Polka Dot Twin Strips is an 8-photo layout now */
   function lcRemember() { const i = document.querySelector('input[name="layout"]:checked'); if (!i) return; lcPk = [i.value, i.getAttribute('data-t') || '']; try { sessionStorage.setItem('den-pick', JSON.stringify(lcPk)); } catch (e) { /* memory copy is enough */ } }
   function buildLayoutChoices() {
     const tr = $('layoutChoices'); if (!tr) return;
@@ -14669,7 +14890,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
       if (!evLayoutOn(l.id)) return; let ar = 0.33; try { const pv = layoutPreview(l); ar = pv.ar || ar; } catch (e) { /* default shape */ }
       tplList(l.id).forEach((t) => {
         const key = l.id + '|' + t.id, had = old.get(key); if (had) { want.push(had); if (had.querySelector('canvas').getAttribute('data-ok') !== '1') jobs.push({ lab: had, c: had.querySelector('canvas'), lid: l.id, tid: t.id }); return; }
-        const lab = document.createElement('label'), isCal = !!l.tplOnly, nm = (t.id === 'plain' && (l.custom || l.widthIn)) ? (lcNoSize(l.name || l.label) || 'Plain') : (lcNoSize(t.label) || t.label) + (isCal || !l.count ? '' : ' · ' + l.count + (l.count === 1 ? ' Photo' : ' Photos'));
+        const lab = document.createElement('label'), isCal = !!l.tplOnly && l.id !== 'twin8', nm = (t.id === 'plain' && (l.custom || l.widthIn)) ? (lcNoSize(l.name || l.label) || 'Plain') : (lcNoSize(t.label) || t.label) + (isCal || !l.count ? '' : ' · ' + l.count + (l.count === 1 ? ' Photo' : ' Photos'));
         lab.className = 'choice choice--tpl'; lab.dataset.k = key; lab.style.setProperty('--ar', ar.toFixed(4));
         lab.innerHTML = '<input type="radio" name="layout" value="' + esc(l.id) + '" data-t="' + esc(t.id) + '"><span class="choice-card"><span class="lc-pv">' + lcBadge(window.__denBadge(l.id, t.id)) + '<canvas width="1" height="1" aria-hidden="true" data-lcs="1"></canvas></span><span class="choice-name">' + (nm.lastIndexOf(' \u00b7 ') > 0 ? esc(nm.slice(0, nm.lastIndexOf(' \u00b7 '))) + '<span class="cn-ct">' + esc(nm.slice(nm.lastIndexOf(' \u00b7 '))) + '</span>' : esc(nm)) + '</span>' + (t.community ? '<span class="choice-cred">by ' + esc(t.creator || 'Den Collective') + (t.ig ? ' · @' + esc(t.ig) : '') + '</span>' : '') + '</span><svg class="tick icon" aria-hidden="true"><use href="#i-check"/></svg>';
         want.push(lab); jobs.push({ lab, c: lab.querySelector('canvas'), lid: l.id, tid: t.id });
@@ -14751,7 +14972,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
   }
   let LCU = 0;
   function lcSize() {                                                   // explicit pixel sizes: cards sit side by side, never overlap or stretch. The previews take ALL the free height: the biggest size that still leaves the title, timer row and buttons clear of each other.
-    const tr = $('layoutChoices'), scr = $('screen-setup'), form = $('setupForm'), ttl = scr && scr.querySelector('.title'), land = window.innerWidth > window.innerHeight, maxW = Math.min(window.innerWidth * 0.8, 560);
+    const tr = $('layoutChoices'), scr = $('screen-setup'), form = $('setupForm'), ttl = scr && scr.querySelector('.title'), land = window.innerWidth > window.innerHeight, maxW = Math.min(window.innerWidth * 0.66, 560);   /* v568: the active card leaves room for the neighbours to peek in from both screen edges */
     if (LC.fit && (!scr || !scr.offsetHeight || !form || !form.offsetHeight)) return;   /* v543: never re-fit while the page is hidden (that measured nothing and left the cards at the biggest size) */
     if (LC.touched) { const k = window.innerWidth + '|' + land + '|' + tr.children.length + '|' + (ttl ? ttl.offsetHeight : 0) + '|' + ((document.getElementById('setupChips') || {}).offsetHeight || 0); if (LC.szKey === k) return; LC.szKey = k; }   /* v434: card sizes are fixed once the strip is in the person's hands (a browser toolbar sliding in/out never resizes them) */
     { let sg = ''; Array.from(tr.children).forEach((c) => { const cv = c.querySelector('canvas'); sg += (c._lcu || (c._lcu = ++LCU)) + ':' + (cv ? cv.width + 'x' + cv.height : '-') + ':' + (c.style.getPropertyValue('--ar') || '') + ','; });   /* perf: same cards, same window, same header = same sizes, so the 16-pass fit is not run again */
@@ -14848,7 +15069,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
      while the tab was in the background) is quietly redrawn - the strip never keeps a blank card. At most 3 tries per card, only for cards near the chosen one. */
   let lcHealT = 0, lcProbe = null, lcHealN = 0;
   /* what the sample people / photos looked like when a card was painted: a card painted before they existed is repainted as soon as they do (never left with empty slots) */
-  const lcStamp = () => { const D = window.DenSamples; return (D ? (D.isReady ? (D.isReady() ? 'R' : 'L') : 'N') : 'X') + (D && D.photoFor ? 'F' : 'p') + LC.ver; };
+  const lcStamp = () => { const D = window.DenSamples; return (D ? (D.isReady ? (D.isReady() ? 'R' : 'L') : 'N') : 'X') + (D && D.photoFor ? 'F' : 'p') + LC.ver + (document.documentElement.hasAttribute('data-navy') ? 'n' : ''); };
   function lcBlank(cv) {
     if (!cv || cv.width < 4 || cv.height < 4) return true;
     try {
@@ -15856,6 +16077,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     }
     if (mul > 1) dp = Math.round(dp * mul);   // sharper redraw for the big focused card on Set up your layout
     realSlots = smp.map((q) => !!q);
+    if (lcs) smp = smp.map((q, k) => q || { id: 'ph' + k + (lid === 'bm04' && k === 3 ? 't' : ''), ph: { n: k + 1, color: LC_SLOT_COL[k % LC_SLOT_COL.length], top: lid === 'bm04' && k === 3 }, canvas: lcPhDummy });   // v563: coloured numbered slot goes INSIDE the frame, under the template's foreground
     renderStrip(c, dp, { tpl: t.id, filterId: t.autoFilter || 'original', color: t.bg || CONFIG.strip.defaultColor, frame: t.frame || null, bg: null, photos: smp, stickers: [], strokes: [], showDate: false, text: '' }); }
     finally { state.layoutId = keep; }
     if (c.width && c.height) c.style.setProperty('--ar', (c.width / c.height).toFixed(4));
@@ -16659,7 +16881,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
   }
   function syncMsg() { $('evSyncMsg').textContent = ev.sync.on ? (ev.sync.at ? 'Dashboard sync on. Last synced ' + new Date(ev.sync.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + '.' : 'Dashboard sync on. Not synced yet.') : 'Dashboard sync is off.'; }
   function apply() {
-    document.body.classList.toggle('ev-live', !!ev.launched); window.denEvent = ev.launched ? { name: ev.name, pick: ev.pick ? { layouts: ev.pick.layouts, templates: ev.pick.templates, seen: ev.pick.seen } : null } : null;   // read by the results page (QR gallery) and by the booth (the organizer's picks)
+    document.body.classList.toggle('ev-live', !!ev.launched); window.denEvent = ev.launched ? { name: ev.name, id: ev.id || '', pick: ev.pick ? { layouts: ev.pick.layouts, templates: ev.pick.templates, seen: ev.pick.seen } : null } : null;   // read by the results page (QR gallery) and by the booth (the organizer's picks)
     try { if ($('evPk')) pkSummary(); window.dispatchEvent(new CustomEvent('den-event-pick')); } catch (e) { /* the booth shows everything */ }
     const land = (document.body.dataset.screen || 'landing') === 'landing', on = !!ev.launched && land;
     $('evScreen').hidden = !on; $('evBrand').hidden = !on; if ($('evExit')) $('evExit').hidden = !on;
@@ -16880,6 +17102,26 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
       const k = { ArrowLeft: [-.5, 0], ArrowRight: [.5, 0], ArrowUp: [0, -.5], ArrowDown: [0, .5] }[e.key]; if (k) { e.preventDefault(); L.cx += k[0]; L.cy += k[1]; merge = 'key'; render(); }
     });
     document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && !$('wsEd').hidden) render(); });
+    { /* v574: host menu, shown only while an event is launched. Items reuse the existing menu handlers; the host PIN (if set) is asked first. */
+      const hm = document.createElement('div'); hm.id = 'hostMenu';
+      const items = [['Camera &amp; Capture Settings', 'menuCamera'], ['Photo Archive', 'menuPhotos', 1], ['Event Name &amp; Details', 'menuEventName'], ['Welcome Screen', 'menuWelcome'], ['Print Settings', 'menuPrint'], ['Print Animation', 'menuPrintAnim', 2], ['Templates', 'menuTemplates', 1], ['Layouts', 'menuLayouts', 1], ['Owner Panel', 'menuOwner'], ['End Event', 'end']];
+      hm.innerHTML = '<button type="button" class="hm-t" aria-haspopup="true" aria-expanded="false" aria-label="Host menu">&#9776;</button><div class="hm-l" hidden>' + items.map((i) => '<button type="button" data-k="' + i[1] + '" data-m="' + (i[2] || 0) + '">' + i[0] + '</button>').join('') + '</div>';
+      document.body.appendChild(hm);
+      const t = hm.firstChild, l = hm.lastChild, end = l.lastChild;
+      const show = (on) => { l.hidden = !on; t.setAttribute('aria-expanded', String(on)); end.textContent = 'End Event'; delete end.dataset.sure;
+        const o = $('menuOwner'); l.querySelector('[data-k="menuOwner"]').hidden = !o || o.hidden; };
+      const gate = (fn, msg) => { if (PIN_OK(ev.pin)) { pinGateOpen(fn); try { PG.el.querySelector('#pinSub').textContent = msg; } catch (x) { /* cosmetic */ } } else fn(); };
+      const menuOpen = () => { if ($('acctPanel').hidden) $('profileBtn').click(); };
+      t.addEventListener('click', (e) => { e.stopPropagation(); show(l.hidden); });
+      l.addEventListener('click', (e) => {
+        e.stopPropagation(); const b = e.target.closest('button'); if (!b || !ev.launched) return; const k = b.dataset.k;
+        if (k === 'end') { if (!PIN_OK(ev.pin) && !b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Tap again to end'; return; } show(false); gate(endEvent, 'Enter the host PIN to end the event.'); return; }
+        show(false);
+        gate(() => { if (b.dataset.m !== '0') menuOpen(); if (b.dataset.m !== '2') { const m = $(k); if (m) m.click(); } }, 'Enter the host PIN to open host settings.');
+      });
+      document.addEventListener('click', (e) => { if (!l.hidden && !hm.contains(e.target)) show(false); }, true);
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') show(false); });
+    }
     $('evExit').addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); if (!ev.launched) return; if (PIN_OK(ev.pin)) { pinGateOpen(endEvent); try { PG.el.querySelector('#pinSub').textContent = 'Enter the host PIN to end the event.'; } catch (x) { /* cosmetic */ } } else endEvent(); });   // top-left X: ends the launched event; asks for the host PIN first when one is set
     $('evScreen').addEventListener('click', evStart);
     $('evScreen').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); evStart(); } });
@@ -18130,7 +18372,7 @@ html[data-look="modern"] body #acctPanel.acct-panel { border-bottom-width: 1px; 
   #acctPanel #viewMain, #acctGuest .acct-guest-menu { grid-template-columns: minmax(0, 1fr); }
   #acctPanel #viewMain .acct-name-row, #acctPanel #viewMain #denCard { grid-column: 1 / -1; }
 }
-/* Camera Settings + Print Setup live in the same top bar as the menu (no side drawer) */
+/* Camera &amp; Capture Settings + Print Setup live in the same top bar as the menu (no side drawer) */
 html body #camsPanel.bg-panel, html body #prPanel.bg-panel {
   display: block !important; position: fixed; z-index: 92; top: 0; left: 0; right: 0; bottom: auto; width: auto; max-width: none; margin: 0;
   max-height: calc(100dvh - 64px); overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; box-sizing: border-box;
@@ -18183,7 +18425,7 @@ html.reduce-motion body #chatPanel.chat-panel { transition-duration: .01s !impor
   #chatPanel .chat-form > label[for="fbMessage"] { grid-column: 2; grid-row: 3; } #chatPanel .chat-form > #fbMessage { grid-column: 2; grid-row: 4; }
   #chatPanel .chat-form > .chat-status { grid-column: 1 / -1; grid-row: 5; } #chatPanel .chat-form > #fbSend { grid-column: 1 / -1; grid-row: 6; }
 }
-/* Back button inside Camera Settings, Print Setup and Feedback: returns to the menu (X closes everything) */
+/* Back button inside Camera &amp; Capture Settings, Print Setup and Feedback: returns to the menu (X closes everything) */
 #camsPanel .bg-h, #prPanel .bg-h { justify-content: flex-start; gap: 10px; }
 #camsPanel .bg-h h2, #prPanel .bg-h h2 { flex: 1 1 auto; min-width: 0; }
 .mb-back { flex: none; margin: 0 !important; min-height: 40px; padding: 6px 14px; width: auto; }
@@ -18304,7 +18546,7 @@ html.reduce-motion body #acctPanel.acct-panel, html.reduce-motion body #profileB
   btn.addEventListener('pointerup', end); btn.addEventListener('pointercancel', end); btn.addEventListener('lostpointercapture', end);
   btn.addEventListener('click', function (e) {
     if (suppress) { e.preventDefault(); e.stopImmediatePropagation(); return; }
-    var o = openSheet();                                                               // Camera Settings / Print Setup are open: the arrow closes them
+    var o = openSheet();                                                               // Camera &amp; Capture Settings / Print Setup are open: the arrow closes them
     if (o && o !== panel) { e.preventDefault(); e.stopImmediatePropagation(); var x = o.querySelector('.bg-x, .chat-close'); if (x) x.click(); else o.hidden = true; }
   }, true);
   btn.addEventListener('keydown', function (e) {                                       // keyboard: arrow keys slide it too
@@ -19943,7 +20185,7 @@ html body.has-nav #screen-landing .wh-left{margin-top:0}
     var keepSel = sel ? sel.layout + '|' + sel.tpl : '', body = $('tplPgBody'); body.textContent = ''; var redo = [];
     var X = A().tplGroups ? A().tplGroups() : { extra: [], orphans: [] };
     /* groups are by NUMBER OF PHOTO FRAMES only (no print sizes): every layout with the same count, standard or custom, lands in the same group */
-    var NYL = ['ny01','ny02','ny03','ny04','ny05','ny06','ny07','ny08','ny09','ny10','ny11'], NXL = ['nx01','nx02','nx03','nx04','nx05','nx06','nx07','nx08','nx09','nx10','nx11','nx12','nx13','nx14','nx15','nx16','nx17'], POLL = ['nx12','nx13','nx14','nx15'], IPHL = ['nx16','nx17','bm04','bm05','bm06'], byN = {}, calL = [], luxL = [], polL = [], iphL = []; ['two', 'three', 'four', 'six'].concat(X.extra.map(function (e) { return e.id; }), ['cal', 'cal4', 'big5', 'sq4', 'grid12', 'luxe5']).concat(NXL).concat(NYL).concat(['bm01','bm02','bm03','bm04','bm05','bm06','bm07','bm08','bm09','bm10']).forEach(function (lid) {
+    var NYL = ['ny01','ny02','ny03','ny04','ny05','ny06','ny07','ny08','ny09','ny10','ny11'], NXL = ['nx01','nx02','nx03','nx04','nx05','nx06','nx07','nx08','nx09','nx10','nx11','nx12','nx13','nx14','nx15','nx16','nx17'], POLL = ['nx12','nx13','nx14','nx15'], IPHL = ['nx16','nx17','bm04','bm05','bm06'], byN = {}, calL = [], luxL = [], polL = [], iphL = []; ['two', 'three', 'four', 'six'].concat(X.extra.map(function (e) { return e.id; }), ['cal', 'cal4', 'big5', 'sq4', 'grid12', 'twin8', 'luxe5']).concat(NXL).concat(NYL).concat(['bm01','bm02','bm03','bm04','bm05','bm06','bm07','bm08','bm09','bm10']).forEach(function (lid) {
       if (A().evLayoutOn && !A().evLayoutOn(lid)) return;                        /* a launched event shows only the organizer's picked layouts */
       if (lid === 'cal' || lid === 'cal4') { calL.push(lid); return; }
       if (lid === 'luxe5' || lid === 'nx10' || lid === 'nx11' || lid === 'ny02' || lid === 'ny03' || lid === 'ny04' || lid === 'ny06') { luxL.push(lid); return; }
@@ -21529,10 +21771,10 @@ html.reduce-motion .wh-fq { animation: none !important; }
       ['What is Den+ and what does it unlock?', '<p>Den+ is an optional upgrade. The photo booth works fine without it. It unlocks:</p><ul><li>Event naming and launched events, with the QR on the final page</li><li>Full welcome screen customization</li><li>The complete Photo Archive and Print Setup</li><li>Theme, colour and font changes</li><li>Unlimited layouts and templates</li></ul><p>Log in or create an account first, then open Den+ from your name or picture in the menu.</p>']
     ]],
     ['Photos, camera and printing', [
-      ['My camera does not show up or says permission denied.', '<ol><li>Allow camera access for this site in your browser (look for the camera or lock icon next to the address).</li><li>Close other apps or tabs that might be using the camera.</li><li>Open the menu, choose <b>Camera Settings</b>, tap <b>Detect cameras</b>, pick your camera and tap <b>Test camera</b>.</li><li>Reload the page and try again.</li></ol>'],
-      ['The picture is too dark, too bright or looks the wrong colour.', '<p>Open <b>Camera Settings</b> and try the <b>Exposure</b> and <b>White Balance</b> options. You can switch on manual exposure (EV, ISO, shutter speed) and manual white balance for photos and GIFs. Good, even light in front of you helps most.</p>'],
-      ['How do I mirror the camera or change the resolution?', '<p>In <b>Camera Settings</b>, turn <b>Mirror Camera</b> on or off, and choose Auto, 720p, 1080p or 4K if your camera supports it.</p>'],
-      ['Can I use a DSLR or mirrorless camera?', '<p>Yes, as long as it shows up as a webcam. Use webcam (USB streaming) mode, or connect it with HDMI through a USB capture card. A website can only receive the live video, so it cannot trigger the shutter. The steps for Canon, Nikon and Sony are in <b>Camera Settings</b>.</p>'],
+      ['My camera does not show up or says permission denied.', '<ol><li>Allow camera access for this site in your browser (look for the camera or lock icon next to the address).</li><li>Close other apps or tabs that might be using the camera.</li><li>Open the menu, choose <b>Camera &amp; Capture Settings</b>, tap <b>Detect cameras</b>, pick your camera and tap <b>Test camera</b>.</li><li>Reload the page and try again.</li></ol>'],
+      ['The picture is too dark, too bright or looks the wrong colour.', '<p>Open <b>Camera &amp; Capture Settings</b> and try the <b>Exposure</b> and <b>White Balance</b> options. You can switch on manual exposure (EV, ISO, shutter speed) and manual white balance for photos and GIFs. Good, even light in front of you helps most.</p>'],
+      ['How do I mirror the camera or change the resolution?', '<p>In <b>Camera &amp; Capture Settings</b>, turn <b>Mirror Camera</b> on or off, and choose Auto, 720p, 1080p or 4K if your camera supports it.</p>'],
+      ['Can I use a DSLR or mirrorless camera?', '<p>Yes, as long as it shows up as a webcam. Use webcam (USB streaming) mode, or connect it with HDMI through a USB capture card. A website can only receive the live video, so it cannot trigger the shutter. The steps for Canon, Nikon and Sony are in <b>Camera &amp; Capture Settings</b>.</p>'],
       ['How do I stop the countdown with a High-5?', '<ol><li>Start your countdown as usual.</li><li>While the numbers are running, raise one open hand toward the camera with all five fingers spread and your palm facing it.</li><li>Hold it for a moment. You will see <b>High-5 spotted &middot; timer stopped</b> and your phone gives a little buzz where it can.</li></ol><p>It works exactly like pressing <b>Cancel</b>: the countdown stops and no photo is taken. Press <b>Capture</b> when you are ready to try again. The High-5 only listens while a countdown is running, so posing or setting up can never trigger it. The hand tracker runs on your device and needs an internet connection the first time it loads.</p>'],
       ['Can I retake a photo I do not like?', '<p>Yes. Tap any photo to see it bigger, then press <b>Redo</b> to retake just that shot.</p>'],
       ['How do I use the face filters?', '<ol><li>On the camera screen, tap the little <b>face with a sparkle</b> button in the bottom-right corner of the camera, next to the backgrounds button.</li><li>Pick <b>Hearts</b> or <b>Sparkle</b>: soft 3D lenses that float and sway around your head. Pick <b>None</b> to turn it off.</li><li>Your photos and live photo keep the filter. On the editing page you can also pick Hearts or Sparkle (first in the Filters tray), followed by every colour filter.</li></ol><p>Filters work in Standard and Full camera view, run on your device and are not uploaded anywhere.</p>'],
@@ -24022,7 +24264,7 @@ html.wh-px .wh-foot { background: rgba(251, 245, 229, .7); border-radius: 28px; 
     else return null;
     return max > 8 ? clamp(top / max, 0, 1) : 0;
   }
-  function onScroll(e) { if (pinned()) { if (target !== 0 || cur !== 0) { target = cur = 0; paint(true); } return; } var p = progress(e.target); if (p === null) return; target = p; kick(); }
+  function onScroll(e) { if (e.target && e.target.id === 'layoutChoices') return; if (pinned()) { if (target !== 0 || cur !== 0) { target = cur = 0; paint(true); } return; } var p = progress(e.target); if (p === null) return; target = p; kick(); }
   function resync() { var p = progress(doc), s = doc.getElementById('screen-landing'), q = s ? progress(s) : null; target = q !== null && q > 0 ? q : p; if (doc.body && doc.body.getAttribute('data-screen') !== 'landing') target = p; if (pinned()) { target = cur = 0; paint(true); return; } kick(); }
   /* ---------------- lifecycle ---------------- */
   function mount() {
@@ -30559,22 +30801,28 @@ html body #screen-setup #layoutChoices.lc-track .choice-card.choice-card{transfo
   var tr = document.getElementById('layoutChoices'); if (!tr) return;
   var raf = 0, reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   function put(el, k, v) { if (el.__cf && el.__cf[k] === v) return; (el.__cf = el.__cf || {})[k] = v; el.style.setProperty(k, v, 'important'); }
+  var pLo = -1, pHi = -1;
   function draw() {
-    raf = 0; if (!tr.clientWidth || document.body.dataset.screen !== 'setup') return;
-    var cs = tr.children, n = cs.length; if (!n) return;
-    var mid = tr.scrollLeft + tr.clientWidth / 2, pitch = n > 1 ? Math.max(60, cs[1].offsetLeft - cs[0].offsetLeft) : 200, i, c, a, sg, x, st = [];
-    for (i = 0; i < n; i++) { c = cs[i]; x = (c.offsetLeft + c.offsetWidth / 2 - mid) / pitch; st.push(x); }          // reads first, writes after
-    for (i = 0; i < n; i++) {
-      c = cs[i]; x = st[i]; a = Math.abs(x); sg = x < 0 ? -1 : 1;
-      var card = c.querySelector('.choice-card'); if (!card) continue;
+    raf = 0; var G = window.__denLCG; if (document.body.dataset.screen !== 'setup') return;
+    var cs = tr.children, n = cs.length; if (!n || !G) return;
+    var Cn = G.centers(), W = G.width(); if (!W) return;
+    var mid = tr.scrollLeft + W / 2, pitch = n > 1 ? Math.max(60, Cn[1] - Cn[0]) : 200, bi = G.nearest(mid), R = Math.ceil(3 * (W / 2 > pitch ? 1 : 1)) + 2;
+    var lo = Math.max(0, bi - 6), hi = Math.min(n - 1, bi + 6);                      // only the cards within ~3 pitches can change: the rest were parked once
+    var from = pLo < 0 ? 0 : Math.min(lo, pLo), to = pLo < 0 ? n - 1 : Math.max(hi, pHi);
+    pLo = lo; pHi = hi;
+    var i, c, a, sg, x, card;
+    for (i = from; i <= to; i++) {
+      c = cs[i]; x = (Cn[i] - mid) / pitch; a = Math.abs(x); sg = x < 0 ? -1 : 1;
+      card = c.__cc || (c.__cc = c.querySelector('.choice-card')); if (!card) { c.__cc = null; continue; }
       if (a > 3) { if (c.__far) continue; c.__far = 1; a = 3; } else c.__far = 0;
-      var m = Math.min(a, 1), m2 = Math.min(a, 2.2), ry, s, op, bl;
-      if (reduce) { ry = 0; s = 1; op = 1; bl = 0; }
-      else { ry = -sg * (m * 30 + Math.max(0, m2 - 1) * 8); s = 1 - m * 0.16 - Math.max(0, m2 - 1) * 0.05;   /* v545: centre = 1.00, never above */ op = 1 - m * 0.12 - Math.max(0, m2 - 1) * 0.16; bl = a < 0.12 ? 0 : Math.min(2.2, a * 1.5); }
+      var m = Math.min(a, 1), m2 = Math.min(a, 2.2), ry, s, op;
+      if (reduce) { ry = 0; s = 1; op = 1; }
+      else { ry = -sg * (m * 30 + Math.max(0, m2 - 1) * 8); s = 1 - m * 0.16 - Math.max(0, m2 - 1) * 0.05; op = 1 - m * 0.12 - Math.max(0, m2 - 1) * 0.16; }
       put(card, 'transform', 'perspective(900px) rotateY(' + ry.toFixed(1) + 'deg) scale(' + s.toFixed(3) + ')');
       put(card, 'opacity', op.toFixed(2));
-      put(card, 'filter', bl > 0.05 ? 'blur(' + bl.toFixed(1) + 'px)' : 'none');
+      put(card, 'filter', 'none');                                                    // v559: no blur on any card (it repainted every neighbour on every frame)
       put(c, 'z-index', String(10 - Math.min(9, Math.round(a * 2))));
+      var nearCls = a <= 1.6; if (nearCls !== !!c.__nr) { c.__nr = nearCls; c.classList.toggle('cf-near', nearCls); }
     }
   }
   function ask() { if (!raf) raf = requestAnimationFrame(draw); }
@@ -30840,8 +31088,7 @@ html[data-navy] #screen-setup #layoutChoices .choice[data-mid="1"] .choice-card{
 <script id="den-p187-mid-js">
 (function(){'use strict';
   var tr=document.getElementById('layoutChoices');if(!tr)return;var cur=null,raf=0;
-  function mark(){raf=0;if(!tr.clientWidth)return;var m=tr.scrollLeft+tr.clientWidth/2,best=null,bd=1e9,cs=tr.children;
-    for(var i=0;i<cs.length;i++){var c=cs[i],d=Math.abs(c.offsetLeft+c.offsetWidth/2-m);if(d<bd){bd=d;best=c;}}
+  function mark(){raf=0;var G=window.__denLCG;if(!G||!G.width())return;var ix=G.mid(),best=ix<0?null:tr.children[ix];
     if(best===cur)return;if(cur)cur.removeAttribute('data-mid');cur=best;if(cur)cur.setAttribute('data-mid','1');}
   function q(){if(!raf)raf=requestAnimationFrame(mark);}
   tr.addEventListener('scroll',q,{passive:true});window.addEventListener('resize',q);
@@ -31027,7 +31274,7 @@ p.textContent='Quality check: your latest strip is kept privately for 7 days so 
       '@media (max-height:480px){#den-xmas .xm-tl{width:64px}#den-xmas .xm-tr{width:48px}}' +
       '@media (hover:none),(max-width:900px){#den-xmas .xm-b{animation:none;opacity:.9}#den-xmas .xm-sw{animation:none}#den-xmas .xm-star{animation-timing-function:steps(4,end)}#den-xmas .xm-bk{animation:none}}' +
       '#den-xmas .xm-spk.g{background:radial-gradient(circle,#ffe27a 0 12%,rgba(255,226,122,0) 60%),linear-gradient(#ffe27a,#ffe27a) 50% 50%/2px 100% no-repeat,linear-gradient(#ffe27a,#ffe27a) 50% 50%/100% 2px no-repeat}' +
-      'html.xm-still #den-xmas *{animation-play-state:paused!important}html[data-xm-mode="min"] #den-xmas :is(.xm-b,.xm-sw,.xm-star,.xm-wreath){animation-play-state:paused!important}' +
+      '#den-xmas.xm-still *{animation-play-state:paused!important}html[data-xm-mode="min"] #den-xmas :is(.xm-b,.xm-sw,.xm-star,.xm-wreath){animation-play-state:paused!important}' +
       '@media (prefers-reduced-motion:reduce){#den-xmas .xm-b,#den-xmas .xm-sw,#den-xmas .xm-star,#den-xmas .xm-spk,#den-xmas .xm-bk{animation:none}#den-xmas .xm-spk{opacity:.7}}';
     st.textContent +=
       '#den-xmas .xm-hang{position:absolute;left:0;top:0;width:100%}#den-xmas .xm-hang svg{display:block;overflow:visible}#den-xmas .xm-hang,#den-xmas .xm-fl,#den-xmas .xm-fr{transform:translateZ(0)}' +
@@ -31268,8 +31515,8 @@ p.textContent='Quality check: your latest strip is kept privately for 7 days so 
     gEl = root.querySelector('.xm-garland'); gEl.innerHTML = garland(window.innerWidth); edges();
     cv = root.querySelector('.xm-snow'); cx = cv.getContext('2d'); size(); window.addEventListener('resize', onR);
     startSnow(); wireSound();
-    var calm = function () { STILL = 0; D.documentElement.classList.remove('xm-still'); if (!off && !raf && !D.hidden && !RM) { last = 0; raf = requestAnimationFrame(frame); } };
-    var still = function () { if (!STILL) { STILL = 1; D.documentElement.classList.add('xm-still'); } clearTimeout(stT); stT = setTimeout(calm, 200); };   /* while a finger or wheel moves the page, the decorations rest, so scrolling stays smooth */
+    var calm = function () { STILL = 0; root.classList.remove('xm-still'); if (!off && !raf && !D.hidden && !RM) { last = 0; raf = requestAnimationFrame(frame); } };
+    var still = function () { if (!STILL) { STILL = 1; root.classList.add('xm-still'); } clearTimeout(stT); stT = setTimeout(calm, 200); };   /* while a finger or wheel moves the page, the decorations rest, so scrolling stays smooth */
     D.addEventListener('scroll', still, { capture: true, passive: true }); D.addEventListener('touchmove', still, { capture: true, passive: true }); D.addEventListener('wheel', still, { capture: true, passive: true });
     D.addEventListener('visibilitychange', function () { if (!off && !D.hidden && !raf && !RM) { last = 0; raf = requestAnimationFrame(frame); } });
     timer = setInterval(function () { if (!(left() > 0)) stop(); }, 20000);
@@ -32137,12 +32384,8 @@ html body #screen-setup #layoutChoices{touch-action:pan-x}
   var tr = document.getElementById('layoutChoices'); if (!tr) return;
   var A = null, last = 0, glide = 0, fix = 0, mo = null;
   function now() { return performance.now(); }
-  function midCard() {
-    var m = tr.scrollLeft + tr.clientWidth / 2, best = null, bd = 1e9, cs = tr.children, i, d;
-    for (i = 0; i < cs.length; i++) { d = Math.abs(cs[i].offsetLeft + cs[i].offsetWidth / 2 - m); if (d < bd) { bd = d; best = cs[i]; } }
-    return best;
-  }
-  function mark() { var c = midCard(); A = c ? { el: c, off: c.offsetLeft + c.offsetWidth / 2 - (tr.scrollLeft + tr.clientWidth / 2) } : null; }
+  function midCard() { var G = window.__denLCG, ix = G ? G.mid() : -1; return ix < 0 ? null : tr.children[ix]; }
+  function mark() { var G = window.__denLCG, ix = G ? G.mid() : -1, c = ix < 0 ? null : tr.children[ix]; A = c ? { el: c, off: G.centers()[ix] - (tr.scrollLeft + G.width() / 2) } : null; }   // v559: from the cached centres, no layout read
   function busy() { return now() - last < 700 || now() < glide; }          // a finger, wheel, key or a gliding swipe owns the strip
   ['pointerdown', 'pointermove', 'pointerup', 'touchstart', 'touchmove', 'touchend', 'wheel', 'keydown'].forEach(function (ev) { tr.addEventListener(ev, function () { last = now(); }, { passive: true, capture: true }); });
   window.addEventListener('pointerup', function () { last = now(); glide = now() + 1100; }, { passive: true });
@@ -32155,8 +32398,8 @@ html body #screen-setup #layoutChoices{touch-action:pan-x}
     if (Math.abs(d) > 0.75) { fix++; tr.scrollTo({ left: tr.scrollLeft + d, behavior: 'instant' }); }
   }
   try {
-    mo = new MutationObserver(correct);
-    mo.observe(tr, { subtree: true, attributes: true, childList: true, attributeFilter: ['style', 'width', 'height', 'data-ok', 'class'] });
+    var moQ = 0; mo = new MutationObserver(function () { if (moQ) return; moQ = requestAnimationFrame(function () { moQ = 0; if (busy()) return; correct(); }); });   // v559: one check per frame, and none while a finger / glide owns the strip
+    mo.observe(tr, { subtree: true, attributes: true, childList: true, attributeFilter: ['width', 'height', 'data-ok'] });   // card size / content changes only (the coverflow's style + class writes never move a card)
     if (window.ResizeObserver) { var ro = new ResizeObserver(function () { correct(); }); ro.observe(tr); }
   } catch (e) { /* the strip still works without the extra guard */ }
   try { new MutationObserver(function () { if (document.body.dataset.screen === 'setup') { A = null; setTimeout(mark, 700); setTimeout(mark, 1800); } }).observe(document.body, { attributes: true, attributeFilter: ['data-screen'] }); } catch (e) { /* optional */ }
@@ -32385,6 +32628,61 @@ html[data-navy] :is(.tpx-wm,.dx-wm,.ld2-wm,.su-wm,.dh-wm .b){color:transparent!i
 html[data-navy] :is(h1,h2,h3,h4,h5,h6,p,li,label,button,a,summary,legend,td,th,.btn,.tp-bd,.lc-bd,.dx-plaque *,.ev-modal *,.cams-panel *){-webkit-text-fill-color:currentColor;mix-blend-mode:normal}
 html[data-navy] svg{outline:0}
 </style>
+<style id="den-p560-lcperf">
+/* v560: Set up your layout, zero-jank. Only the centred card keeps its animated badge; nothing animates or blurs while the strip is moving.
+   Main-thread animations (background-position / filter) are what made every Christmas card repaint on every frame. */
+#screen-setup #layoutChoices .choice .lc-bd.bd-xmas{animation:none!important;filter:none!important;background-position:160% 0,0 0}
+#screen-setup #layoutChoices .choice[data-mid] .lc-bd.bd-xmas{animation:xmBadge 3.2s ease-in-out infinite!important}
+#screen-setup.lc-scrolling #layoutChoices .lc-bd.bd-xmas{animation-play-state:paused!important}
+/* the decorative sparkle field is a still picture while this screen is open (compositor-friendly, no per-frame style work) */
+body[data-screen="setup"] #den-xmas .xm-spk{animation:none!important;opacity:.55}
+/* off-screen / non-active cards: no blur, no filter, no extra shadow layers */
+#screen-setup #layoutChoices .choice:not([data-mid]):not(.cf-near) :is(.choice-card,.lc-pv,.lc-bd,canvas){-webkit-backdrop-filter:none!important;backdrop-filter:none!important;filter:none!important}
+#screen-setup #layoutChoices .choice.lc-far,#screen-setup #layoutChoices .choice.lc-far *{will-change:auto!important;transition:none!important;animation:none!important}
+/* the strip is a plain horizontal scroller: swipes start instantly, taps fire at once (no 300 ms wait, no scroll-lock contention) */
+#screen-setup #layoutChoices.lc-track{touch-action:pan-x;pointer-events:auto;contain:layout style}
+#screen-setup #layoutChoices .choice,#screen-setup #layoutChoices .choice *{touch-action:manipulation;pointer-events:auto;-webkit-tap-highlight-color:transparent}
+#screen-setup :is(#proceedBtn,#surpriseBtn,#delayChips label,#delayChips input,.lc-arrow,.lc-nav,#setupBack,.title-x,#setupClose){touch-action:manipulation;pointer-events:auto;-webkit-tap-highlight-color:transparent}
+/* only the centred card and its two neighbours get a GPU layer */
+#screen-setup #layoutChoices .choice:not([data-mid]):not(.cf-near) .choice-card{will-change:auto!important}
+</style>
+<script id="den-p560-sel">
+(function () {
+  'use strict';
+  /* v560: choosing a layout is one tiny synchronous write (memory + sessionStorage): which template, how many photos. No decoding, no reload, no network, nothing about login. */
+  document.addEventListener('change', function (e) {
+    var t = e.target; if (!t || t.name !== 'layout' || !t.closest || !t.closest('#layoutChoices')) return;
+    try {
+      var card = t.closest('.choice'), m = card && /(\d+)\s*Photos?/i.exec(card.textContent || '');
+      var sel = { layout: t.value, templateId: t.getAttribute('data-t') || '', photoCount: m ? +m[1] : (card ? card.querySelectorAll('.lc-sf').length : 0), ts: Date.now() };
+      window.__denSel = sel;
+      if (!sel.photoCount && card) setTimeout(function () { try { var n = card.querySelectorAll('.lc-sf').length; if (n && window.__denSel === sel) { sel.photoCount = n; sessionStorage.setItem('den.layoutSel', JSON.stringify(sel)); } } catch (err) { /* optional */ } }, 300);   // a preview that is still being drawn fills in its slot count a moment later
+      try { sessionStorage.setItem('den.layoutSel', JSON.stringify(sel)); } catch (err) { /* storage full or blocked: memory copy is enough */ }
+    } catch (err) { /* optional */ }
+  }, true);
+})();
+</script>
+<style id="den-p561-center">
+/* v561: Final page, landscape. The stage is [left-balance-spacer | centred output | right action rail]. The spacer is exactly as wide as the rail,
+   so the output is mathematically centred on the screen and can never drift toward, or run under, Download / Airdrop / Share / Print / Restart.
+   The bottom-left live-GIF thumbnail lives in the spacer. Layout only: export files, preview rules (Print Animation ON = single strip, OFF = side-by-side sheet) and login are untouched. */
+@media (orientation:landscape){
+  html:root:root body #screen-result#screen-result#screen-result#screen-result{--rail:96px;--rgap:12px}
+  html:root:root body #screen-result#screen-result#screen-result#screen-result .result-stage{display:grid!important;grid-template-columns:var(--rail) minmax(0,1fr) var(--rail)!important;grid-template-rows:minmax(0,1fr)!important;grid-template-areas:"bal disp tools"!important;column-gap:var(--rgap)!important;row-gap:0!important;padding:0!important;margin-inline:auto!important;width:100%!important;max-width:1400px!important;align-items:center!important;justify-content:stretch!important;box-sizing:border-box!important}
+  html:root:root body #screen-result#screen-result#screen-result#screen-result .dispenser{grid-area:disp!important;grid-row:1!important;grid-column:2!important;align-self:stretch!important;justify-self:center!important;margin-inline:auto!important;min-width:0!important;min-height:0!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important}
+  html:root:root body #screen-result#screen-result#screen-result#screen-result.pa-off .dispenser{justify-self:stretch!important;width:100%!important;max-width:100%!important;height:100%!important}
+  html:root:root body #screen-result#screen-result#screen-result#screen-result .out-clip{display:flex!important;align-items:center!important;justify-content:center!important;margin-inline:auto!important;max-width:100%!important;min-width:0;min-height:0}
+  html:root:root body #screen-result#screen-result#screen-result#screen-result.pa-off .out-clip{flex:1 1 0!important;width:100%!important;height:100%!important}
+  html:root:root body #screen-result#screen-result#screen-result#screen-result .strip-img{object-fit:contain!important;max-width:100%!important;max-height:calc(100vh - 32px)!important;max-height:calc(100dvh - 32px)!important;margin-inline:auto!important}
+  html:root:root body #screen-result#screen-result#screen-result#screen-result.pa-off .strip-img{width:auto!important;height:auto!important;max-height:calc(100vh - 32px)!important;max-height:calc(100dvh - 32px)!important}
+  /* the action rail: one straight vertical column, exactly --rail wide, always tappable */
+  html:root:root body #screen-result#screen-result#screen-result#screen-result .toolbar{grid-area:tools!important;grid-column:3!important;grid-row:1!important;justify-self:center!important;align-self:stretch!important;width:var(--rail)!important;min-width:var(--rail)!important;max-width:var(--rail)!important;padding:0!important;margin:0!important;display:flex!important;flex-direction:column!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important}
+  html:root:root body #screen-result#screen-result#screen-result#screen-result .toolbar .tool{width:var(--rail)!important;max-width:var(--rail)!important;pointer-events:auto;touch-action:manipulation}
+  html:root:root body #screen-result#screen-result#screen-result#screen-result .toolbar .tool:not([hidden]){pointer-events:auto}
+  html:root:root body #screen-result#screen-result#screen-result#screen-result #tipCol,html:root:root body #screen-result#screen-result#screen-result#screen-result #resultTitle{display:none!important}
+}
+@media (orientation:landscape) and (max-height:520px){html:root:root body #screen-result#screen-result#screen-result#screen-result{--rail:84px;--rgap:8px}}
+</style>
 <style id="den-p558-dock">
 /* v558: Set up your layout = header | stage | ONE bottom dock (DELAY TIMER 1-5 + Proceed to Shoot + Surprise me). Hard override: wins over every earlier setup rule (fixed / absolute / grid / inset / transform / clipping). Layout only. */
 html[data-screen="setup"],html[data-screen="setup"] body{overflow:hidden!important}
@@ -32409,5 +32707,220 @@ html:root:root:root body #screen-setup#screen-setup#screen-setup #setupForm#setu
 /* short landscape (phones): everything in one slim row */
 @media (orientation:landscape) and (max-height:560px){html:root:root:root body #screen-setup#screen-setup#screen-setup #setupForm#setupForm #setupDock#setupDock{gap:4px 18px!important;padding-top:2px!important;padding-bottom:max(4px,env(safe-area-inset-bottom,0px))!important}html:root:root:root body #screen-setup#screen-setup#screen-setup #setupForm#setupForm #setupDock#setupDock .setup-actions #proceedBtn,html:root:root:root body #screen-setup#screen-setup#screen-setup #setupForm#setupForm #setupDock#setupDock .setup-actions #surpriseBtn{height:36px!important;min-height:36px!important;max-height:36px!important;min-width:124px!important;padding:0 12px!important;font-size:.76rem!important}}
 </style>
+<style id="den-p559-lcperf">
+/* v559: Set up your layout stays light while it scrolls. GPU transforms only, a compositing hint on the few cards near the middle, no blur, one cheap shadow. */
+html body #screen-setup #layoutChoices.lc-track .choice-card.choice-card{will-change:auto!important;filter:none!important}
+html body #screen-setup #layoutChoices.lc-track .choice.cf-near .choice-card.choice-card{will-change:transform,opacity!important}
+html body #screen-setup #layoutChoices.lc-track .choice{will-change:auto!important;contain:layout style}
+html body #screen-setup #layoutChoices.lc-track .choice:not(.cf-near):not([data-mid="1"]) .choice-card{box-shadow:none!important;text-shadow:none}
+html body #screen-setup .lc::before,html body #screen-setup .lc::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;will-change:auto}
+#screen-setup.lc-scrolling .su-orb,#screen-setup.lc-scrolling .su-wm{animation-play-state:paused!important}
+html body #screen-setup #layoutChoices.lc-track{touch-action:pan-x!important;pointer-events:auto}
+html body #screen-setup #layoutChoices .choice,html body #screen-setup #layoutChoices .choice-card,html body #screen-setup #lcCnt .lc-arr,html body #screen-setup #setupBack,html body #screen-setup #proceedBtn,html body #screen-setup #surpriseBtn,html body #screen-setup #delayChips .chip{pointer-events:auto!important;touch-action:manipulation!important}
+</style>
 
+
+<style id="den-v564-center">
+/* v564: every card (landscape / wide ones included) sits dead-centre in the carousel stage: the slide is a flex box that centres its card both ways, so the card lines up with the < and > arrows. */
+html body #screen-setup #layoutChoices .choice{display:flex;flex-direction:column;align-items:stretch;justify-content:center}
+html body #screen-setup #layoutChoices .choice>.choice-card{flex:0 0 auto;margin-top:0;margin-bottom:0}
+html body #screen-setup #layoutChoices .choice>input{position:absolute}
+</style>
+<style id="den-v565-toggle">
+html body #screen-result .lv-swap{pointer-events:auto!important;touch-action:manipulation!important}
+html body #screen-result .lv-badge{background:rgba(3,18,33,.94)!important;color:#FFFFFF!important;border:2px solid rgba(165,205,255,.55)!important;-webkit-text-stroke:0!important;mix-blend-mode:normal!important;text-shadow:none!important;opacity:1!important;font-weight:800!important;font-size:.74rem!important;padding:4px 10px!important;box-shadow:0 2px 10px rgba(0,0,0,.5)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;filter:none!important}
+html body #screen-result .lv-swap[aria-pressed="true"] .lv-badge{background:#FFFFFF!important;color:#031221!important;border-color:rgba(165,205,255,.9)!important}
+html body #screen-result .lv-swap[aria-pressed="true"] .lv-card.lv-a{border:2px solid rgba(165,205,255,.9)}
+html body #screen-result .lv-card{border:1px solid rgba(165,205,255,.35)!important}
+html body #screen-result .lv-swap,html body #screen-result .lv-card,html body #screen-result .lv-view,html body #screen-result .lv-view img{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;filter:none!important}
+</style>
+<style id="den-v566-spot">
+html body #spSub .sp-sub-go{pointer-events:auto!important;touch-action:manipulation!important;opacity:1!important;-webkit-text-stroke:0!important;text-shadow:none!important;mix-blend-mode:normal!important;-webkit-text-fill-color:currentColor!important;filter:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(11,61,107,.95)!important;color:rgba(255,255,255,.72)!important;border:2px solid rgba(165,205,255,.45)!important;box-shadow:none!important}
+html body #spSub .sp-sub-go:disabled{cursor:not-allowed;background:rgba(11,61,107,.95)!important;color:rgba(255,255,255,.72)!important;border-color:rgba(165,205,255,.45)!important;opacity:1!important}
+html body #spSub .sp-sub-go:not(:disabled){background:#1D6FD8!important;color:#FFFFFF!important;border:2px solid #FFFFFF!important;font-weight:800;box-shadow:0 6px 18px rgba(29,111,216,.45)!important}
+html body #spSub .sp-sub-go:not(:disabled):active{transform:scale(.98)}
+html body #spSub .sp-sub-card{color:#FFFFFF}
+html body #spSub .sp-chk,html body #spSub .sp-chk span,html body #spSub .sp-lab,html body #spSub .sp-lab em,html body #spSub .sp-sub-steps li,html body #spSub .sp-sub-steps span,html body #spSub .sp-sub-lede,html body #spSub .sp-msg{color:#FFFFFF!important;opacity:1!important;-webkit-text-stroke:0!important;text-shadow:none!important;mix-blend-mode:normal!important}
+html body #spSub .sp-chk input{accent-color:#1D6FD8;border-color:#FFFFFF;opacity:1!important}
+html body #spSub .sp-in{color:#FFFFFF!important;background:rgba(3,18,33,.9)!important;border:1.5px solid rgba(165,205,255,.5)!important;-webkit-text-stroke:0!important}
+html body #spSub .sp-in::placeholder{color:rgba(255,255,255,.72)!important;opacity:1!important;-webkit-text-fill-color:rgba(255,255,255,.72)!important}
+html body #spSub .sp-fine{color:#FFFFFF!important;opacity:1!important}
+html body #spSub .sp-fine button,html body #spSub #spContact,html body #spSub .sp-sub-login button{color:#9FD0FF!important;background:transparent!important;border:0!important;text-decoration:underline!important;opacity:1!important;-webkit-text-stroke:0!important;pointer-events:auto!important;touch-action:manipulation!important}
+html body #spSub .sp-sub-card :is(.sp-drop-in,.sp-drop b,.sp-drop small,.sp-cam,.sp-chg){color:#FFFFFF!important;opacity:1!important;-webkit-text-stroke:0!important}
+html body #spSub .sp-drop{border-color:rgba(165,205,255,.6)!important}
+html body #spSub .sp-chk input[type=checkbox]{-webkit-appearance:none;appearance:none;width:22px;height:22px;border:2px solid #FFFFFF;border-radius:6px;background:rgba(3,18,33,.9);display:inline-grid;place-content:center;opacity:1!important}
+html body #spSub .sp-chk input[type=checkbox]:checked{background:#1D6FD8;border-color:#FFFFFF}
+html body #spSub .sp-chk input[type=checkbox]:checked::after{content:"";width:6px;height:11px;border:solid #FFFFFF;border-width:0 3px 3px 0;transform:rotate(45deg) translate(-1px,-1px)}
+html body #spSub .sp-sub-x{color:#FFFFFF!important;-webkit-text-stroke:0!important}
+</style>
+<style id="den-v567-review">
+.rv{position:fixed;left:0;top:0;right:0;height:100dvh;z-index:9000;display:flex;flex-direction:column;background:#062B4D;color:#FFFFFF;padding:max(14px,env(safe-area-inset-top)) 0 max(14px,env(safe-area-inset-bottom));box-sizing:border-box}
+.rv[hidden]{display:none}
+.rv-top{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:8px;padding:6px 16px 4px}
+.rv-ind{font-size:1.05rem;font-weight:800;color:#FFFFFF;letter-spacing:.02em;-webkit-text-stroke:0;text-shadow:none}
+.rv-dots{display:flex;gap:7px}
+.rv-dots i{width:8px;height:8px;border-radius:50%;background:rgba(165,205,255,.35);transition:background .15s,transform .15s}
+.rv-dots i.on{background:#FFFFFF;transform:scale(1.25)}
+.rv-track{flex:1 1 auto;min-height:0;display:flex;align-items:center;gap:14px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;touch-action:pan-x;scrollbar-width:none;overscroll-behavior-x:contain;padding:8px 11%;box-sizing:border-box}
+.rv-track::-webkit-scrollbar{display:none}
+.rv-item{flex:0 0 78%;height:100%;display:flex;align-items:center;justify-content:center;scroll-snap-align:center;scroll-snap-stop:always;transform:scale(.88);opacity:.6;transition:transform .18s ease,opacity .18s ease}
+.rv-item.is-on{transform:none;opacity:1}
+.rv-item img{max-width:100%;max-height:100%;object-fit:contain;border-radius:14px;border:2px solid rgba(165,205,255,.5);box-shadow:0 10px 30px rgba(0,0,0,.45);background:#031221;-webkit-user-drag:none;user-select:none;pointer-events:none}
+.rv-act{flex:0 0 auto;display:flex;gap:12px;padding:10px 16px 4px}
+.rv-btn{flex:1 1 0;min-height:56px;border-radius:9999px;font:inherit;font-weight:800;font-size:1.05rem;color:#FFFFFF;-webkit-text-stroke:0;text-shadow:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent;padding:8px 12px}
+.rv-btn small{font-size:.72rem;font-weight:700;opacity:.95}
+.rv-retake{background:#D62839;border:2px solid #FFD0D5;box-shadow:0 6px 16px rgba(214,40,57,.4)}
+.rv-ok{background:#1D6FD8;border:2px solid #CFE6FF;box-shadow:0 6px 16px rgba(29,111,216,.45)}
+.rv-btn:active{transform:scale(.98)}
+</style>
+<style id="den-v568-edge">
+html body #screen-setup#screen-setup #setupForm .lc-set{width:100vw!important;max-width:none!important;margin-inline:calc(50% - 50vw)!important;padding-inline:0!important;box-sizing:border-box}
+html body #screen-setup#screen-setup #setupForm .lc-set .lc{width:100%!important;max-width:none!important;margin-inline:0!important;padding-inline:0!important;overflow:hidden!important}
+html body #screen-setup#screen-setup #layoutChoices.lc-track{width:100%!important;max-width:none!important;margin-inline:0!important;gap:14px!important;overflow-x:auto;touch-action:pan-x}
+html body #screen-setup#screen-setup #layoutChoices.lc-track .choice{margin-inline:-34px!important}   /* neighbours tuck in under the active card so they peek flush from both screen edges */
+</style>
+<style id="den-v569-fullscreen">
+/* v569: every Settings action opens a true full-screen view (no pop-up, no sheet, no drop-down): fixed, edge to edge, 100dvh, header on top, body scrolls */
+html:root:root body[data-screen="set"] :is(#chatPanel,#camsPanel,#prPanel,#prLp,#bgPanel,#denPlus,#evModal,#fgModal,#tipModal,#layoutDlg):is(#chatPanel,#camsPanel,#prPanel,#prLp,#bgPanel,#denPlus,#evModal,#fgModal,#tipModal,#layoutDlg):is(#chatPanel,#camsPanel,#prPanel,#prLp,#bgPanel,#denPlus,#evModal,#fgModal,#tipModal,#layoutDlg){position:fixed!important;inset:0!important;width:100%!important;max-width:none!important;height:100vh!important;height:100dvh!important;max-height:none!important;margin:0!important;border:0!important;border-radius:0!important;transform:none!important;box-shadow:none!important;z-index:2147481100!important;background:#062B4D!important;color:#FFFFFF;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;box-sizing:border-box;padding:0 0 max(18px,env(safe-area-inset-bottom))!important;animation:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html body[data-screen="set"] :is(#chatPanel,#camsPanel,#prPanel,#prLp,#bgPanel,#denPlus,#evModal,#fgModal,#tipModal,#layoutDlg)[hidden]{display:none!important}
+html body[data-screen="set"] :is(#denPlus,#fgModal,#tipModal,#layoutDlg){display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start}
+html body[data-screen="set"] :is(#denPlus,#fgModal,#tipModal,#layoutDlg)[hidden]{display:none!important}
+html body[data-screen="set"] :is(#denPlus,#fgModal,#tipModal,#layoutDlg) > :is(.modal-card,.fg-card,.lay-card,.dp-card){position:relative!important;inset:auto!important;width:100%!important;max-width:none!important;height:auto!important;min-height:100%;max-height:none!important;margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;transform:none!important;box-sizing:border-box;overflow:visible!important;padding:56px 16px 24px}
+html body[data-screen="set"] :is(#evModal) > :is(.ev-h){position:sticky;top:0;z-index:3;background:#062B4D}
+html body[data-screen="set"] :is(.ev-scrim,#camsScrim,#prScrim,#prLpScrim,.bg-scrim){display:none!important}
+/* the header with the Back / Close control stays on top while the body scrolls */
+html body[data-screen="set"] :is(#camsPanel,#prPanel,#prLp,#bgPanel) > .bg-h,html body[data-screen="set"] #chatPanel > .chat-head,html body[data-screen="set"] #acctPanel :is(#photosView,#layoutsView,#templatesView,#themeView) > .sub-head{position:sticky;top:0;z-index:5;background:#062B4D;border-bottom:1px solid rgba(165,205,255,.28);padding:max(12px,env(safe-area-inset-top)) 14px 10px;margin:0;display:flex;align-items:center;gap:10px}
+html body[data-screen="set"] :is(#camsPanel,#prPanel,#prLp,#chatPanel) :is(.sub-back,.mb-back){display:inline-flex!important;align-items:center}
+html body[data-screen="set"] #acctPanel :is(#photosView,#layoutsView,#templatesView,#themeView) .sub-back{display:inline-flex!important;align-items:center}
+html body[data-screen="set"] :is(#camsPanel,#prPanel,#prLp,#bgPanel) .bg-x,html body[data-screen="set"] #chatPanel .chat-close{display:inline-flex;align-items:center;justify-content:center;pointer-events:auto;touch-action:manipulation}
+html:root:root body[data-screen="set"] :is(#chatPanel,#camsPanel,#prPanel,#prLp,#bgPanel,#evModal):is(#chatPanel,#camsPanel,#prPanel,#prLp,#bgPanel,#evModal):is(#chatPanel,#camsPanel,#prPanel,#prLp,#bgPanel,#evModal):is(#chatPanel,#camsPanel,#prPanel,#prLp,#bgPanel,#evModal){padding-left:14px!important;padding-right:14px!important}
+html body[data-screen="set"] :is(#camsPanel,#prPanel,#prLp,#bgPanel) > .bg-h,html body[data-screen="set"] #chatPanel > .chat-head,html body[data-screen="set"] #evModal > .ev-h{margin-left:-14px!important;margin-right:-14px!important;padding-left:14px!important;padding-right:14px!important}
+/* settings sub-pages that used to unfold inside the page are now their own full screens */
+html:root:root body[data-screen="set"] :is(#acctPanel #photosView:not([hidden]),#acctPanel #layoutsView:not([hidden]),#acctPanel #templatesView:not([hidden]),#acctPanel #themeView:not([hidden])):is(#acctPanel #photosView:not([hidden]),#acctPanel #layoutsView:not([hidden]),#acctPanel #templatesView:not([hidden]),#acctPanel #themeView:not([hidden])){position:fixed!important;inset:0!important;width:100%!important;max-width:none!important;height:100vh!important;height:100dvh!important;margin:0!important;border:0!important;border-radius:0!important;transform:none!important;box-shadow:none!important;z-index:2147481090!important;background:#062B4D!important;color:#FFFFFF;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;box-sizing:border-box;padding:0 14px max(24px,env(safe-area-inset-bottom))!important;display:block!important}
+html body[data-screen="set"] #acctPanel #photosView:not([hidden]),#acctPanel #layoutsView:not([hidden]),#acctPanel #templatesView:not([hidden]),#acctPanel #themeView:not([hidden]) > .sub-head{margin:0 -14px!important}
+/* the Settings page is itself a transformed, stacked screen: while one of its sub-pages is open the screen steps out of the way so the sub-page covers the whole viewport (nav bar included) */
+html body[data-screen="set"] #screen-set:has(#acctPanel :is(#photosView,#layoutsView,#templatesView,#themeView):not([hidden])){transform:none!important;animation:none!important;z-index:2147481090!important;filter:none!important;will-change:auto!important;contain:none!important}
+/* calm, readable surfaces and text (no same-colour strokes, no blend washout) */
+html body[data-screen="set"] :is(#chatPanel,#camsPanel,#prPanel,#prLp,#bgPanel,#denPlus,#evModal,#fgModal,#tipModal,#layoutDlg,#acctPanel #photosView:not([hidden]),#acctPanel #layoutsView:not([hidden]),#acctPanel #templatesView:not([hidden]),#acctPanel #themeView:not([hidden])),html body[data-screen="set"] :is(#chatPanel,#camsPanel,#prPanel,#prLp,#bgPanel,#denPlus,#evModal,#fgModal,#tipModal,#layoutDlg,#acctPanel #photosView:not([hidden]),#acctPanel #layoutsView:not([hidden]),#acctPanel #templatesView:not([hidden]),#acctPanel #themeView:not([hidden])) *{-webkit-text-stroke:0!important;mix-blend-mode:normal!important}
+html body[data-screen="set"] :is(#chatPanel,#camsPanel,#prPanel,#prLp,#bgPanel,#denPlus,#evModal,#fgModal,#tipModal,#layoutDlg,#acctPanel #photosView:not([hidden]),#acctPanel #layoutsView:not([hidden]),#acctPanel #templatesView:not([hidden]),#acctPanel #themeView:not([hidden])) :is(h1,h2,h3,h4,p,label,span,b,strong,small,li,summary,legend,em){color:#FFFFFF}
+html body[data-screen="set"] :is(#chatPanel,#camsPanel,#prPanel,#prLp,#bgPanel,#denPlus,#evModal,#fgModal,#tipModal,#layoutDlg,#acctPanel #photosView:not([hidden]),#acctPanel #layoutsView:not([hidden]),#acctPanel #templatesView:not([hidden]),#acctPanel #themeView:not([hidden])) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea){background:rgba(3,18,33,.90);color:#FFFFFF;border:1px solid rgba(165,205,255,.28);-webkit-text-fill-color:#FFFFFF}
+html body[data-screen="set"] :is(#chatPanel,#camsPanel,#prPanel,#prLp,#bgPanel,#denPlus,#evModal,#fgModal,#tipModal,#layoutDlg,#acctPanel #photosView:not([hidden]),#acctPanel #layoutsView:not([hidden]),#acctPanel #templatesView:not([hidden]),#acctPanel #themeView:not([hidden])) ::placeholder{color:rgba(255,255,255,.65);opacity:1}
+html body[data-screen="set"] :is(#chatPanel,#camsPanel,#prPanel,#prLp,#bgPanel,#denPlus,#evModal,#fgModal,#tipModal,#layoutDlg,#acctPanel #photosView:not([hidden]),#acctPanel #layoutsView:not([hidden]),#acctPanel #templatesView:not([hidden]),#acctPanel #themeView:not([hidden])) :is(button,a,input,select,textarea,label,summary,[role=switch],[role=button]){pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+html body[data-screen="set"] :is(#chatPanel,#camsPanel,#prPanel,#prLp,#bgPanel,#denPlus,#evModal,#fgModal,#tipModal,#layoutDlg,#acctPanel #photosView:not([hidden]),#acctPanel #layoutsView:not([hidden]),#acctPanel #templatesView:not([hidden]),#acctPanel #themeView:not([hidden])) details>summary{pointer-events:none;cursor:default;list-style:none}
+html body[data-screen="set"] :is(#chatPanel,#camsPanel,#prPanel,#prLp,#bgPanel,#denPlus,#evModal,#fgModal,#tipModal,#layoutDlg,#acctPanel #photosView:not([hidden]),#acctPanel #layoutsView:not([hidden]),#acctPanel #templatesView:not([hidden]),#acctPanel #themeView:not([hidden])) details>summary::-webkit-details-marker{display:none}
+html body[data-screen="set"] :is(#chatPanel,#camsPanel,#prPanel,#prLp,#bgPanel,#denPlus,#evModal,#fgModal,#tipModal,#layoutDlg,#acctPanel #photosView:not([hidden]),#acctPanel #layoutsView:not([hidden]),#acctPanel #templatesView:not([hidden]),#acctPanel #themeView:not([hidden])) details>summary::marker{content:""}
+</style>
+<script id="den-v569-js">(function(){'use strict';
+var SEL='#chatPanel,#camsPanel,#prPanel,#prLp,#bgPanel,#denPlus,#evModal,#fgModal,#tipModal,#layoutDlg,#acctPanel #photosView,#acctPanel #layoutsView,#acctPanel #templatesView,#acctPanel #themeView';
+function openAll(r){try{r.querySelectorAll('details').forEach(function(d){if(!d.open)d.open=true})}catch(e){}}
+function scan(){try{if(document.body.dataset.screen!=='set')return;document.querySelectorAll(SEL).forEach(function(r){if(!r.hidden)openAll(r)})}catch(e){}}
+var t=0;function later(){clearTimeout(t);t=setTimeout(scan,40)}
+try{new MutationObserver(later).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','open']})}catch(e){}
+document.addEventListener('toggle',function(e){var d=e.target;if(d&&d.tagName==='DETAILS'&&!d.open&&document.body.dataset.screen==='set'&&d.closest&&d.closest(SEL))d.open=true},true);
+})();</script>
+<style id="den-v570-archive-qr">
+/* v570 Photo Archive QR: Deep Navy #062B4D card, pure white text, border distinct from the fill, white quiet zone ONLY behind the QR matrix */
+html body #bdModal .bd-qrbox{background:#062B4D !important;color:#fff !important;border:2px solid #8EC5FF !important;border-radius:16px;padding:14px;margin:0 0 16px;-webkit-text-stroke:0 !important;mix-blend-mode:normal !important;text-align:center}
+html body #bdModal .bd-qrbox h3{color:#fff !important;text-align:center;margin:0 0 10px;-webkit-text-stroke:0 !important}
+html body #bdModal .bd-qrbox .bd-qrn,html body #bdModal .bd-qrbox .bd-qru,html body #bdModal .bd-qrbox strong{color:#fff !important;-webkit-text-stroke:0 !important;mix-blend-mode:normal !important;opacity:1 !important}
+html body #bdModal .bd-qrbox .bd-qrn{margin:10px 0 0;font-size:.95rem;line-height:1.4}
+html body #bdModal .bd-qrbox .bd-qru{margin:8px 0 0;font-size:.8rem;word-break:break-all;opacity:.9 !important}
+html body #bdModal .bd-qrbox .bd-qrw{display:inline-block;line-height:0;background:#fff !important;padding:12px;border-radius:10px;border:0}
+html body #bdModal .bd-qrbox .bd-qrw canvas{display:block;width:min(66vw,260px);height:auto;image-rendering:pixelated;background:#fff}
+html body #bdModal .bd-qrbox .bd-qrx{border:2px dashed #FFB4A8;border-radius:12px;padding:14px;background:#062B4D}
+html body #bdModal .bd-qrbox .bd-qrx strong{display:block;font-size:1.15rem}
+html body #bdModal .bd-qrbox .bd-qrcp{margin-top:10px;background:#fff !important;color:#062B4D !important;border:2px solid #8EC5FF !important;pointer-events:auto;touch-action:manipulation;min-height:44px}
+/* the full-screen Settings views sit at z-index 2147481090: the session popup and the full-view zoom must open ABOVE them (they were hidden behind it) */
+html body #bdModal:not([hidden]){z-index:2147482000 !important}
+html body #viewer:not([hidden]){z-index:2147482500 !important}
+html body #bdModal:not([hidden]){background:rgba(3,18,33,.94) !important}
+html body #bdModal .bd-card{background:#062B4D !important;color:#fff !important;border:2px solid #8EC5FF !important;opacity:1 !important}
+html body #bdModal .bd-card :is(h2,.qr-ev,.bd-sec h3){color:#fff !important;-webkit-text-stroke:0 !important;mix-blend-mode:normal !important}
+html:root:root body #bdModal .bd-qrbox button.bd-qrcp{background:#fff !important;color:#062B4D !important;-webkit-text-fill-color:#062B4D !important;border:2px solid #8EC5FF !important;font-weight:700}
+html body .acct-ph .bd-qr{position:absolute;left:6px;bottom:6px;z-index:2;padding:3px 8px;border-radius:999px;background:#062B4D !important;color:#fff !important;border:1.5px solid #8EC5FF !important;font-size:.72rem;font-weight:700;line-height:1.2;-webkit-text-stroke:0;mix-blend-mode:normal}
+html body .acct-ph .bd-qr.x{border-color:#FFB4A8 !important}
+</style>
+<style id="den-p571-fs">@media screen{
+/* v571: full-screen Settings views own the whole screen. The sitewide navigation bar steps out of the way while one is open (and comes straight back on exit), so it can never sit over the Back / X button. */
+html.den-fs #denNav,html.den-fs .den-nav{display:none!important;visibility:hidden!important;pointer-events:none!important}
+/* the container: fixed, edge to edge, one column */
+html body #ownM:not([hidden]),html body #fbStudio:not([hidden]){position:fixed!important;inset:0!important;width:100%!important;max-width:none!important;height:100vh!important;height:100dvh!important;max-height:100dvh!important;margin:0!important;z-index:200!important;display:flex!important;flex-direction:column!important;box-sizing:border-box;border-radius:0!important;transform:none!important;overscroll-behavior:contain}
+html body[data-screen="set"] :is(#camsPanel,#prPanel,#prLp,#bgPanel,#chatPanel):not([hidden]){position:fixed!important;inset:0!important;width:100%!important;max-width:none!important;height:100vh!important;height:100dvh!important;max-height:100dvh!important;margin:0!important;z-index:200!important;box-sizing:border-box;border-radius:0!important;transform:none!important;overflow-x:hidden!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+html body[data-screen="set"] :is(#acctPanel #photosView,#acctPanel #layoutsView,#acctPanel #templatesView,#acctPanel #themeView):not([hidden]){overflow-y:auto!important;-webkit-overflow-scrolling:touch}
+/* Owner panel: the header is pinned, only the body below it scrolls */
+html body #ownM .own-c{padding-top:0!important;min-height:0;overflow-x:hidden;overflow-y:auto!important;-webkit-overflow-scrolling:touch;flex:1 1 auto;overscroll-behavior:contain}
+html body #fbStudio{overflow-y:auto!important;overflow-x:hidden!important}
+/* the pinned top bar with the Back / X button: always above the body, safe-area aware, never under anything */
+html body :is(#ownM .own-top,#fbStudio .fbs-head,#evModal .ev-h,#camsPanel>.bg-h,#prPanel>.bg-h,#prLp>.bg-h,#bgPanel>.bg-h,#chatPanel>.chat-head,#acctPanel :is(#photosView,#layoutsView,#templatesView,#themeView)>.sub-head){position:sticky!important;top:0!important;z-index:210!important;flex-shrink:0;padding-top:max(12px,env(safe-area-inset-top))!important;background:rgba(3,18,33,.96)!important;box-sizing:border-box}
+html body #wsEd .wsed-top{flex-shrink:0;position:relative;z-index:210;padding-top:max(12px,env(safe-area-inset-top))}
+html body :is(#ownM .own-x,#ownM #ownBack,#fbStudio #fbBack,#fbStudio .fbs-back,.sub-back,.mb-back,.bg-x,.chat-close,#evX,#wsClose){min-width:44px;min-height:44px;pointer-events:auto!important;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+/* calm, readable: no outline text, no blending */
+html body :is(#ownM,#fbStudio) *{-webkit-text-stroke:0!important;mix-blend-mode:normal!important}
+html body #fbStudio .fbs-dlbtn{color:#062B4D!important;-webkit-text-fill-color:#062B4D!important}   /* white label on a near-white button was unreadable */
+}</style>
+<script id="den-p571-fs-js">
+(function () {
+  'use strict';
+  /* v571: marks the page while a full-screen Settings view is open so the navigation bar can be hidden (CSS above). Presentation only: reads the hidden state of the views, stores nothing, touches no cookies, tokens or network. */
+  var de = document.documentElement, raf = 0;
+  var ALWAYS = '#ownM,#fbStudio,#wsEd';
+  var IN_SETTINGS = '#camsPanel,#prPanel,#prLp,#bgPanel,#chatPanel,#denPlus,#fgModal,#tipModal,#layoutDlg,#evModal,#acctPanel #photosView,#acctPanel #layoutsView,#acctPanel #templatesView,#acctPanel #themeView';
+  function shown(e) { if (e.hidden) return false; var c = getComputedStyle(e); if (c.display === 'none' || c.visibility === 'hidden') return false; var r = e.getBoundingClientRect(); return r.width > 8 && r.height > 8; }
+  function any(sel) { var l = document.querySelectorAll(sel); for (var i = 0; i < l.length; i++) if (shown(l[i])) return true; return false; }
+  function scan() {
+    raf = 0; var on = false;
+    try { on = any(ALWAYS) || (document.body.dataset.screen === 'set' && any(IN_SETTINGS)); } catch (e) { on = false; }
+    if (de.classList.contains('den-fs') !== on) de.classList.toggle('den-fs', on);
+  }
+  function later() { if (!raf) raf = requestAnimationFrame(scan); }
+  try {
+    new MutationObserver(later).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['hidden', 'open'] });
+    new MutationObserver(later).observe(document.body, { childList: true });
+    new MutationObserver(later).observe(document.body, { attributes: true, attributeFilter: ['data-screen'] });
+  } catch (e) { /* the views still work, the bar just stays */ }
+  window.addEventListener('pageshow', later); document.addEventListener('visibilitychange', later); later();
+})();
+</script>
+<style id="den-hybrid-css">
+html[data-hybrid][data-navy] body :is(#screen-landing#screen-landing,#screen-ldr#screen-ldr,#screen-tpl#screen-tpl,#screen-spot#screen-spot,#screen-set#screen-set,#ownM#ownM,#fbStudio#fbStudio,#wsEd#wsEd,#camsPanel#camsPanel,#prPanel#prPanel,#prLp#prLp,#bgPanel#bgPanel,#chatPanel#chatPanel,#denPlus#denPlus,#fgModal#fgModal,#tipModal#tipModal,#layoutDlg#layoutDlg,#evModal#evModal,.wh-ln,.wh-fq,.oh){background:#FFFFFF!important;color:#062B4D!important;color-scheme:light;--paper:#FFFFFF!important;--paper-2:#F3F7FB!important;--beige:#F3F7FB!important;--beige-deep:#8FB0CC!important;--ink:#062B4D!important;--ink-soft:#0B4F8A!important;--blue:#0B4F8A!important;--blue-soft:#F3F7FB!important;--blue-deep:#0B4F8A!important;--nv-hi:#062B4D;--nv-dim:#0B4F8A;--nv-line:#8FB0CC}
+html[data-hybrid][data-navy] body :is(#screen-landing#screen-landing,#screen-ldr#screen-ldr,#screen-tpl#screen-tpl,#screen-spot#screen-spot,#screen-set#screen-set,#ownM#ownM,#fbStudio#fbStudio,#wsEd#wsEd,#camsPanel#camsPanel,#prPanel#prPanel,#prLp#prLp,#bgPanel#bgPanel,#chatPanel#chatPanel,#denPlus#denPlus,#fgModal#fgModal,#tipModal#tipModal,#layoutDlg#layoutDlg,#evModal#evModal,.wh-ln,.wh-fq,.oh) *:not(:where(svg *,.rv-btn,.rv-btn *,[class*="slot"],[class*="slot"] *)){color:#062B4D!important;-webkit-text-fill-color:currentColor!important;-webkit-text-stroke:0!important;text-shadow:none!important;mix-blend-mode:normal!important}
+html[data-hybrid][data-navy] body :is(#screen-landing#screen-landing,#screen-ldr#screen-ldr,#screen-tpl#screen-tpl,#screen-spot#screen-spot,#screen-set#screen-set,#ownM#ownM,#fbStudio#fbStudio,#wsEd#wsEd,#camsPanel#camsPanel,#prPanel#prPanel,#prLp#prLp,#bgPanel#bgPanel,#chatPanel#chatPanel,#denPlus#denPlus,#fgModal#fgModal,#tipModal#tipModal,#layoutDlg#layoutDlg,#evModal#evModal,.wh-ln,.wh-fq,.oh) :is(button,[role="button"],input,select,textarea,details,[class*="card"],[class*="pill"],[class*="chip"]):not(:where(svg *,.rv-btn,.rv-btn *,[class*="slot"],[class*="slot"] *)){background-color:#F3F7FB!important;background-image:none!important;border-color:#8FB0CC!important}
+html[data-hybrid][data-navy] body :is(#screen-landing#screen-landing,#screen-ldr#screen-ldr,#screen-tpl#screen-tpl,#screen-spot#screen-spot,#screen-set#screen-set,#ownM#ownM,#fbStudio#fbStudio,#wsEd#wsEd,#camsPanel#camsPanel,#prPanel#prPanel,#prLp#prLp,#bgPanel#bgPanel,#chatPanel#chatPanel,#denPlus#denPlus,#fgModal#fgModal,#tipModal#tipModal,#layoutDlg#layoutDlg,#evModal#evModal,.wh-ln,.wh-fq,.oh) :is(button,[role="button"],input,select,textarea,[class*="pill"],[class*="chip"]):not(:where(svg *,.rv-btn,.rv-btn *,[class*="slot"],[class*="slot"] *)){border-style:solid!important;border-width:1px!important}
+html[data-hybrid][data-navy] body :is(#screen-landing#screen-landing,#screen-ldr#screen-ldr,#screen-tpl#screen-tpl,#screen-spot#screen-spot,#screen-set#screen-set,#ownM#ownM,#fbStudio#fbStudio,#wsEd#wsEd,#camsPanel#camsPanel,#prPanel#prPanel,#prLp#prLp,#bgPanel#bgPanel,#chatPanel#chatPanel,#denPlus#denPlus,#fgModal#fgModal,#tipModal#tipModal,#layoutDlg#layoutDlg,#evModal#evModal,.wh-ln,.wh-fq,.oh) :is([aria-pressed="true"],[aria-selected="true"],[aria-checked="true"],[aria-current]:not([aria-current="false"]),.on,.active):not(:where(svg *,.rv-btn,.rv-btn *,[class*="slot"],[class*="slot"] *)),html[data-hybrid][data-navy] body :is(#screen-landing#screen-landing,#screen-ldr#screen-ldr,#screen-tpl#screen-tpl,#screen-spot#screen-spot,#screen-set#screen-set,#ownM#ownM,#fbStudio#fbStudio,#wsEd#wsEd,#camsPanel#camsPanel,#prPanel#prPanel,#prLp#prLp,#bgPanel#bgPanel,#chatPanel#chatPanel,#denPlus#denPlus,#fgModal#fgModal,#tipModal#tipModal,#layoutDlg#layoutDlg,#evModal#evModal,.wh-ln,.wh-fq,.oh) :is([aria-pressed="true"],[aria-selected="true"],[aria-checked="true"],[aria-current]:not([aria-current="false"]),.on,.active):not(:where(svg *,.rv-btn,.rv-btn *,[class*="slot"],[class*="slot"] *)) *{background-color:#062B4D!important;color:#FFFFFF!important;border-color:#0B4F8A!important}
+html[data-hybrid][data-navy] body :is(#screen-landing#screen-landing,#screen-ldr#screen-ldr,#screen-tpl#screen-tpl,#screen-spot#screen-spot,#screen-set#screen-set,#ownM#ownM,#fbStudio#fbStudio,#wsEd#wsEd,#camsPanel#camsPanel,#prPanel#prPanel,#prLp#prLp,#bgPanel#bgPanel,#chatPanel#chatPanel,#denPlus#denPlus,#fgModal#fgModal,#tipModal#tipModal,#layoutDlg#layoutDlg,#evModal#evModal,.wh-ln,.wh-fq,.oh) ::placeholder{color:#0B4F8A!important;opacity:1}
+html[data-hybrid][data-navy] body :is(#screen-setup#screen-setup,#screen-capture#screen-capture,#screen-edit#screen-edit,#screen-result#screen-result){background:#07090E!important;color:#FFFFFF!important;color-scheme:dark;--paper:#07090E!important;--paper-2:#121824!important;--beige:#121824!important;--beige-deep:#4A5D7A!important;--ink:#FFFFFF!important;--ink-soft:#C3D4E8!important;--blue:#C3D4E8!important;--blue-soft:#121824!important;--blue-deep:#C3D4E8!important;--nv-hi:#FFFFFF;--nv-dim:#C3D4E8;--nv-line:#4A5D7A}
+html[data-hybrid][data-navy] body :is(#screen-setup#screen-setup,#screen-capture#screen-capture,#screen-edit#screen-edit,#screen-result#screen-result) *:not(:where(svg *,.rv-btn,.rv-btn *,[class*="slot"],[class*="slot"] *)){color:#FFFFFF!important;-webkit-text-fill-color:currentColor!important;-webkit-text-stroke:0!important;text-shadow:none!important;mix-blend-mode:normal!important}
+html[data-hybrid][data-navy] body :is(#screen-setup#screen-setup,#screen-capture#screen-capture,#screen-edit#screen-edit,#screen-result#screen-result) :is(button,[role="button"],input,select,textarea,details,[class*="card"],[class*="pill"],[class*="chip"]):not(:where(svg *,.rv-btn,.rv-btn *,[class*="slot"],[class*="slot"] *)){background-color:#121824!important;background-image:none!important;border-color:#4A5D7A!important}
+html[data-hybrid][data-navy] body :is(#screen-setup#screen-setup,#screen-capture#screen-capture,#screen-edit#screen-edit,#screen-result#screen-result) :is(button,[role="button"],input,select,textarea,[class*="pill"],[class*="chip"]):not(:where(svg *,.rv-btn,.rv-btn *,[class*="slot"],[class*="slot"] *)){border-style:solid!important;border-width:1px!important}
+html[data-hybrid][data-navy] body :is(#screen-setup#screen-setup,#screen-capture#screen-capture,#screen-edit#screen-edit,#screen-result#screen-result) :is([aria-pressed="true"],[aria-selected="true"],[aria-checked="true"],[aria-current]:not([aria-current="false"]),.on,.active):not(:where(svg *,.rv-btn,.rv-btn *,[class*="slot"],[class*="slot"] *)),html[data-hybrid][data-navy] body :is(#screen-setup#screen-setup,#screen-capture#screen-capture,#screen-edit#screen-edit,#screen-result#screen-result) :is([aria-pressed="true"],[aria-selected="true"],[aria-checked="true"],[aria-current]:not([aria-current="false"]),.on,.active):not(:where(svg *,.rv-btn,.rv-btn *,[class*="slot"],[class*="slot"] *)) *{background-color:#FFFFFF!important;color:#07090E!important;border-color:#C3D4E8!important}
+html[data-hybrid][data-navy] body :is(#screen-setup#screen-setup,#screen-capture#screen-capture,#screen-edit#screen-edit,#screen-result#screen-result) ::placeholder{color:#C3D4E8!important;opacity:1}
+html[data-hybrid][data-navy] body{background:#FFFFFF!important}
+html[data-hybrid][data-navy] body:has(:is(#screen-setup#screen-setup,#screen-capture#screen-capture,#screen-edit#screen-edit,#screen-result#screen-result):not([hidden])){background:#07090E!important}
+html[data-hybrid][data-navy] body .den-nav .nv{background:#FFFFFF!important;border:1px solid #8FB0CC!important}
+html[data-hybrid][data-navy] body .den-nav .nv button{color:#062B4D!important;background:transparent!important}
+html[data-hybrid][data-navy] body .den-nav .nv button:is([aria-pressed="true"],[aria-selected="true"],[aria-checked="true"],[aria-current]:not([aria-current="false"]),.on,.active){background:#062B4D!important;color:#FFFFFF!important}
+html[data-hybrid][data-navy] body :is(#screen-landing#screen-landing,#screen-ldr#screen-ldr,#screen-tpl#screen-tpl,#screen-spot#screen-spot,#screen-set#screen-set,#ownM#ownM,#fbStudio#fbStudio,#wsEd#wsEd,#camsPanel#camsPanel,#prPanel#prPanel,#prLp#prLp,#bgPanel#bgPanel,#chatPanel#chatPanel,#denPlus#denPlus,#fgModal#fgModal,#tipModal#tipModal,#layoutDlg#layoutDlg,#evModal#evModal,.wh-ln,.wh-fq,.oh) :is(.own-top,.fbs-head,.ev-h,.bg-h,.chat-head,.sub-head,.wsed-top){background:#FFFFFF!important;border-bottom:1px solid #8FB0CC!important}
+</style>
+<script id="den-hybrid-js">
+(function(){'use strict';
+/* v572: after the Christmas expiry (window.DenXmas) Deep Navy becomes the hybrid theme. Layout still comes from data-navy; only colours change. No storage, network or session access. */
+var X=window.DenXmas,H=document.documentElement,t=0;if(!X)return;
+function run(){if(X.live())return;H.setAttribute('data-hybrid','');clearInterval(t);}
+run();if(X.live()){t=setInterval(run,1000);document.addEventListener('visibilitychange',run);}
+})();
+</script>
+<style id="den-hostmenu-css">
+#hostMenu{display:none;position:fixed;z-index:2147482100;top:max(6px,env(safe-area-inset-top));right:max(6px,env(safe-area-inset-right))}
+body.ev-live #hostMenu{display:block}
+html:is(.den-fs,.den-shooting) #hostMenu,body:has(#acctPanel:not([hidden])) #hostMenu,html.den-fs #evExit{display:none!important}
+#hostMenu button{min-width:44px;min-height:44px;pointer-events:auto;touch-action:manipulation;font:inherit;font-weight:600;cursor:pointer;-webkit-text-stroke:0;mix-blend-mode:normal}
+#hostMenu .hm-t{float:right;border-radius:12px;font-size:1.25rem;background:#0B3A63;color:#FFFFFF;border:1px solid #9CC3E6}
+#hostMenu .hm-l{clear:both;width:min(290px,calc(100vw - 24px));max-height:calc(100dvh - 80px);overflow-y:auto;padding:6px;border-radius:14px;background:#062B4D;border:1px solid #5E86AD}
+#hostMenu .hm-l:not([hidden]){display:grid;gap:4px}
+#hostMenu .hm-l [hidden]{display:none}
+#hostMenu .hm-l button{text-align:left;padding:0 14px;border-radius:10px;background:#0B3A63;color:#FFFFFF;border:1px solid #3F6A94}
+#hostMenu .hm-l button[data-k="end"]{margin-top:14px;background:#FFFFFF;color:#A3141F;border:2px solid #D9606A}
+html[data-hybrid] body:not(:has(:is(#screen-setup,#screen-capture,#screen-edit,#screen-result):not([hidden]))) #hostMenu :is(.hm-t,.hm-l,.hm-l button:not([data-k="end"])){background:#FFFFFF;color:#062B4D;border-color:#8FB0CC}
+body.ev-live :is(#acctPanel,#camsPanel,#prPanel,#prLp,#evModal,#wsEd,#ownM,#fbStudio,#layoutDlg){z-index:2147482500!important}
+</style>
 </body></html>
