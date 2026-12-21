@@ -15164,7 +15164,20 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     tr.addEventListener('scroll', () => { LC.sc = performance.now(); }, { passive: true });             // marks "the strip is moving" for every helper that could otherwise move it
     ['pointerdown', 'touchstart', 'wheel', 'keydown'].forEach((ev) => tr.addEventListener(ev, () => { LC.touched = true; LC.act = performance.now(); if (ev !== 'wheel' && ev !== 'keydown') LC.down = true; tr.classList.remove('lc-nosnap'); }, { passive: true }));
     ['pointerup', 'pointercancel', 'touchend', 'touchcancel'].forEach((ev) => window.addEventListener(ev, () => { LC.down = false; LC.act = performance.now(); }, { passive: true }));
-    tr.addEventListener('change', (e) => { if (e.target && e.target.name === 'layout') { LC.touched = true; lcGo(e.target.closest('.choice'), true); lcIdSync(); lcHi(); } });
+    tr.addEventListener('change', (e) => { if (e.target && e.target.name === 'layout') { LC.touched = true; if (!LC.auto) { LC.tgt = e.target.closest('.choice'); lcGo(LC.tgt, true); } lcIdSync(); lcHi(); } });
+    /* v579: one source of truth. A tap picks the card and glides to it; a swipe picks whatever is centred once it settles. */
+    tr.addEventListener('click', (e) => { const c = e.target.closest && e.target.closest('.choice'); if (!c || e.target.tagName === 'INPUT') return; const i = c.querySelector('input'); if (!i) return;
+      e.preventDefault(); try { i.focus({ preventScroll: true }); } catch (x) { /* optional */ }          // the native label click scrolls instantly, which caused the double snap
+      LC.touched = true; if (!i.checked) { i.checked = true; i.dispatchEvent(new Event('change', { bubbles: true })); } else { LC.tgt = c; lcGo(c, true); } });
+    let sT = 0;
+    const off = (c) => Math.abs(c.offsetLeft + c.offsetWidth / 2 - (tr.scrollLeft + tr.clientWidth / 2));
+    const settle = () => { if (document.body.dataset.screen !== 'setup' || !tr.clientWidth) return; if (LC.down) { later2(); return; }
+      if (LC.tgt) { if (off(LC.tgt) > 4 && performance.now() - LC.sc < 400) { later2(); return; } LC.tgt = null; return; }
+      if (!LC.touched) return; const c = lcFx(), i = c && c.querySelector('input'); if (!i || i.checked) return;
+      LC.auto = true; try { i.checked = true; i.dispatchEvent(new Event('change', { bubbles: true })); } finally { LC.auto = false; } };
+    const later2 = () => { clearTimeout(sT); sT = setTimeout(settle, 160); };
+    tr.addEventListener('scroll', later2, { passive: true });
+    ['touchstart', 'pointerdown', 'wheel'].forEach((ev) => tr.addEventListener(ev, () => { LC.tgt = null; }, { passive: true }));
     tr.addEventListener('wheel', (e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { tr.classList.add('lc-wheel'); clearTimeout(LC.wT); LC.wT = setTimeout(() => tr.classList.remove('lc-wheel'), 220); tr.scrollLeft += e.deltaY * (e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? tr.clientWidth : 1); e.preventDefault(); } }, { passive: false });
     /* p158: template counter (n / total, n = the card in the middle) + loop: swiping / scrolling past the last card glides back to the first (and past the first, to the last). Display + scroll only: it never changes the chosen template. */
     try {
@@ -32945,5 +32958,10 @@ html body #screen-landing#screen-landing#screen-landing #whFeatHome#whFeatHome:n
 html body #screen-landing#screen-landing#screen-landing #whFeatHome#whFeatHome:not([hidden]) .dp-pill{font-size:.75rem!important;min-height:32px;padding:4px 10px!important}
 html body #screen-landing#screen-landing#screen-landing #whFeatHome#whFeatHome:not([hidden]) .dp-getw,html body #screen-spot #whFeat .dp-getw{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:12px auto 0!important}
 html body #screen-landing#screen-landing#screen-landing #whFeatHome#whFeatHome:not([hidden]) :is(.dp-getw button),html body #screen-spot#screen-spot#screen-spot #whFeat#whFeat .dp-getw button{box-sizing:border-box;height:44px!important;min-height:44px!important;margin:0!important;padding:0 20px!important;border-radius:999px!important;border:1px solid #9CC3E6!important;background:rgba(3,18,33,.92)!important;color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;-webkit-text-stroke:0!important;mix-blend-mode:normal!important;text-shadow:none!important;box-shadow:none!important;font:600 .95rem/1 system-ui,sans-serif!important;pointer-events:auto!important;touch-action:manipulation!important}
+</style>
+<style id="den-v579-title">
+html body #screen-landing#screen-landing#screen-landing #whFeatHome#whFeatHome:not([hidden]) .wh-h{display:block!important;width:100%!important;text-align:center!important;margin:0 auto 10px!important;font-family:Didot,"Bodoni 72","Playfair Display","Cormorant Garamond",Georgia,serif!important;font-weight:700!important;letter-spacing:.08em!important;color:#062B4D!important;-webkit-text-fill-color:currentColor!important;-webkit-text-stroke:0!important;text-shadow:none!important;transform:none!important}
+html[data-navy]:not([data-hybrid]) body #screen-landing#screen-landing#screen-landing #whFeatHome#whFeatHome:not([hidden]) .wh-h{color:#FFFFFF!important}
+html body #screen-landing#screen-landing#screen-landing #whFeatHome#whFeatHome:not([hidden]) .dp-wk{display:flex!important;justify-content:center!important;margin:0 auto 10px!important;width:100%}
 </style>
 </body></html>
