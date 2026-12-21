@@ -4424,10 +4424,12 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
   (function () {
     'use strict';
     var tr = document.getElementById('layoutChoices'); if (!tr) return;
-    var C = [], W = 0, N = -1, dirty = true, ro = null, seen = new WeakSet();
-    function measure() { var k = tr.children, n = k.length, i; C.length = n; for (i = 0; i < n; i++) C[i] = k[i].offsetLeft + k[i].offsetWidth / 2; W = tr.clientWidth; N = n; dirty = false; }
+    var C = [], W = 0, MX = 0, N = -1, dirty = true, ro = null, seen = new WeakSet();
+    function measure() { var k = tr.children, n = k.length, i; C.length = n; for (i = 0; i < n; i++) C[i] = k[i].offsetLeft + k[i].offsetWidth / 2; W = tr.clientWidth; MX = Math.max(0, tr.scrollWidth - W); N = n; dirty = false; }
     function ensure() { if (dirty || tr.children.length !== N) measure(); }
     function inval() { dirty = true; }
+    var SL = tr.scrollLeft; tr.addEventListener('scroll', function () { SL = tr.scrollLeft; }, { passive: true });   /* v581: the ONE scrollLeft read per scroll event (first listener, nothing dirty yet); every other handler uses this number so none of them forces a style recalc */
+    function sl() { return SL; }
     function nearest(m) { ensure(); var lo = 0, hi = C.length - 1, mid; if (hi < 0) return -1; while (lo < hi) { mid = (lo + hi) >> 1; if (C[mid] < m) lo = mid + 1; else hi = mid; } if (lo > 0 && Math.abs(C[lo - 1] - m) <= Math.abs(C[lo] - m)) lo--; return lo; }
     function watch() { if (!ro) return; var k = tr.children, i; for (i = 0; i < k.length; i++) if (!seen.has(k[i])) { seen.add(k[i]); try { ro.observe(k[i]); } catch (e) { /* ignore */ } } }
     try { ro = new ResizeObserver(inval); ro.observe(tr); } catch (e) { ro = null; }
@@ -4439,7 +4441,8 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
       centers: function () { ensure(); return C; },
       width: function () { ensure(); return W; },
       nearest: nearest,
-      mid: function () { ensure(); return nearest(tr.scrollLeft + W / 2); },
+      mid: function () { ensure(); return nearest(SL + W / 2); },
+      sl: sl, max: function () { ensure(); return MX; },
       inval: inval
     };
     /* while the strip moves, decorative loops (twinkle, orbs) rest so the scroll gets every frame */
@@ -14966,7 +14969,8 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
   }
   function lcGo(card, smooth) { const tr = $('layoutChoices'); if (card) { LC.lock = performance.now() + (smooth ? 650 : 160); tr.scrollTo({ left: card.offsetLeft + card.offsetWidth / 2 - tr.clientWidth / 2, behavior: smooth ? 'smooth' : 'instant' }); } }
   function lcFx() {                                                     // only finds the centred card; the look (lean, scale, fade) is handled by one light loop in the set-up script
-    const tr = $('layoutChoices'), mid = tr.scrollLeft + tr.clientWidth / 2; let best = null, bd = 1e9;
+    const tr = $('layoutChoices'), G = window.__denLCG; if (G && G.mid) { const ix = G.mid(); return ix < 0 ? null : tr.children[ix]; }
+    const mid = tr.scrollLeft + tr.clientWidth / 2; let best = null, bd = 1e9;
     Array.from(tr.children).forEach((c) => { const d = Math.abs(c.offsetLeft + c.offsetWidth / 2 - mid); if (d < bd) { bd = d; best = c; } });
     return best;
   }
@@ -15164,7 +15168,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     tr.addEventListener('scroll', () => { LC.sc = performance.now(); }, { passive: true });             // marks "the strip is moving" for every helper that could otherwise move it
     ['pointerdown', 'touchstart', 'wheel', 'keydown'].forEach((ev) => tr.addEventListener(ev, () => { LC.touched = true; LC.act = performance.now(); if (ev !== 'wheel' && ev !== 'keydown') LC.down = true; tr.classList.remove('lc-nosnap'); }, { passive: true }));
     ['pointerup', 'pointercancel', 'touchend', 'touchcancel'].forEach((ev) => window.addEventListener(ev, () => { LC.down = false; LC.act = performance.now(); }, { passive: true }));
-    tr.addEventListener('change', (e) => { if (e.target && e.target.name === 'layout') { LC.touched = true; if (!LC.auto) { LC.tgt = e.target.closest('.choice'); lcGo(LC.tgt, true); } lcIdSync(); lcHi(); } });
+    tr.addEventListener('change', (e) => { if (e.target && e.target.name === 'layout') { LC.touched = true; if (!LC.auto && !(window.__denSpinning && window.__denSpinning())) { LC.tgt = e.target.closest('.choice'); lcGo(LC.tgt, true); } lcIdSync(); lcHi(); } });
     /* v579: one source of truth. A tap picks the card and glides to it; a swipe picks whatever is centred once it settles. */
     tr.addEventListener('click', (e) => { const c = e.target.closest && e.target.closest('.choice'); if (!c || e.target.tagName === 'INPUT') return; const i = c.querySelector('input'); if (!i) return;
       e.preventDefault(); try { i.focus({ preventScroll: true }); } catch (x) { /* optional */ }          // the native label click scrolls instantly, which caused the double snap
@@ -15187,7 +15191,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
       tr.addEventListener('scroll', q, { passive: true }); window.addEventListener('resize', q);
       try { new MutationObserver(() => { last = ''; q(); }).observe(tr, { childList: true }); } catch (e) { /* optional */ }
       setInterval(() => { if (document.body.dataset.screen === 'setup') upd(); }, 500);
-      const mxS = () => Math.max(0, tr.scrollWidth - tr.clientWidth), atEnd = () => tr.scrollLeft >= mxS() - 3, atStart = () => tr.scrollLeft <= 3;
+      const mxS = () => (window.__denLCG ? window.__denLCG.max() : Math.max(0, tr.scrollWidth - tr.clientWidth)), slv = () => (window.__denLCG ? window.__denLCG.sl() : tr.scrollLeft), atEnd = () => slv() >= mxS() - 3, atStart = () => slv() <= 3;
       const wrap = (toFirst) => { const cs = Array.from(tr.children); if (cs.length < 2) return; lcGo(toFirst ? cs[0] : cs[cs.length - 1], true); };
       let sx = 0, e0 = false, s0 = false, wd = 0, wt = 0, wl = 0;
       const down = (x) => { sx = x; e0 = atEnd(); s0 = atStart(); };
@@ -18124,17 +18128,17 @@ html.reduce-motion .lc-track .choice { transform: none; }
   function frame(now) {
     st.raf = 0; var k = tr.children, n = k.length; if (!n) return;
     if (G.c.length !== n) measure();
-    var sl = tr.scrollLeft, mid = sl + G.half, dt = Math.max(1, now - (st.lastTs || now)), i, bi = 0, bd = 1e9, dd; st.lastTs = now;
+    var sl = window.__denLCG ? window.__denLCG.sl() : tr.scrollLeft, mid = sl + G.half, dt = Math.max(1, now - (st.lastTs || now)), i, bi = 0, bd = 1e9, dd; st.lastTs = now;
     var vi = (sl - st.lastSl) / dt; st.lastSl = sl; st.v += (vi - st.v) * 0.3;
     if (Math.abs(vi) > 0.015) st.lastMove = now;
-    for (i = 0; i < n; i++) { look(k[i], i, mid); dd = Math.abs(G.c[i] - mid); if (dd < bd) { bd = dd; bi = i; } }
+    for (i = 0; i < n; i++) { dd = Math.abs(G.c[i] - mid); if (dd < bd) { bd = dd; bi = i; } }
     var moving = now - st.lastMove < 160 || st.anim;
     if (bi !== st.idx) st.idx = bi;   // scrolling / swiping is silent: sounds belong to buttons only
     if (moving) st.raf = requestAnimationFrame(frame); else SFX.swishStop();
   }
   window.__denLcMeasure = function () { measure(); kick(); };
-  function kick() { if (st.raf) return; st.lastTs = performance.now(); st.lastSl = tr.scrollLeft; st.raf = requestAnimationFrame(frame); }
-  function userTouch() { measure(); st.user = true; clearTimeout(st.userT); st.userT = setTimeout(function () { if (!st.anim) st.user = false; }, 900); cancelAnim(); }
+  function kick() { if (st.raf) return; st.lastTs = 0; st.raf = requestAnimationFrame(frame); }
+  function userTouch() { st.user = true; clearTimeout(st.userT); st.userT = setTimeout(function () { if (!st.anim) st.user = false; }, 900); cancelAnim(); }
   ['touchstart', 'pointerdown', 'wheel', 'keydown'].forEach(function (ev) { tr.addEventListener(ev, userTouch, { passive: true }); });
   tr.addEventListener('scroll', function () {
     kick(); clearTimeout(st.settleT);
@@ -18149,16 +18153,16 @@ html.reduce-motion .lc-track .choice { transform: none; }
   setTimeout(function () { measure(); st.settled = st.idx; kick(); }, 500);
 
   /* ---------- 3. Tap a side layout: it glides to the centre and the tapped card does the full swing (SPIN degrees) with a sound; it settles upright ---------- */
-  var ease = function (t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
-  function cancelAnim() { if (!st.anim) return; var a = st.anim; st.anim = null; cancelAnimationFrame(a.raf); tr.style.scrollSnapType = ''; }
+  var ease = function (t) { return 1 - Math.pow(1 - t, 3); };   // v580: ease-OUT, so the strip starts moving the instant it is tapped (the old ease-in-out sat still for ~0.3 s, then rushed)
+  function cancelAnim() { if (!st.anim) return; var a = st.anim; st.anim = null; cancelAnimationFrame(a.raf); tr.style.scrollSnapType = ''; tr.classList.remove('lc-glide'); }
   function spinTo(card) {
     cancelAnim(); measure();
     var to = card.offsetLeft + card.offsetWidth / 2 - tr.clientWidth / 2, from = tr.scrollLeft, dist = to - from;
     var inp = card.querySelector('input'); setTimeout(function () { if (inp) inp.checked = true; }, 0);
     if (Math.abs(dist) < 2 || reduce()) { tr.scrollLeft = to; SFX.pick(); if (window.__denLcPop) window.__denLcPop(card); return; }
     var idx = Array.prototype.indexOf.call(tr.children, card), a0 = Math.abs((G.c[idx] - (from + G.half)) / G.pitch), s0 = 1;
-    var dur = Math.max(650, Math.min(1100, 520 + Math.abs(dist) / G.pitch * 120)), t0 = performance.now(), dir = dist > 0 ? -1 : 1;
-    st.user = true; tr.style.scrollSnapType = 'none'; SFX.spin();
+    var dur = Math.max(420, Math.min(680, 340 + Math.abs(dist) / G.pitch * 70)), t0 = performance.now(), dir = dist > 0 ? -1 : 1;
+    st.user = true; tr.style.scrollSnapType = 'none'; tr.classList.add('lc-glide'); SFX.spin();   /* v580: the page forces 'mandatory' snapping with !important, which snapped every in-between frame back to a card (= the jump); .lc-glide switches snapping off for the glide only */
     try {
       if (window.__denLcPop) window.__denLcPop(card);   /* p147: a soft pop + lift instead of the full swing */
     } catch (e) { /* older browsers: the glide still works */ }
@@ -18169,9 +18173,10 @@ html.reduce-motion .lc-track .choice { transform: none; }
       tr.scrollLeft = from + dist * ease(p);
       kick();
       if (p < 1) a.raf = requestAnimationFrame(step);
-      else { tr.scrollLeft = to; tr.style.scrollSnapType = ''; st.anim = null; st.settled = st.idx; st.user = false; if (inp) inp.checked = true; kick(); }
+      else { tr.scrollLeft = to; tr.style.scrollSnapType = ''; tr.classList.remove('lc-glide'); st.anim = null; st.settled = st.idx; st.user = false; if (inp) inp.checked = true; kick(); }
     })(t0);
   }
+  window.__denSpinning = function () { return !!st.anim; };   // v580: the tap-glide is the ONLY thing allowed to move the strip until it lands
   var lastClick = 0, pd = null;
   tr.addEventListener('pointerdown', function (e) { pd = { x: e.clientX, y: e.clientY, sl: tr.scrollLeft, glide: !st.anim && performance.now() - st.lastMove < 160 }; }, { capture: true, passive: true });
   tr.addEventListener('click', function (e) {
@@ -26816,7 +26821,7 @@ html.reduce-motion .den-nav .nv,html.reduce-motion .den-nav button{transition:no
   function top(t){ try{ if(t&&t.nodeType===1&&t!==document.documentElement&&t!==document.body&&t.id!=='denNav'&&!nav.contains(t)) return t.scrollTop; }catch(e){} return window.scrollY||document.documentElement.scrollTop||0; }
   var cur={};
   function apply(){ raf=0; var on=false; for(var k in cur){ if(cur[k]>24){ on=true; break; } } nav.classList.toggle('is-scrolled',on); }
-  document.addEventListener('scroll',function(e){ var t=e.target===document?document.documentElement:e.target; var id=(t&&t.id)||'win'; cur[id]=top(t===document.documentElement?null:t); if(!raf) raf=requestAnimationFrame(apply); },{passive:true,capture:true});
+  document.addEventListener('scroll',function(e){ if(e.target&&e.target.id==='layoutChoices') return; var t=e.target===document?document.documentElement:e.target; var id=(t&&t.id)||'win'; cur[id]=top(t===document.documentElement?null:t); if(!raf) raf=requestAnimationFrame(apply); },{passive:true,capture:true});
   new MutationObserver(function(){ cur={}; nav.classList.remove('is-scrolled'); }).observe(document.body,{attributes:true,attributeFilter:['data-screen']});
 })();
 </script>
@@ -30805,6 +30810,9 @@ html{overscroll-behavior-y:auto}
 html body #screen-setup #layoutChoices.lc-track{gap:clamp(56px,8vw,112px);padding-top:calc(34px + 1.2vh);padding-bottom:18px}
 html body #screen-setup .lc-legend{margin-bottom:clamp(6px,1.6vh,14px)}
 html body #screen-setup #layoutChoices .choice{perspective:none}
+/* v581: the coverflow writes transform/opacity every frame; a CSS transition on top of that restarted an animation per card per frame (the jitter). Only colour/shadow still ease. */
+html body #screen-setup #layoutChoices.lc-track .choice-card.choice-card{transition:box-shadow .18s,border-color .18s!important}
+html body #screen-setup #layoutChoices.lc-track .choice.choice{transition:box-shadow .25s,border-color .25s!important}
 html body #screen-setup #layoutChoices.lc-track .choice-card.choice-card{transform-origin:50% 55%;will-change:transform,filter,opacity;backface-visibility:hidden;-webkit-backface-visibility:hidden}
 @media (prefers-reduced-motion:reduce){html body #screen-setup #layoutChoices.lc-track .choice-card.choice-card{will-change:auto}}
 </style>
@@ -30819,7 +30827,7 @@ html body #screen-setup #layoutChoices.lc-track .choice-card.choice-card{transfo
     raf = 0; var G = window.__denLCG; if (document.body.dataset.screen !== 'setup') return;
     var cs = tr.children, n = cs.length; if (!n || !G) return;
     var Cn = G.centers(), W = G.width(); if (!W) return;
-    var mid = tr.scrollLeft + W / 2, pitch = n > 1 ? Math.max(60, Cn[1] - Cn[0]) : 200, bi = G.nearest(mid), R = Math.ceil(3 * (W / 2 > pitch ? 1 : 1)) + 2;
+    var mid = G.sl() + W / 2, pitch = n > 1 ? Math.max(60, Cn[1] - Cn[0]) : 200, bi = G.nearest(mid), R = Math.ceil(3 * (W / 2 > pitch ? 1 : 1)) + 2;
     var lo = Math.max(0, bi - 6), hi = Math.min(n - 1, bi + 6);                      // only the cards within ~3 pitches can change: the rest were parked once
     var from = pLo < 0 ? 0 : Math.min(lo, pLo), to = pLo < 0 ? n - 1 : Math.max(hi, pHi);
     pLo = lo; pHi = hi;
@@ -30975,7 +30983,7 @@ html body #screen-setup #delayChips .chip{display:flex!important;align-items:cen
     bar.hidden=false; mark(); try{ window.dispatchEvent(new Event('resize')); }catch(e){}
   }
   function mid(){
-    if(!tr.clientWidth) return null; var m=tr.scrollLeft+tr.clientWidth/2,best=null,bd=1e9;
+    if(!tr.clientWidth) return null; var G=window.__denLCG,m=(G&&G.sl?G.sl():tr.scrollLeft)+tr.clientWidth/2,best=null,bd=1e9,C=G&&G.centers&&G.centers(); if(C&&C.length===tr.children.length){ map.forEach(function(x){ var i=Array.prototype.indexOf.call(tr.children,x.c),cx=C[i],d=Math.abs(cx-m); if(i>=0&&d<bd){bd=d;best=x;} }); return best; }
     map.forEach(function(x){ var cx=x.c.offsetLeft+x.c.offsetWidth/2,d=Math.abs(cx-m); if(d<bd){bd=d;best=x;} }); return best;
   }
   function mark(){
@@ -32212,7 +32220,7 @@ html body #screen-capture#screen-capture.cam-full #fvHint:empty{display:none}
     if (r && !r.checked) { r.checked = true; try { tr.dispatchEvent(new Event('change')); } catch (e) { /* the pick is still ticked */ } }   // target = the strip itself: remembers the pick, never re-scrolls
     return r;
   }
-  function settle() { clearTimeout(T); T = setTimeout(function () { var L = LCx(); if (lock || L.down || !tr.clientWidth) return; tick(mid()); }, 140); }
+  function settle() { clearTimeout(T); T = setTimeout(function () { var L = LCx(); if (window.__denSpinning && window.__denSpinning()) { settle(); return; } if (lock || L.down || !tr.clientWidth) return; tick(mid()); }, 140); }
   tr.addEventListener('scroll', settle, { passive: true }); tr.addEventListener('scrollend', settle, { passive: true });
   function state() { var A = window.__denApp; return A && A.state; }
   function lockNow() {
@@ -32398,8 +32406,8 @@ html body #screen-setup #layoutChoices{touch-action:pan-x}
   var A = null, last = 0, glide = 0, fix = 0, mo = null;
   function now() { return performance.now(); }
   function midCard() { var G = window.__denLCG, ix = G ? G.mid() : -1; return ix < 0 ? null : tr.children[ix]; }
-  function mark() { var G = window.__denLCG, ix = G ? G.mid() : -1, c = ix < 0 ? null : tr.children[ix]; A = c ? { el: c, off: G.centers()[ix] - (tr.scrollLeft + G.width() / 2) } : null; }   // v559: from the cached centres, no layout read
-  function busy() { return now() - last < 700 || now() < glide; }          // a finger, wheel, key or a gliding swipe owns the strip
+  function mark() { var G = window.__denLCG, ix = G ? G.mid() : -1, c = ix < 0 ? null : tr.children[ix]; A = c ? { el: c, off: G.centers()[ix] - (G.sl() + G.width() / 2) } : null; }   // v559: from the cached centres, no layout read
+  function busy() { return now() - last < 700 || now() < glide || !!(window.__denSpinning && window.__denSpinning()); }          // a finger, wheel, key or a gliding swipe owns the strip
   ['pointerdown', 'pointermove', 'pointerup', 'touchstart', 'touchmove', 'touchend', 'wheel', 'keydown'].forEach(function (ev) { tr.addEventListener(ev, function () { last = now(); }, { passive: true, capture: true }); });
   window.addEventListener('pointerup', function () { last = now(); glide = now() + 1100; }, { passive: true });
   window.addEventListener('touchend', function () { last = now(); glide = now() + 1100; }, { passive: true });
@@ -32963,5 +32971,237 @@ html body #screen-landing#screen-landing#screen-landing #whFeatHome#whFeatHome:n
 html body #screen-landing#screen-landing#screen-landing #whFeatHome#whFeatHome:not([hidden]) .wh-h{display:block!important;width:100%!important;text-align:center!important;margin:0 auto 10px!important;font-family:Didot,"Bodoni 72","Playfair Display","Cormorant Garamond",Georgia,serif!important;font-weight:700!important;letter-spacing:.08em!important;color:#062B4D!important;-webkit-text-fill-color:currentColor!important;-webkit-text-stroke:0!important;text-shadow:none!important;transform:none!important}
 html[data-navy]:not([data-hybrid]) body #screen-landing#screen-landing#screen-landing #whFeatHome#whFeatHome:not([hidden]) .wh-h{color:#FFFFFF!important}
 html body #screen-landing#screen-landing#screen-landing #whFeatHome#whFeatHome:not([hidden]) .dp-wk{display:flex!important;justify-content:center!important;margin:0 auto 10px!important;width:100%}
+</style>
+<style id="den-v580-fix">@media screen{
+/* DEN PICKS: ONE size in landscape and portrait (no viewport-height maths) */
+html body #screen-landing#screen-landing#screen-landing #whFeatHome#whFeatHome:not([hidden]) .dp-board,
+html body #screen-spot#screen-spot#screen-spot #whFeat#whFeat .dp-board{width:100%!important;max-width:min(920px,94vw)!important;height:auto!important;aspect-ratio:16/10!important;min-height:280px!important;border-radius:20px!important;margin-inline:auto!important}
+/* Set up your layout: no fade while a tapped card glides to the middle */
+#screen-setup #layoutChoices .choice,#screen-setup #layoutChoices .choice-card,#screen-setup #layoutChoices .choice canvas{transition-property:transform,box-shadow,border-color!important}
+html body #screen-setup#screen-setup#screen-setup #layoutChoices.lc-track.lc-glide{scroll-snap-type:none!important}
+}</style>
+<style id="den-v582-cal">
+/* v582: full-screen calendar (Event name & details): explicit contrast per mode. Navy = Deep Navy / Christmas; hybrid = white + navy blue after the Christmas special ends. Presentation only. */
+
+html:root:root[data-navy]:not([data-hybrid]) body #denCal.dc{--bg:#062B4D;--card:rgba(4,24,44,.96);--ink:#FFFFFF;--soft:#C9DDF2;--line:rgba(165,205,255,.34);--acc:#FFB4A2;--acc-soft:rgba(165,205,255,.18);--sage:#FFFFFF;--sage-soft:rgba(165,205,255,.18)}
+html:root:root[data-navy]:not([data-hybrid]) body #denCal.dc{background:rgba(2,12,22,.82)!important;mix-blend-mode:normal!important}
+html:root:root[data-navy]:not([data-hybrid]) body #denCal.dc *{-webkit-text-stroke:0!important;paint-order:normal!important;mix-blend-mode:normal!important;text-shadow:none!important;filter:none!important}
+html:root:root[data-navy]:not([data-hybrid]) body #denCal.dc .dc-card{background:#062B4D!important;color:#FFFFFF!important;border:0!important}
+html:root:root[data-navy]:not([data-hybrid]) body #denCal.dc .dc-top{padding:max(12px,env(safe-area-inset-top,0px)) 12px 8px!important;gap:8px}
+html:root:root[data-navy]:not([data-hybrid]) body #denCal.dc :is(.dc-x,.dc-today,.dc-nav button,#denNotifyBell){min-width:44px!important;min-height:44px!important;pointer-events:auto!important;touch-action:manipulation!important}
+html:root:root[data-navy]:not([data-hybrid]) body #denCal.dc .dc-x{background:rgba(4,24,44,.96)!important;border:1.5px solid rgba(165,205,255,.34)!important;color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;position:relative;z-index:3}
+html:root:root[data-navy]:not([data-hybrid]) body #denCal.dc .dc-x svg,html:root:root[data-navy]:not([data-hybrid]) body #denCal.dc .dc-nav svg{stroke:#FFFFFF!important;fill:none!important;opacity:1!important}
+html:root:root[data-navy]:not([data-hybrid]) body #denCal.dc .dc-seg{background:rgba(4,24,44,.96)!important;border:1.5px solid rgba(165,205,255,.34)!important}
+html:root:root[data-navy]:not([data-hybrid]) body #denCal.dc .dc-seg button{background:transparent!important;color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;opacity:1!important;font-weight:700!important}
+html:root:root[data-navy]:not([data-hybrid]) body #denCal.dc .dc-seg button[aria-selected="true"]{background:#FFFFFF!important;color:#062B4D!important;-webkit-text-fill-color:#062B4D!important;box-shadow:0 0 0 1.5px #A5CDFF!important}
+html:root:root[data-navy]:not([data-hybrid]) body #denCal.dc .dc-today{background:rgba(4,24,44,.96)!important;color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;border:1.5px solid rgba(165,205,255,.34)!important;opacity:1!important}
+html:root:root[data-navy]:not([data-hybrid]) body #denCal.dc .dc-add{background:#FFB4A2!important;color:#2B0F0A!important;border:1.5px solid #FFFFFF!important;width:44px!important;height:44px!important;pointer-events:auto!important;touch-action:manipulation!important}
+html:root:root[data-navy]:not([data-hybrid]) body #denCal.dc .dc-add svg{stroke:#2B0F0A!important}
+html:root:root[data-navy]:not([data-hybrid]) body #denCal.dc #denNotifyBell,html:root:root[data-navy]:not([data-hybrid]) body #denCal.dc #denNotifyBell *{color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;opacity:1!important}
+html:root:root[data-navy]:not([data-hybrid]) body #denCal.dc .dc-nav h2,html:root:root[data-navy]:not([data-hybrid]) body #denCal.dc .dc-nav h2 *{color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;opacity:1!important}
+html:root:root[data-navy]:not([data-hybrid]) body #denCal.dc .dc-nav button{color:#FFFFFF!important;background:rgba(4,24,44,.96)!important;border:1.5px solid rgba(165,205,255,.34)!important;border-radius:50%!important;opacity:1!important}
+html:root:root[data-navy]:not([data-hybrid]) body #denCal.dc .dc-dow,html:root:root[data-navy]:not([data-hybrid]) body #denCal.dc .dc-dow *,html:root:root[data-navy]:not([data-hybrid]) body #denCal.dc .dc-wd small{color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;opacity:.92!important;font-weight:700!important}
+html:root:root[data-navy]:not([data-hybrid]) body #denCal.dc .dc-day{background:rgba(4,24,44,.96)!important;border:1px solid rgba(165,205,255,.34)!important;color:#FFFFFF!important;opacity:1!important}
+html:root:root[data-navy]:not([data-hybrid]) body #denCal.dc .dc-day.out{background:transparent!important;border-color:transparent!important;opacity:1!important}
+html:root:root[data-navy]:not([data-hybrid]) body #denCal.dc .dc-day.out .dc-n{color:#C9DDF2!important;-webkit-text-fill-color:#C9DDF2!important}
+html:root:root[data-navy]:not([data-hybrid]) body #denCal.dc .dc-n{color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;opacity:1!important;font-weight:700!important}
+html:root:root[data-navy]:not([data-hybrid]) body #denCal.dc :is(.dc-day.today,.dc-wd.today) .dc-n{background:#FFB4A2!important;color:#2B0F0A!important;-webkit-text-fill-color:#2B0F0A!important}
+html:root:root[data-navy]:not([data-hybrid]) body #denCal.dc :is(.dc-day.sel,.dc-wd.sel,.dc-ag.sel){border:2px solid #A5CDFF!important}
+html:root:root[data-navy]:not([data-hybrid]) body #denCal.dc :is(.dc-day.sel,.dc-wd.sel):not(.today) .dc-n{background:#FFFFFF!important;color:#062B4D!important;-webkit-text-fill-color:#062B4D!important}
+html:root:root[data-navy]:not([data-hybrid]) body #denCal.dc .dc-tx{color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;background:rgba(165,205,255,.18)!important}
+html:root:root[data-navy]:not([data-hybrid]) body #denCal.dc :is(.dc-panel,.dc-ag,.dc-ym,.dc-wd){background:rgba(4,24,44,.96)!important;border:1.5px solid rgba(165,205,255,.34)!important;color:#FFFFFF!important}
+html:root:root[data-navy]:not([data-hybrid]) body #denCal.dc :is(.dc-panel,.dc-ag,.dc-ym) :is(h2,h3,h4,b,p,span,small,label,em,strong){color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;opacity:1!important}
+html:root:root[data-navy]:not([data-hybrid]) body #denCal.dc :is(.dc-sub,.dc-saved,.dc-empty,.dc-nl,.dc-ag h4 span,.dc-evrow small,.dc-mg>span.h){color:#C9DDF2!important;-webkit-text-fill-color:#C9DDF2!important;opacity:1!important}
+html:root:root[data-navy]:not([data-hybrid]) body #denCal.dc .dc-evrow{background:#062B4D!important;border:1.5px solid rgba(165,205,255,.34)!important;color:#FFFFFF!important}
+html:root:root[data-navy]:not([data-hybrid]) body #denCal.dc .dc-addrow{background:transparent!important;border:1.5px dashed rgba(165,205,255,.34)!important;color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;min-height:44px;pointer-events:auto!important;touch-action:manipulation!important}
+html:root:root[data-navy]:not([data-hybrid]) body #denCal.dc .dc-note,html:root:root[data-navy]:not([data-hybrid]) body #denCal.dc .dc-f input,html:root:root[data-navy]:not([data-hybrid]) body #denCal.dc .dc-f textarea{background:#062B4D!important;color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;border:1.5px solid rgba(165,205,255,.34)!important;caret-color:#FFFFFF}
+html:root:root[data-navy]:not([data-hybrid]) body #denCal.dc .dc-note{background-image:none!important}
+html:root:root[data-navy]:not([data-hybrid]) body #denCal.dc .dc-ym.now{border-color:#A5CDFF!important}
+html:root:root[data-navy]:not([data-hybrid]) body #denCal.dc .dc-mg>span{color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important}
+html:root:root[data-navy]:not([data-hybrid]) body #denCal.dc .dc-mg>span.t{background:#FFB4A2!important;color:#2B0F0A!important;-webkit-text-fill-color:#2B0F0A!important}
+html:root:root[data-navy]:not([data-hybrid]) body #denCal.dc .dc-sheet{background:rgba(2,12,22,.72)!important}
+html:root:root[data-navy]:not([data-hybrid]) body #denCal.dc .dc-form{background:#062B4D!important;color:#FFFFFF!important;border:1.5px solid rgba(165,205,255,.34)!important}
+html:root:root[data-navy]:not([data-hybrid]) body #denCal.dc .dc-form :is(h3,label,.dc-f,.dc-all,span){color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important}
+html:root:root[data-navy]:not([data-hybrid]) body #denCal.dc .dc-all,html:root:root[data-navy]:not([data-hybrid]) body #denCal.dc .dc-chips button,html:root:root[data-navy]:not([data-hybrid]) body #denCal.dc .dc-btns button{background:rgba(4,24,44,.96)!important;color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;border:1.5px solid rgba(165,205,255,.34)!important;min-height:44px;pointer-events:auto!important;touch-action:manipulation!important}
+html:root:root[data-navy]:not([data-hybrid]) body #denCal.dc .dc-chips button[aria-pressed="true"],html:root:root[data-navy]:not([data-hybrid]) body #denCal.dc .dc-btns .pri{background:#FFFFFF!important;color:#062B4D!important;-webkit-text-fill-color:#062B4D!important;border-color:#A5CDFF!important}
+html:root:root[data-navy]:not([data-hybrid]) body #denCal.dc .dc-btns .del{color:#FFB4A2!important;-webkit-text-fill-color:#FFB4A2!important}
+
+html:root:root[data-hybrid] body #denCal.dc{--bg:#FFFFFF;--card:#F1F6FC;--ink:#062B4D;--soft:#3D5F82;--line:rgba(6,43,77,.30);--acc:#CFE3F8;--acc-soft:#E3EEF9;--sage:#062B4D;--sage-soft:#E3EEF9}
+html:root:root[data-hybrid] body #denCal.dc{background:rgba(6,43,77,.55)!important;mix-blend-mode:normal!important}
+html:root:root[data-hybrid] body #denCal.dc *{-webkit-text-stroke:0!important;paint-order:normal!important;mix-blend-mode:normal!important;text-shadow:none!important;filter:none!important}
+html:root:root[data-hybrid] body #denCal.dc .dc-card{background:#FFFFFF!important;color:#062B4D!important;border:0!important}
+html:root:root[data-hybrid] body #denCal.dc .dc-top{padding:max(12px,env(safe-area-inset-top,0px)) 12px 8px!important;gap:8px}
+html:root:root[data-hybrid] body #denCal.dc :is(.dc-x,.dc-today,.dc-nav button,#denNotifyBell){min-width:44px!important;min-height:44px!important;pointer-events:auto!important;touch-action:manipulation!important}
+html:root:root[data-hybrid] body #denCal.dc .dc-x{background:#F1F6FC!important;border:1.5px solid rgba(6,43,77,.30)!important;color:#062B4D!important;-webkit-text-fill-color:#062B4D!important;position:relative;z-index:3}
+html:root:root[data-hybrid] body #denCal.dc .dc-x svg,html:root:root[data-hybrid] body #denCal.dc .dc-nav svg{stroke:#062B4D!important;fill:none!important;opacity:1!important}
+html:root:root[data-hybrid] body #denCal.dc .dc-seg{background:#F1F6FC!important;border:1.5px solid rgba(6,43,77,.30)!important}
+html:root:root[data-hybrid] body #denCal.dc .dc-seg button{background:transparent!important;color:#062B4D!important;-webkit-text-fill-color:#062B4D!important;opacity:1!important;font-weight:700!important}
+html:root:root[data-hybrid] body #denCal.dc .dc-seg button[aria-selected="true"]{background:#062B4D!important;color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;box-shadow:0 0 0 1.5px #062B4D!important}
+html:root:root[data-hybrid] body #denCal.dc .dc-today{background:#F1F6FC!important;color:#062B4D!important;-webkit-text-fill-color:#062B4D!important;border:1.5px solid rgba(6,43,77,.30)!important;opacity:1!important}
+html:root:root[data-hybrid] body #denCal.dc .dc-add{background:#CFE3F8!important;color:#062B4D!important;border:1.5px solid #062B4D!important;width:44px!important;height:44px!important;pointer-events:auto!important;touch-action:manipulation!important}
+html:root:root[data-hybrid] body #denCal.dc .dc-add svg{stroke:#062B4D!important}
+html:root:root[data-hybrid] body #denCal.dc #denNotifyBell,html:root:root[data-hybrid] body #denCal.dc #denNotifyBell *{color:#062B4D!important;-webkit-text-fill-color:#062B4D!important;opacity:1!important}
+html:root:root[data-hybrid] body #denCal.dc .dc-nav h2,html:root:root[data-hybrid] body #denCal.dc .dc-nav h2 *{color:#062B4D!important;-webkit-text-fill-color:#062B4D!important;opacity:1!important}
+html:root:root[data-hybrid] body #denCal.dc .dc-nav button{color:#062B4D!important;background:#F1F6FC!important;border:1.5px solid rgba(6,43,77,.30)!important;border-radius:50%!important;opacity:1!important}
+html:root:root[data-hybrid] body #denCal.dc .dc-dow,html:root:root[data-hybrid] body #denCal.dc .dc-dow *,html:root:root[data-hybrid] body #denCal.dc .dc-wd small{color:#062B4D!important;-webkit-text-fill-color:#062B4D!important;opacity:.92!important;font-weight:700!important}
+html:root:root[data-hybrid] body #denCal.dc .dc-day{background:#F1F6FC!important;border:1px solid rgba(6,43,77,.30)!important;color:#062B4D!important;opacity:1!important}
+html:root:root[data-hybrid] body #denCal.dc .dc-day.out{background:transparent!important;border-color:transparent!important;opacity:1!important}
+html:root:root[data-hybrid] body #denCal.dc .dc-day.out .dc-n{color:#3D5F82!important;-webkit-text-fill-color:#3D5F82!important}
+html:root:root[data-hybrid] body #denCal.dc .dc-n{color:#062B4D!important;-webkit-text-fill-color:#062B4D!important;opacity:1!important;font-weight:700!important}
+html:root:root[data-hybrid] body #denCal.dc :is(.dc-day.today,.dc-wd.today) .dc-n{background:#CFE3F8!important;color:#062B4D!important;-webkit-text-fill-color:#062B4D!important}
+html:root:root[data-hybrid] body #denCal.dc :is(.dc-day.sel,.dc-wd.sel,.dc-ag.sel){border:2px solid #062B4D!important}
+html:root:root[data-hybrid] body #denCal.dc :is(.dc-day.sel,.dc-wd.sel):not(.today) .dc-n{background:#062B4D!important;color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important}
+html:root:root[data-hybrid] body #denCal.dc .dc-tx{color:#062B4D!important;-webkit-text-fill-color:#062B4D!important;background:#E3EEF9!important}
+html:root:root[data-hybrid] body #denCal.dc :is(.dc-panel,.dc-ag,.dc-ym,.dc-wd){background:#F1F6FC!important;border:1.5px solid rgba(6,43,77,.30)!important;color:#062B4D!important}
+html:root:root[data-hybrid] body #denCal.dc :is(.dc-panel,.dc-ag,.dc-ym) :is(h2,h3,h4,b,p,span,small,label,em,strong){color:#062B4D!important;-webkit-text-fill-color:#062B4D!important;opacity:1!important}
+html:root:root[data-hybrid] body #denCal.dc :is(.dc-sub,.dc-saved,.dc-empty,.dc-nl,.dc-ag h4 span,.dc-evrow small,.dc-mg>span.h){color:#3D5F82!important;-webkit-text-fill-color:#3D5F82!important;opacity:1!important}
+html:root:root[data-hybrid] body #denCal.dc .dc-evrow{background:#FFFFFF!important;border:1.5px solid rgba(6,43,77,.30)!important;color:#062B4D!important}
+html:root:root[data-hybrid] body #denCal.dc .dc-addrow{background:transparent!important;border:1.5px dashed rgba(6,43,77,.30)!important;color:#062B4D!important;-webkit-text-fill-color:#062B4D!important;min-height:44px;pointer-events:auto!important;touch-action:manipulation!important}
+html:root:root[data-hybrid] body #denCal.dc .dc-note,html:root:root[data-hybrid] body #denCal.dc .dc-f input,html:root:root[data-hybrid] body #denCal.dc .dc-f textarea{background:#FFFFFF!important;color:#062B4D!important;-webkit-text-fill-color:#062B4D!important;border:1.5px solid rgba(6,43,77,.30)!important;caret-color:#062B4D}
+html:root:root[data-hybrid] body #denCal.dc .dc-note{background-image:none!important}
+html:root:root[data-hybrid] body #denCal.dc .dc-ym.now{border-color:#062B4D!important}
+html:root:root[data-hybrid] body #denCal.dc .dc-mg>span{color:#062B4D!important;-webkit-text-fill-color:#062B4D!important}
+html:root:root[data-hybrid] body #denCal.dc .dc-mg>span.t{background:#CFE3F8!important;color:#062B4D!important;-webkit-text-fill-color:#062B4D!important}
+html:root:root[data-hybrid] body #denCal.dc .dc-sheet{background:rgba(2,12,22,.72)!important}
+html:root:root[data-hybrid] body #denCal.dc .dc-form{background:#FFFFFF!important;color:#062B4D!important;border:1.5px solid rgba(6,43,77,.30)!important}
+html:root:root[data-hybrid] body #denCal.dc .dc-form :is(h3,label,.dc-f,.dc-all,span){color:#062B4D!important;-webkit-text-fill-color:#062B4D!important}
+html:root:root[data-hybrid] body #denCal.dc .dc-all,html:root:root[data-hybrid] body #denCal.dc .dc-chips button,html:root:root[data-hybrid] body #denCal.dc .dc-btns button{background:#F1F6FC!important;color:#062B4D!important;-webkit-text-fill-color:#062B4D!important;border:1.5px solid rgba(6,43,77,.30)!important;min-height:44px;pointer-events:auto!important;touch-action:manipulation!important}
+html:root:root[data-hybrid] body #denCal.dc .dc-chips button[aria-pressed="true"],html:root:root[data-hybrid] body #denCal.dc .dc-btns .pri{background:#062B4D!important;color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;border-color:#062B4D!important}
+html:root:root[data-hybrid] body #denCal.dc .dc-btns .del{color:#A12B1B!important;-webkit-text-fill-color:#A12B1B!important}
+
+html:has(#denCal.dc:not([hidden])) :is(#denNav,.den-nav){display:none!important;visibility:hidden!important;pointer-events:none!important}
+</style>
+<style id="den-p583-hybrid">
+/* v583: the v572 hybrid colours lost to the v551 Blue white-text rule (4 id selectors), so light pages showed white on white. Same rules, one level stronger. */
+html:root:root[data-hybrid][data-navy] body :is(#screen-landing#screen-landing,#screen-ldr#screen-ldr,#screen-tpl#screen-tpl,#screen-spot#screen-spot,#screen-set#screen-set,#ownM#ownM,#fbStudio#fbStudio,#wsEd#wsEd,#camsPanel#camsPanel,#prPanel#prPanel,#prLp#prLp,#bgPanel#bgPanel,#chatPanel#chatPanel,#denPlus#denPlus,#fgModal#fgModal,#tipModal#tipModal,#layoutDlg#layoutDlg,#evModal#evModal,.wh-ln,.wh-fq,.oh):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5){background:#FFFFFF!important;color:#062B4D!important;color-scheme:light;--paper:#FFFFFF!important;--paper-2:#F3F7FB!important;--beige:#F3F7FB!important;--beige-deep:#8FB0CC!important;--ink:#062B4D!important;--ink-soft:#0B4F8A!important;--blue:#0B4F8A!important;--blue-soft:#F3F7FB!important;--blue-deep:#0B4F8A!important;--nv-hi:#062B4D;--nv-dim:#0B4F8A;--nv-line:#8FB0CC}
+html:root:root[data-hybrid][data-navy] body :is(#screen-landing#screen-landing,#screen-ldr#screen-ldr,#screen-tpl#screen-tpl,#screen-spot#screen-spot,#screen-set#screen-set,#ownM#ownM,#fbStudio#fbStudio,#wsEd#wsEd,#camsPanel#camsPanel,#prPanel#prPanel,#prLp#prLp,#bgPanel#bgPanel,#chatPanel#chatPanel,#denPlus#denPlus,#fgModal#fgModal,#tipModal#tipModal,#layoutDlg#layoutDlg,#evModal#evModal,.wh-ln,.wh-fq,.oh) *:not(:where(svg *,.rv-btn,.rv-btn *,[class*="slot"],[class*="slot"] *)):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5){color:#062B4D!important;-webkit-text-fill-color:currentColor!important;-webkit-text-stroke:0!important;text-shadow:none!important;mix-blend-mode:normal!important}
+html:root:root[data-hybrid][data-navy] body :is(#screen-landing#screen-landing,#screen-ldr#screen-ldr,#screen-tpl#screen-tpl,#screen-spot#screen-spot,#screen-set#screen-set,#ownM#ownM,#fbStudio#fbStudio,#wsEd#wsEd,#camsPanel#camsPanel,#prPanel#prPanel,#prLp#prLp,#bgPanel#bgPanel,#chatPanel#chatPanel,#denPlus#denPlus,#fgModal#fgModal,#tipModal#tipModal,#layoutDlg#layoutDlg,#evModal#evModal,.wh-ln,.wh-fq,.oh) :is(button,[role="button"],input,select,textarea,details,[class*="card"],[class*="pill"],[class*="chip"]):not(:where(svg *,.rv-btn,.rv-btn *,[class*="slot"],[class*="slot"] *)):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5){background-color:#F3F7FB!important;background-image:none!important;border-color:#8FB0CC!important}
+html:root:root[data-hybrid][data-navy] body :is(#screen-landing#screen-landing,#screen-ldr#screen-ldr,#screen-tpl#screen-tpl,#screen-spot#screen-spot,#screen-set#screen-set,#ownM#ownM,#fbStudio#fbStudio,#wsEd#wsEd,#camsPanel#camsPanel,#prPanel#prPanel,#prLp#prLp,#bgPanel#bgPanel,#chatPanel#chatPanel,#denPlus#denPlus,#fgModal#fgModal,#tipModal#tipModal,#layoutDlg#layoutDlg,#evModal#evModal,.wh-ln,.wh-fq,.oh) :is(button,[role="button"],input,select,textarea,[class*="pill"],[class*="chip"]):not(:where(svg *,.rv-btn,.rv-btn *,[class*="slot"],[class*="slot"] *)):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5){border-style:solid!important;border-width:1px!important}
+html:root:root[data-hybrid][data-navy] body :is(#screen-landing#screen-landing,#screen-ldr#screen-ldr,#screen-tpl#screen-tpl,#screen-spot#screen-spot,#screen-set#screen-set,#ownM#ownM,#fbStudio#fbStudio,#wsEd#wsEd,#camsPanel#camsPanel,#prPanel#prPanel,#prLp#prLp,#bgPanel#bgPanel,#chatPanel#chatPanel,#denPlus#denPlus,#fgModal#fgModal,#tipModal#tipModal,#layoutDlg#layoutDlg,#evModal#evModal,.wh-ln,.wh-fq,.oh) :is([aria-pressed="true"],[aria-selected="true"],[aria-checked="true"],[aria-current]:not([aria-current="false"]),.on,.active):not(:where(svg *,.rv-btn,.rv-btn *,[class*="slot"],[class*="slot"] *)):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5),html:root:root[data-hybrid][data-navy] body :is(#screen-landing#screen-landing,#screen-ldr#screen-ldr,#screen-tpl#screen-tpl,#screen-spot#screen-spot,#screen-set#screen-set,#ownM#ownM,#fbStudio#fbStudio,#wsEd#wsEd,#camsPanel#camsPanel,#prPanel#prPanel,#prLp#prLp,#bgPanel#bgPanel,#chatPanel#chatPanel,#denPlus#denPlus,#fgModal#fgModal,#tipModal#tipModal,#layoutDlg#layoutDlg,#evModal#evModal,.wh-ln,.wh-fq,.oh) :is([aria-pressed="true"],[aria-selected="true"],[aria-checked="true"],[aria-current]:not([aria-current="false"]),.on,.active):not(:where(svg *,.rv-btn,.rv-btn *,[class*="slot"],[class*="slot"] *)) *:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5){background-color:#062B4D!important;color:#FFFFFF!important;border-color:#0B4F8A!important}
+html:root:root[data-hybrid][data-navy] body :is(#screen-landing#screen-landing,#screen-ldr#screen-ldr,#screen-tpl#screen-tpl,#screen-spot#screen-spot,#screen-set#screen-set,#ownM#ownM,#fbStudio#fbStudio,#wsEd#wsEd,#camsPanel#camsPanel,#prPanel#prPanel,#prLp#prLp,#bgPanel#bgPanel,#chatPanel#chatPanel,#denPlus#denPlus,#fgModal#fgModal,#tipModal#tipModal,#layoutDlg#layoutDlg,#evModal#evModal,.wh-ln,.wh-fq,.oh) :not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5)::placeholder{color:#0B4F8A!important;opacity:1}
+html:root:root[data-hybrid][data-navy] body :is(#screen-setup#screen-setup,#screen-capture#screen-capture,#screen-edit#screen-edit,#screen-result#screen-result):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5){background:#07090E!important;color:#FFFFFF!important;color-scheme:dark;--paper:#07090E!important;--paper-2:#121824!important;--beige:#121824!important;--beige-deep:#4A5D7A!important;--ink:#FFFFFF!important;--ink-soft:#C3D4E8!important;--blue:#C3D4E8!important;--blue-soft:#121824!important;--blue-deep:#C3D4E8!important;--nv-hi:#FFFFFF;--nv-dim:#C3D4E8;--nv-line:#4A5D7A}
+html:root:root[data-hybrid][data-navy] body :is(#screen-setup#screen-setup,#screen-capture#screen-capture,#screen-edit#screen-edit,#screen-result#screen-result) *:not(:where(svg *,.rv-btn,.rv-btn *,[class*="slot"],[class*="slot"] *)):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5){color:#FFFFFF!important;-webkit-text-fill-color:currentColor!important;-webkit-text-stroke:0!important;text-shadow:none!important;mix-blend-mode:normal!important}
+html:root:root[data-hybrid][data-navy] body :is(#screen-setup#screen-setup,#screen-capture#screen-capture,#screen-edit#screen-edit,#screen-result#screen-result) :is(button,[role="button"],input,select,textarea,details,[class*="card"],[class*="pill"],[class*="chip"]):not(:where(svg *,.rv-btn,.rv-btn *,[class*="slot"],[class*="slot"] *)):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5){background-color:#121824!important;background-image:none!important;border-color:#4A5D7A!important}
+html:root:root[data-hybrid][data-navy] body :is(#screen-setup#screen-setup,#screen-capture#screen-capture,#screen-edit#screen-edit,#screen-result#screen-result) :is(button,[role="button"],input,select,textarea,[class*="pill"],[class*="chip"]):not(:where(svg *,.rv-btn,.rv-btn *,[class*="slot"],[class*="slot"] *)):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5){border-style:solid!important;border-width:1px!important}
+html:root:root[data-hybrid][data-navy] body :is(#screen-setup#screen-setup,#screen-capture#screen-capture,#screen-edit#screen-edit,#screen-result#screen-result) :is([aria-pressed="true"],[aria-selected="true"],[aria-checked="true"],[aria-current]:not([aria-current="false"]),.on,.active):not(:where(svg *,.rv-btn,.rv-btn *,[class*="slot"],[class*="slot"] *)):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5),html:root:root[data-hybrid][data-navy] body :is(#screen-setup#screen-setup,#screen-capture#screen-capture,#screen-edit#screen-edit,#screen-result#screen-result) :is([aria-pressed="true"],[aria-selected="true"],[aria-checked="true"],[aria-current]:not([aria-current="false"]),.on,.active):not(:where(svg *,.rv-btn,.rv-btn *,[class*="slot"],[class*="slot"] *)) *:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5){background-color:#FFFFFF!important;color:#07090E!important;border-color:#C3D4E8!important}
+html:root:root[data-hybrid][data-navy] body :is(#screen-setup#screen-setup,#screen-capture#screen-capture,#screen-edit#screen-edit,#screen-result#screen-result) :not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5)::placeholder{color:#C3D4E8!important;opacity:1}
+html:root:root[data-hybrid][data-navy] body:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5){background:#FFFFFF!important}
+html:root:root[data-hybrid][data-navy] body:has(:is(#screen-setup#screen-setup,#screen-capture#screen-capture,#screen-edit#screen-edit,#screen-result#screen-result):not([hidden])):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5){background:#07090E!important}
+html:root:root[data-hybrid][data-navy] body .den-nav .nv:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5){background:#FFFFFF!important;border:1px solid #8FB0CC!important}
+html:root:root[data-hybrid][data-navy] body .den-nav .nv button:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5){color:#062B4D!important;background:transparent!important}
+html:root:root[data-hybrid][data-navy] body .den-nav .nv button:is([aria-pressed="true"],[aria-selected="true"],[aria-checked="true"],[aria-current]:not([aria-current="false"]),.on,.active):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5){background:#062B4D!important;color:#FFFFFF!important}
+html:root:root[data-hybrid][data-navy] body :is(#screen-landing#screen-landing,#screen-ldr#screen-ldr,#screen-tpl#screen-tpl,#screen-spot#screen-spot,#screen-set#screen-set,#ownM#ownM,#fbStudio#fbStudio,#wsEd#wsEd,#camsPanel#camsPanel,#prPanel#prPanel,#prLp#prLp,#bgPanel#bgPanel,#chatPanel#chatPanel,#denPlus#denPlus,#fgModal#fgModal,#tipModal#tipModal,#layoutDlg#layoutDlg,#evModal#evModal,.wh-ln,.wh-fq,.oh) :is(.own-top,.fbs-head,.ev-h,.bg-h,.chat-head,.sub-head,.wsed-top):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5){background:#FFFFFF!important;border-bottom:1px solid #8FB0CC!important}
+
+/* v583 light pages: wrappers and account/settings panels that stayed navy */
+html:root:root[data-hybrid][data-navy] body :is(#screen-landing,#screen-ldr,#screen-tpl,#screen-spot,#screen-set) :is(.pg-wrap,.pg-inner,.dx-hero,.dx-head,#setHost,#acctPanel,#acctGuest,.acct-panel,.acct-guest-auth):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5){background-color:#FFFFFF!important;background-image:none!important;color:#062B4D!important}
+html:root:root[data-hybrid][data-navy] body :is(#screen-set,#acctPanel) :is(.acct-menu,.acct-item,.acct-card,.acct-form,details,.pg-card):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5){background:#F3F7FB!important;border:1px solid rgba(6,43,77,.24)!important;color:#062B4D!important;box-shadow:none!important}
+html:root:root[data-hybrid][data-navy] body :is(#screen-set,#acctPanel) :is(input,select,textarea):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5){background:#FFFFFF!important;color:#062B4D!important;border:1px solid rgba(6,43,77,.28)!important}
+html:root:root[data-hybrid][data-navy] body :is(#screen-set,#acctPanel) :is(.btn--primary,button[type=submit],#btnLogin,.acct-primary):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5){background:#0B4F8A!important;background-image:none!important;color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;border:1px solid #062B4D!important}
+html:root:root[data-hybrid][data-navy] body .den-nav .nv:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5){background:#FFFFFF!important;border:1px solid rgba(6,43,77,.24)!important;box-shadow:0 4px 14px rgba(6,43,77,.12)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html:root:root[data-hybrid][data-navy] body .den-nav .nv button:not([aria-current="page"]):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5){color:#062B4D!important;-webkit-text-fill-color:#062B4D!important;background:transparent!important;border-color:transparent!important;opacity:1!important}
+html:root:root[data-hybrid][data-navy] body .den-nav .nv button[aria-current="page"]:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5){background:#062B4D!important;color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important}
+
+/* v583 round 2: nav glass, pill radii, calm watermarks, light DEN PICKS panel, calm dark glare */
+html:root:root[data-hybrid][data-navy] body .den-nav .nv:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8)::before{background:#FFFFFF!important;background-image:none!important;border:1px solid rgba(6,43,77,.24)!important}
+html:root:root[data-hybrid][data-navy] body .den-nav .nv:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8)::after{display:none!important}
+html:root:root[data-hybrid][data-navy] body .den-nav :is(.nv-s,.nv-w,.nv-w *,.nv-links button):not([aria-current="page"] *):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){color:#062B4D!important;-webkit-text-fill-color:#062B4D!important;text-shadow:none!important;opacity:1!important}
+html:root:root[data-hybrid][data-navy] body .den-nav [aria-current="page"] :is(.nv-s,.nv-w,.nv-w *):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important}
+html:root:root[data-hybrid][data-navy] body :is(#screen-landing,#screen-ldr,#screen-tpl,#screen-spot,#screen-set) :is(.wh-pill,.wh-lnk,.wh-start,.bg-x,.fg-link,.tp-bd):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){border-radius:999px!important}
+html:root:root[data-hybrid][data-navy] body :is(#screen-landing,#screen-ldr,#screen-tpl,#screen-spot,#screen-set) :is(.sm-bar,.ft-logo,details):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){border-radius:14px!important}
+html:root:root[data-hybrid][data-navy] body :is(#screen-landing,#screen-ldr,#screen-tpl,#screen-spot,#screen-set) :is(.wh-pills,.sm-bar):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){border:0!important;background:transparent!important}
+html:root:root[data-hybrid][data-navy] body :is(#screen-landing,#screen-ldr,#screen-tpl,#screen-spot,#screen-set) :is(.ld2-wm,.ld2-wm2,.tpx-wm,.tpx-wm2,.tpx-bgword,.tpx-bgword2,.dx-wm,.dx-bgword,.dx-bgword2,.su-wm,.dh-wm,.dh-wm *):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){color:rgba(6,43,77,.06)!important;-webkit-text-fill-color:rgba(6,43,77,.06)!important;-webkit-text-stroke:0!important;text-shadow:none!important}
+html:root:root[data-hybrid][data-navy] body :is(#screen-setup,#screen-capture,#screen-edit,#screen-result) :is(.ld2-wm,.ld2-wm2,.tpx-wm,.tpx-wm2,.tpx-bgword,.tpx-bgword2,.dx-wm,.dx-bgword,.dx-bgword2,.su-wm,.dh-wm,.dh-wm *):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){color:rgba(255,255,255,.05)!important;-webkit-text-fill-color:rgba(255,255,255,.05)!important;-webkit-text-stroke:0!important;text-shadow:none!important}
+html:root:root[data-hybrid][data-navy] body :is(#whFeat,#whFeatHome):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){background:#F3F7FB!important;background-image:none!important;border:1px solid rgba(6,43,77,.22)!important;box-shadow:none!important;color:#062B4D!important}
+html:root:root[data-hybrid][data-navy] body #spStage:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8)::before,html:root:root[data-hybrid][data-navy] body #spStage:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8)::after{background:transparent!important;background-image:none!important;border-color:rgba(6,43,77,.18)!important;box-shadow:none!important}
+html:root:root[data-hybrid][data-navy] body :is(#whFeat,#whFeatHome) :is(.wh-h,.wh-eyebrow,.dp-wk,.wh-p,.dp-desc):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){color:#062B4D!important;-webkit-text-fill-color:#062B4D!important;opacity:1!important}
+html:root:root[data-hybrid][data-navy] body :is(#whFeat,#whFeatHome) .dp-getw button:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){background:#062B4D!important;color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;border:1px solid rgba(6,43,77,.5)!important;border-radius:999px!important}
+html:root:root[data-hybrid][data-navy] body :is(#screen-landing,#screen-ldr,#screen-tpl,#screen-spot,#screen-set) :is(.dx-hero,.dx-head,.dx-depth):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){background:transparent!important}
+
+/* v583 round 3: logo tiles, active nav label, footer frame */
+html:root:root[data-hybrid][data-navy] body .den-nav .nv-logo i:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){color:#062B4D!important;-webkit-text-fill-color:#062B4D!important}
+html:root:root[data-hybrid][data-navy] body .den-nav .nv-logo i.k0:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){color:#A3141F!important;-webkit-text-fill-color:#A3141F!important}
+html:root:root[data-hybrid][data-navy] body .den-nav .nv-logo i.k1:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important}
+html:root:root[data-hybrid][data-navy] body .den-nav .nv-brand:not([aria-current="page"]):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){background:transparent!important}
+html:root:root[data-hybrid][data-navy] body .den-nav .nv [aria-current="page"]:not(.nv-brand):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important}
+html:root:root[data-hybrid][data-navy] body .den-nav .nv [aria-current="page"]:not(.nv-brand) *:not(.nv-logo *):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important}
+html:root:root[data-hybrid][data-navy] body #screen-landing .wh-foot:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){border:0!important;border-top:1px solid rgba(6,43,77,.18)!important;border-radius:0!important;background:transparent!important}
+
+html:root:root[data-hybrid][data-navy] body :is(#whFeat,#whFeatHome,#screen-spot,#screen-landing,#screen-tpl,#screen-ldr,#screen-set)::before:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){-webkit-text-stroke:0!important;color:rgba(6,43,77,.06)!important}
+html:root:root[data-hybrid][data-navy] body #whFeat:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8)::before{-webkit-text-stroke:0!important;color:rgba(6,43,77,.06)!important;opacity:1!important}
+html:root:root[data-hybrid][data-navy] body .wh-feat:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){background:transparent!important;border:0!important}
+
+/* v583 round 4: dark-page glare, review buttons, event dropdown, archive QR cards */
+html:root:root[data-hybrid][data-navy] body :is(#screen-setup,#screen-capture,#screen-edit,#screen-result):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8)::before{-webkit-text-stroke:0!important;color:rgba(255,255,255,.05)!important;-webkit-text-fill-color:rgba(255,255,255,.05)!important;text-shadow:none!important}
+html:root:root[data-hybrid][data-navy] body #fvHi5:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){background:#121824!important;color:#FFFFFF!important;border:1px solid #4A5D7A!important;box-shadow:none!important}
+html:root:root[data-hybrid][data-navy] body #fvHi5 *:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important}
+html:root:root[data-hybrid][data-navy] body #screen-capture :is(.cam-tools,.cam-tools *,.fv-ui button,.fv-ui [role=switch],.fv-ui .pill):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){border-color:#4A5D7A!important}
+html:root:root[data-hybrid][data-navy] body .rv-btn.rv-retake:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){background:#A62334!important;background-image:none!important;border:1px solid rgba(255,255,255,.28)!important;box-shadow:0 4px 12px rgba(0,0,0,.35)!important;color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;-webkit-text-stroke:0!important;text-shadow:none!important}
+html:root:root[data-hybrid][data-navy] body .rv-btn.rv-ok:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){background:#0B4F8A!important;background-image:none!important;border:1px solid rgba(255,255,255,.28)!important;box-shadow:0 4px 12px rgba(0,0,0,.35)!important;color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;-webkit-text-stroke:0!important;text-shadow:none!important}
+html:root:root[data-hybrid][data-navy] body .rv-btn *:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;text-shadow:none!important;-webkit-text-stroke:0!important}
+html:root:root[data-hybrid][data-navy] body #hostMenu .hm-l button[data-k="end"]:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){background:rgba(166,35,52,.16)!important;color:#FFB9C1!important;-webkit-text-fill-color:#FFB9C1!important;border:1px solid rgba(255,140,155,.55)!important}
+html:root:root[data-hybrid][data-navy] body #hostMenu .hm-l:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){background:#0B0F17!important;border:1px solid #4A5D7A!important}
+html:root:root[data-hybrid][data-navy] body #hostMenu .hm-l button:not([data-k="end"]):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){background:#121824!important;color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;border:1px solid #4A5D7A!important}
+html:root:root[data-hybrid][data-navy] body #hostMenu .hm-t:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){background:#121824!important;color:#FFFFFF!important;border:1px solid #4A5D7A!important}
+html:root:root[data-hybrid][data-navy] body :is(#qrModal,#bdModal):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){background:#FFFFFF!important;color:#062B4D!important;border:1px solid rgba(6,43,77,.24)!important;box-shadow:0 10px 30px rgba(6,43,77,.18)!important}
+html:root:root[data-hybrid][data-navy] body :is(#qrModal,#bdModal) :is(h1,h2,h3,p,span,small,strong,label,div,li,b):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){color:#062B4D!important;-webkit-text-fill-color:#062B4D!important;text-shadow:none!important;-webkit-text-stroke:0!important;mix-blend-mode:normal!important}
+html:root:root[data-hybrid][data-navy] body :is(#qrModal,#bdModal) :is(button,input,.bd-qrbox,.bd-qrx):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){background:#F3F7FB!important;color:#062B4D!important;-webkit-text-fill-color:#062B4D!important;border:1px solid rgba(6,43,77,.24)!important}
+html:root:root[data-hybrid][data-navy] body #bdModal .bd-qrbox .bd-qrx:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){border:1px dashed rgba(158,27,40,.5)!important;background:#F3F7FB!important}
+html:root:root[data-hybrid][data-navy] body :is(#qrModal,#bdModal) canvas:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){background:#FFFFFF!important}
+html:root:root[data-hybrid][data-navy] body:not(:has(:is(#screen-setup,#screen-capture,#screen-edit,#screen-result):not([hidden]))) #hostMenu .hm-l:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){background:#FFFFFF!important;border:1px solid rgba(6,43,77,.24)!important}
+html:root:root[data-hybrid][data-navy] body:not(:has(:is(#screen-setup,#screen-capture,#screen-edit,#screen-result):not([hidden]))) #hostMenu .hm-l button:not([data-k="end"]):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){background:#F3F7FB!important;color:#062B4D!important;-webkit-text-fill-color:#062B4D!important;border:1px solid rgba(6,43,77,.24)!important}
+html:root:root[data-hybrid][data-navy] body:not(:has(:is(#screen-setup,#screen-capture,#screen-edit,#screen-result):not([hidden]))) #hostMenu .hm-t:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){background:#FFFFFF!important;color:#062B4D!important;-webkit-text-fill-color:#062B4D!important;border:1px solid rgba(6,43,77,.24)!important}
+html:root:root[data-hybrid][data-navy] body:not(:has(:is(#screen-setup,#screen-capture,#screen-edit,#screen-result):not([hidden]))) #hostMenu .hm-l button[data-k="end"]:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){background:#FFFFFF!important;color:#9E1B28!important;-webkit-text-fill-color:#9E1B28!important;border:1px solid rgba(158,27,40,.4)!important}
+
+html:root:root[data-hybrid][data-navy] body :is(#qrModal,#bdModal) svg:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){color:#062B4D!important;stroke:currentColor!important;opacity:1!important}
+html:root:root[data-hybrid][data-navy] body #screen-setup #delayChips :is(.chip,button,label):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){border-radius:999px!important;background:#121824!important;border:1px solid #4A5D7A!important;box-shadow:none!important}
+html:root:root[data-hybrid][data-navy] body #screen-setup #delayChips :is(.chip,button,label) *:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){background:transparent!important;border:0!important;box-shadow:none!important}
+
+/* v583 round 5: Event name / title calendar on light */
+html:root:root[data-hybrid][data-navy] body #evModal .ev-cal:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){background:#F3F7FB!important;border:1px solid rgba(6,43,77,.24)!important;color:#062B4D!important}
+html:root:root[data-hybrid][data-navy] body #evModal .ev-cal :is(.ev-cal-sum,.ev-cal-sum span,.ev-cal-days,.ev-cal-months,.ev-cal-dow,.ev-cal-dow *,.ev-cal-grid):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){background:transparent!important;color:#062B4D!important;-webkit-text-fill-color:#062B4D!important;border-color:rgba(6,43,77,.18)!important}
+html:root:root[data-hybrid][data-navy] body #evModal .ev-cal :is(.ev-cal-nav,.ev-cal-title,.ev-cal-link,.ev-cd,.ev-cm,.ev-cal-today,button):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){background:#FFFFFF!important;color:#062B4D!important;-webkit-text-fill-color:#062B4D!important;border:1px solid rgba(6,43,77,.24)!important;border-radius:999px!important}
+html:root:root[data-hybrid][data-navy] body #evModal .ev-cal :is(.ev-cd.on,.ev-cm.on):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){background:#062B4D!important;color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;border-color:#062B4D!important}
+html:root:root[data-hybrid][data-navy] body #evModal .ev-cal :is(.ev-cd.today,.ev-cm.today):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){border:2px solid #0B4F8A!important}
+html:root:root[data-hybrid][data-navy] body #evModal .ev-cal .ev-cd.out:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){opacity:.5!important}
+html:root:root[data-hybrid][data-navy] body #evModal .ev-cal svg:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){color:#062B4D!important;stroke:currentColor!important}
+html:root:root[data-hybrid][data-navy] body #evModal :is(input,textarea):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8)::placeholder{color:#0B4F8A!important;-webkit-text-fill-color:#0B4F8A!important;opacity:1!important}
+
+html:root:root[data-hybrid][data-navy] body .den-nav .nv .nv-brand .nv-logo i:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){color:#062B4D!important;-webkit-text-fill-color:#062B4D!important}
+html:root:root[data-hybrid][data-navy] body .den-nav .nv .nv-brand .nv-logo i.k0:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){color:#A3141F!important;-webkit-text-fill-color:#A3141F!important}
+html:root:root[data-hybrid][data-navy] body .den-nav .nv .nv-brand .nv-logo i.k1:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important}
+</style>
+<style id="den-p584-no-overlap">
+/* v584: zero text-vs-pill/button overlap + light/dark page contrast. Layout and colour rules only: no storage, cookies, tokens or network. */
+/* 1) Spotlight / Den Picks week arrows: on phones they sit in the board's top corners (over the cover art), never on top of the photo strips */
+@media (max-width:699px){
+  .dp-bw .dp-wk-b{top:12px;transform:none;width:40px;height:40px;font-size:26px;padding:0 0 3px}
+  .dp-bw .dp-wk-prev{left:12px}.dp-bw .dp-wk-next{right:12px}
+}
+/* 2) pills, handles, badges: one line, ellipsis, never wider than their row */
+.dp-pills{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 10px;max-width:100%;min-width:0}
+.dp-pill,.dp-wk-pill,.wh-pill,.dx-badge{box-sizing:border-box;max-width:100%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dp-pill{display:inline-block;margin:0}
+.dx-badge{display:inline-flex;align-items:center;gap:10px;white-space:normal;text-align:center;line-height:1.3}
+/* 3) call-to-action buttons: flex + gap, generous side padding, clean wrapping instead of spilling */
+.dp-get,.dp-sec,.wh-lnk,.tpx-make-btn,.oh-b,#rvOk,.rv-btn,#proceedBtn,#surpriseBtn{display:inline-flex;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;min-width:0;max-width:100%;padding-inline:clamp(14px,4vw,22px);text-align:center;line-height:1.2;overflow-wrap:anywhere}
+.dp-get,.dp-sec,.wh-lnk,.tpx-make-btn,.oh-b,#rvOk,.rv-btn{white-space:normal}
+#proceedBtn,#surpriseBtn{white-space:nowrap;text-overflow:ellipsis}
+html body #screen-setup #delayChips{gap:10px}
+/* 4) edit filter chips: picture, then name, with a gap; the name is clipped with an ellipsis, never spilling */
+.filter-chips .chip span{gap:6px}
+.filter-chips .f-name{display:block;box-sizing:border-box;max-width:100%;min-width:0;padding-inline:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* 5) no stroke / blend distortion on any control text */
+:is(button,[role="button"],.btn,.dp-pill,.dp-get,.dp-sec,.wh-pill,.chip,summary,.oh-b,.rv-btn,.acct-tab),:is(button,[role="button"],.btn,.dp-pill,.dp-get,.dp-sec,.wh-pill,.chip,summary,.oh-b,.rv-btn,.acct-tab) *{-webkit-text-stroke:0;paint-order:normal;mix-blend-mode:normal}
+/* 6) post-Christmas hybrid: cards that were dark on a light page become light cards with navy text; dark photo badges keep white text */
+html:root:root[data-hybrid][data-navy] body #screen-spot #spGuide:not(#xh1):not(#xh2):not(#xh3):not(#xh4):not(#xh5):not(#xh6):not(#xh7):not(#xh8):not(#xh9){background:#F3F7FB!important;border:1.5px solid #8FB0CC!important;box-shadow:none!important}
+html:root:root[data-hybrid][data-navy] body #screen-spot #spGuide :is(h2,p,li,span,b,i,div,small):not(#xh1):not(#xh2):not(#xh3):not(#xh4):not(#xh5):not(#xh6):not(#xh7):not(#xh8):not(#xh9){color:#062B4D!important}
+html:root:root[data-hybrid][data-navy] body #screen-tpl #fbCallout:not(#xh1):not(#xh2):not(#xh3):not(#xh4):not(#xh5):not(#xh6):not(#xh7):not(#xh8):not(#xh9){background:#F3F7FB!important;border:1.5px solid #8FB0CC!important;box-shadow:none!important}
+html:root:root[data-hybrid][data-navy] body #screen-tpl #fbCallout :is(b,p,span):not(.tpx-make-btn):not(#xh1):not(#xh2):not(#xh3):not(#xh4):not(#xh5):not(#xh6):not(#xh7):not(#xh8):not(#xh9){color:#062B4D!important}
+html:root:root[data-hybrid][data-navy] body #screen-tpl #fbCallout .tpx-make-btn:not(#xh1):not(#xh2):not(#xh3):not(#xh4):not(#xh5):not(#xh6):not(#xh7):not(#xh8):not(#xh9){background:#062B4D!important;color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;border:1px solid #062B4D!important}
+html:root:root[data-hybrid][data-navy] body #screen-tpl :is(.tp-bd,.tpx-chip i,.tpx-chip b):not(#xh1):not(#xh2):not(#xh3):not(#xh4):not(#xh5):not(#xh6):not(#xh7):not(#xh8):not(#xh9){color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important}
+html:root:root[data-hybrid][data-navy] body #screen-spot .dx-plaque :is(b,i):not(#xh1):not(#xh2):not(#xh3):not(#xh4):not(#xh5):not(#xh6):not(#xh7):not(#xh8):not(#xh9){color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important}
+html:root:root[data-hybrid][data-navy] body #screen-capture .hi5-st:not(#xh1):not(#xh2):not(#xh3):not(#xh4):not(#xh5):not(#xh6):not(#xh7):not(#xh8):not(#xh9){background:#1C6FB8!important;color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;border:1px solid rgba(255,255,255,.55)!important}
+html:root:root[data-hybrid][data-navy] body #screen-capture #viewfinder:not(#xh1):not(#xh2):not(#xh3):not(#xh4):not(#xh5):not(#xh6):not(#xh7):not(#xh8):not(#xh9){background-color:#0B0F17!important}
+html:root:root[data-hybrid][data-navy] body #screen-capture #video:not(#xh1):not(#xh2):not(#xh3):not(#xh4):not(#xh5):not(#xh6):not(#xh7):not(#xh8):not(#xh9){background-color:#05070B!important}
 </style>
 </body></html>
