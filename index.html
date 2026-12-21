@@ -32932,35 +32932,18 @@ html body #screen-setup#screen-setup#screen-setup #layoutChoices.lc-track .choic
 @media (min-width:700px){html body #screen-setup#screen-setup#screen-setup #layoutChoices.lc-track{gap:clamp(40px,5vw,72px)!important}}
 @media (prefers-reduced-motion:reduce){html body #screen-setup#screen-setup#screen-setup #layoutChoices.lc-track .choice{transition:none}}
 </style>
-<style id="den-v576-arrows">
-html body #screen-setup#screen-setup#screen-setup #setupForm .lc-set{overflow:visible!important}
-html body #screen-setup#screen-setup #lcCnt .lc-arr{z-index:8!important;width:44px;height:44px;box-sizing:border-box;border:1px solid #9CC3E6!important}
-</style>
-<script id="den-v576-arrows-js">
-(function(){'use strict';
-/* v576: keep both Set up your layout arrows fully on screen, at least 10px from each edge. */
-var sc=document.getElementById('screen-setup'),raf=0;if(!sc)return;
-function fit(){raf=0;var w=document.documentElement.clientWidth;['lcPrev','lcNext'].forEach(function(id){var b=document.getElementById(id);if(!b)return;b.style.translate='';var r=b.getBoundingClientRect();if(!r.width)return;var dx=r.left<14?14-r.left:r.right>w-14?w-14-r.right:0;if(dx)b.style.translate=dx+'px 0';});}
-function later(){if(!raf)raf=requestAnimationFrame(fit);}
-function soon(){later();setTimeout(later,400);}
-addEventListener('resize',soon);addEventListener('orientationchange',soon);
-new MutationObserver(soon).observe(sc,{attributes:true,attributeFilter:['hidden']});
-var t=document.getElementById('layoutChoices');if(t)new MutationObserver(soon).observe(t,{childList:true});
-soon();
-})();
-</script>
-<style id="den-v577-picks">
-html body #screen-landing#screen-landing#screen-landing #whFeatHome#whFeatHome:not([hidden]){background:#6FA8C8 url("/assets/den-picks-bg.jpg") center/cover no-repeat!important;border-radius:20px!important;overflow:hidden;padding:16px 12px 20px!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
-html body #screen-landing#screen-landing#screen-landing #whFeatHome#whFeatHome:not([hidden])::before,html body #screen-landing#screen-landing#screen-landing #whFeatHome#whFeatHome:not([hidden])::after{display:none!important}
-html body #screen-landing#screen-landing#screen-landing #whFeatHome#whFeatHome:not([hidden]) :is(.dp-bw,.dp-board,.dp-in,.dp-it,.dp-card,.ft-pic,.dp-pills){filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
-html body #screen-landing#screen-landing#screen-landing #whFeatHome#whFeatHome:not([hidden]) .dp-board{background:transparent!important;box-shadow:none!important;border:0!important}
-html body #screen-landing#screen-landing#screen-landing #whFeatHome#whFeatHome:not([hidden]) .wh-eyebrow{display:none!important}
-html body #screen-landing#screen-landing#screen-landing #whFeatHome#whFeatHome:not([hidden]) .wh-h{width:max-content;margin:0 auto 8px 0!important;padding:6px 12px;border-radius:999px;background:#062B4D!important;color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF;text-align:left!important;font-size:.85rem!important}
-html body #screen-landing#screen-landing#screen-landing #whFeatHome#whFeatHome:not([hidden]) .dp-desc{width:fit-content;max-width:100%;padding:4px 12px;border-radius:12px;background:rgba(3,18,33,.88)!important;color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF}
-html body #screen-landing#screen-landing#screen-landing #whFeatHome#whFeatHome:not([hidden]) .dp-desc:empty{display:none}
-html body #screen-landing#screen-landing#screen-landing #whFeatHome#whFeatHome:not([hidden]) .dp-getw,html body #screen-spot #whFeat .dp-getw{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
-html body #screen-landing#screen-landing#screen-landing #whFeatHome#whFeatHome:not([hidden]) :is(.dp-getw button),html body #screen-spot#screen-spot#screen-spot #whFeat#whFeat .dp-getw button{box-sizing:border-box;height:44px!important;min-height:44px!important;margin:0!important;padding:0 20px!important;border-radius:999px!important;border:1px solid #9CC3E6!important;background:rgba(3,18,33,.88)!important;color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;-webkit-text-stroke:0!important;mix-blend-mode:normal!important;text-shadow:none!important;box-shadow:none!important;font:600 .95rem/1 system-ui,sans-serif!important;pointer-events:auto!important;touch-action:manipulation!important}
-html body #screen-setup#screen-setup#screen-setup #lcCnt#lcCnt .lc-arr{z-index:40!important;min-width:44px;min-height:44px;background:rgba(3,18,33,.88)!important;color:#FFFFFF!important;border:1px solid #9CC3E6!important}
-html body #screen-setup#screen-setup#screen-setup #lcCnt#lcCnt #lcPrev{left:14px}html body #screen-setup#screen-setup#screen-setup #lcCnt#lcCnt #lcNext{right:14px}
+<style id="den-v578-layout">
+html body #screen-setup#screen-setup#screen-setup #lcCnt .lc-arr{display:none!important}
+html body #screen-setup#screen-setup#screen-setup #layoutChoices.lc-track{overflow-x:auto!important;scroll-snap-type:x mandatory!important;-webkit-overflow-scrolling:touch;touch-action:pan-x!important;scrollbar-width:none}
+html body #screen-landing#screen-landing#screen-landing #whFeatHome#whFeatHome:not([hidden]){box-sizing:border-box;width:100%;max-width:min(920px,92vw)!important;margin-inline:auto!important;padding:18px 14px!important}
+html body #screen-landing#screen-landing#screen-landing #whFeatHome#whFeatHome:not([hidden]) :is(.wh-eyebrow,.dp-desc){display:none!important}
+html body #screen-landing#screen-landing#screen-landing #whFeatHome#whFeatHome:not([hidden]) .wh-h{font-size:clamp(1.4rem,4vw,2rem)!important;margin:0 0 8px!important}
+/* the whole board scales together, so saved strip positions stay as arranged */
+html body #screen-landing#screen-landing#screen-landing #whFeatHome#whFeatHome:not([hidden]) .dp-board{width:min(100%,max(300px,56svh))!important;margin-inline:auto!important;aspect-ratio:4/3;border-radius:20px!important;background:#6FA8C8 url("/assets/den-picks-bg.jpg") center/cover no-repeat!important}
+html body #screen-landing#screen-landing#screen-landing #whFeatHome#whFeatHome:not([hidden]) :is(.dp-board,.dp-in,.dp-it,.dp-card,.ft-pic){filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html body #screen-landing#screen-landing#screen-landing #whFeatHome#whFeatHome:not([hidden]) .dp-pills{gap:6px!important;margin-top:10px!important}
+html body #screen-landing#screen-landing#screen-landing #whFeatHome#whFeatHome:not([hidden]) .dp-pill{font-size:.75rem!important;min-height:32px;padding:4px 10px!important}
+html body #screen-landing#screen-landing#screen-landing #whFeatHome#whFeatHome:not([hidden]) .dp-getw,html body #screen-spot #whFeat .dp-getw{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:12px auto 0!important}
+html body #screen-landing#screen-landing#screen-landing #whFeatHome#whFeatHome:not([hidden]) :is(.dp-getw button),html body #screen-spot#screen-spot#screen-spot #whFeat#whFeat .dp-getw button{box-sizing:border-box;height:44px!important;min-height:44px!important;margin:0!important;padding:0 20px!important;border-radius:999px!important;border:1px solid #9CC3E6!important;background:rgba(3,18,33,.92)!important;color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;-webkit-text-stroke:0!important;mix-blend-mode:normal!important;text-shadow:none!important;box-shadow:none!important;font:600 .95rem/1 system-ui,sans-serif!important;pointer-events:auto!important;touch-action:manipulation!important}
 </style>
 </body></html>
