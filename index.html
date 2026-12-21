@@ -32923,4 +32923,30 @@ html:is(.den-fs,.den-shooting) #hostMenu,body:has(#acctPanel:not([hidden])) #hos
 html[data-hybrid] body:not(:has(:is(#screen-setup,#screen-capture,#screen-edit,#screen-result):not([hidden]))) #hostMenu :is(.hm-t,.hm-l,.hm-l button:not([data-k="end"])){background:#FFFFFF;color:#062B4D;border-color:#8FB0CC}
 body.ev-live :is(#acctPanel,#camsPanel,#prPanel,#prLp,#evModal,#wsEd,#ownM,#fbStudio,#layoutDlg){z-index:2147482500!important}
 </style>
+<style id="den-v575-spacing">
+/* v575: replaces the v568 negative margins that stacked neighbouring cards. Space lives between cards; the stage stays edge to edge. */
+html body #screen-setup#screen-setup#screen-setup #setupForm .lc-set{overflow-x:clip!important}
+html body #screen-setup#screen-setup#screen-setup #layoutChoices.lc-track{gap:clamp(20px,4.5vw,48px)!important}
+html body #screen-setup#screen-setup#screen-setup #layoutChoices.lc-track .choice{margin-inline:0!important;position:relative;z-index:1;scale:.86;opacity:.6;transition:scale .25s ease,opacity .25s ease}
+html body #screen-setup#screen-setup#screen-setup #layoutChoices.lc-track .choice:has(input:checked){z-index:2;scale:1;opacity:1}
+@media (min-width:700px){html body #screen-setup#screen-setup#screen-setup #layoutChoices.lc-track{gap:clamp(40px,5vw,72px)!important}}
+@media (prefers-reduced-motion:reduce){html body #screen-setup#screen-setup#screen-setup #layoutChoices.lc-track .choice{transition:none}}
+</style>
+<style id="den-v576-arrows">
+html body #screen-setup#screen-setup#screen-setup #setupForm .lc-set{overflow:visible!important}
+html body #screen-setup#screen-setup #lcCnt .lc-arr{z-index:8!important;width:44px;height:44px;box-sizing:border-box;border:1px solid #9CC3E6!important}
+</style>
+<script id="den-v576-arrows-js">
+(function(){'use strict';
+/* v576: keep both Set up your layout arrows fully on screen, at least 10px from each edge. */
+var sc=document.getElementById('screen-setup'),raf=0;if(!sc)return;
+function fit(){raf=0;var w=document.documentElement.clientWidth;['lcPrev','lcNext'].forEach(function(id){var b=document.getElementById(id);if(!b)return;b.style.translate='';var r=b.getBoundingClientRect();if(!r.width)return;var dx=r.left<10?10-r.left:r.right>w-10?w-10-r.right:0;if(dx)b.style.translate=dx+'px 0';});}
+function later(){if(!raf)raf=requestAnimationFrame(fit);}
+function soon(){later();setTimeout(later,400);}
+addEventListener('resize',soon);addEventListener('orientationchange',soon);
+new MutationObserver(soon).observe(sc,{attributes:true,attributeFilter:['hidden']});
+var t=document.getElementById('layoutChoices');if(t)new MutationObserver(soon).observe(t,{childList:true});
+soon();
+})();
+</script>
 </body></html>
