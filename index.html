@@ -7020,12 +7020,14 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
     return { x: cx - bw / 2, y: cy - bh / 2, w: bw, h: bh };
   };
   const rotAbout = (ctx, f) => { if (f.r) { const cx = f.x + f.w / 2, cy = f.y + f.h / 2; ctx.translate(cx, cy); ctx.rotate(f.r * Math.PI / 180); ctx.translate(-cx, -cy); } };
+  /** v587: one frame per captured photo (the first slot that shows it), ordered by photo index. Duplicated slots share their photo's index. */
+  function photoFrames(g) { const out = []; g.frames.forEach((f, i) => { const k = f.p != null ? f.p : i; if (!out[k]) out[k] = f; }); return out.filter(Boolean); }
   function geometry(layout, dpi) {
     const S = CONFIG.strip, k = layoutK(layout);
     const px = (v) => Math.round(v * dpi);
     const W = px(layout.widthIn || S.widthIn), H = px(layout.heightIn || S.heightIn);
     if (layout.frames) {                                    // free-form: the user's own frames, exactly where and how big they drew them
-      const frames = layout.frames.map((f) => ({ x: Math.round(f.x * W), y: Math.round(f.y * H), w: Math.max(1, Math.round(f.w * W)), h: Math.max(1, Math.round(f.h * H)), r: f.r || 0 }));
+      const frames = layout.frames.map((f, fi) => ({ x: Math.round(f.x * W), y: Math.round(f.y * H), w: Math.max(1, Math.round(f.w * W)), h: Math.max(1, Math.round(f.h * H)), r: f.r || 0, p: f.p != null ? f.p : fi }));
       const bb = frames.map(rotBox);
       return { W, H, pw: frames[0].w, ph: frames[0].h, frames, bottomY: Math.min(H, Math.max(...bb.map((b) => b.y + b.h))), top: Math.max(0, Math.min(...bb.map((b) => b.y))), aspect: frames[0].w / frames[0].h };
     }
@@ -8668,11 +8670,11 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
 
   /** The frame a shot will really land in: the active custom template's own photo window when there is one (so the camera is cropped to that shape), else the layout's frame. */
   function slotFrame(idx, layout) {
-    const L = layout || currentLayout(), g = geometry(L, outDpi(L)), dflt = g.frames[Math.min(idx, g.frames.length - 1)];
+    const L = layout || currentLayout(), g = geometry(L, outDpi(L)), pfr = photoFrames(g), dflt = pfr[Math.min(idx, pfr.length - 1)];
     try {
       const t = CONFIG.templates.find((q) => q.id === state.templateId);
       if (t && t.custom && t.img && templateFits(t, L)) {
-        const cs = customSlots(t, L, g).slots, s = cs[Math.min(idx, cs.length - 1)];
+        const cs = customSlots(t, L, g).slots, ci = cs.findIndex((q, k) => (q.p != null ? q.p : k) === idx), s = cs[ci >= 0 ? ci : Math.min(idx, cs.length - 1)];
         if (s && s.w >= 24 && s.h >= 24) { const w = Math.round(s.w), h = Math.round(s.h), big = Math.max(w, h); return big > 2600 ? { w: Math.round(w * 2600 / big), h: Math.round(h * 2600 / big) } : { w, h }; }
       }
     } catch (e) { /* fall back to the layout's own frame */ }
@@ -10349,6 +10351,7 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
   const ADJ = { idx: -1, tap: null, drag: null, pinch: null };
   let REC = null;                                           // frame rectangles of the latest preview render (for tapping a photo)
   const recF = (i, x, y, w, h, r, rad, shp) => { if (REC) REC[i] = { x, y, w, h, r: r || 0, rad: rad || 0, s: shp || '' }; };
+  const recP = (i, x, y, w, h, r, rad, shp) => { if (REC && !REC[i]) REC[i] = { x, y, w, h, r: r || 0, rad: rad || 0, s: shp || '' }; };   // v587: duplicated slots: the first one is the one you adjust
 
   function currentView() {
     return {
@@ -10405,7 +10408,7 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
       else ctx.rect(f.x, f.y, f.w, f.h);
     };
     (tpl.art ? [] : g.frames).forEach((f, i) => {
-      const p = v.photos[i]; recF(i, f.x, f.y, f.w, f.h, f.r, tpl.shape === 'round' ? px(tpl.rad || 0.09) : 0, tpl.shape === 'oval' ? 'o' : '');
+      const pi = f.p != null ? f.p : i, p = v.photos[pi]; recP(pi, f.x, f.y, f.w, f.h, f.r, tpl.shape === 'round' ? px(tpl.rad || 0.09) : 0, tpl.shape === 'oval' ? 'o' : '');
       ctx.save(); rotAbout(ctx, f);                                      // free rotation about the frame's centre
       ctx.save(); shape(f); ctx.clip();
       if (p) { try { ctx.drawImage(filteredPhoto(p, f.w, f.h, filter), f.x, f.y); } catch (e) { try { ctx.fillStyle = '#D9D2C2'; ctx.fillRect(f.x, f.y, f.w, f.h); } catch (e2) {} } }
@@ -10611,7 +10614,7 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
       } else {
         let asp = null;
         try { if (t.fr && t.fr[L0.id] && t.fr[L0.id].length === n && t.iw && t.ih) asp = t.fr[L0.id].map((f) => (f.w * t.iw) / Math.max(1e-6, f.h * t.ih)); } catch (e) { asp = null; }
-        if (!asp) { try { asp = geometry(L0, 20).frames.map((f) => f.w / Math.max(1e-6, f.h)); } catch (e) { asp = null; } }
+        if (!asp) { try { asp = photoFrames(geometry(L0, 20)).map((f) => f.w / Math.max(1e-6, f.h)); } catch (e) { asp = null; } }
         for (let k = 0; k < n; k++) smp.push(dsP(t, L0, k, k + dsH(t.id), (asp && asp[k]) || 1));
       }
     } catch (e) { return []; }                                                   // any problem: the thumbnail simply shows the empty frame, as before
@@ -14541,7 +14544,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     }
     const pad = holes && !mine ? Math.max(1, Math.round(0.0025 * g.W)) : 0;           // tiny overlap hides seams behind the artwork
     const X = inTpl ? pr.w : g.W, Y = inTpl ? pr.h : g.H, X0 = inTpl ? pr.x : 0, Y0 = inTpl ? pr.y : 0;
-    return { holes, mine, rect, slots: s.map((r) => ({ x: Math.round(X0 + r.x * X) - pad, y: Math.round(Y0 + r.y * Y) - pad, w: Math.round(r.w * X) + 2 * pad, h: Math.round(r.h * Y) + 2 * pad, r: r.r || 0 })) };
+    return { holes, mine, rect, slots: s.map((r) => ({ x: Math.round(X0 + r.x * X) - pad, y: Math.round(Y0 + r.y * Y) - pad, w: Math.round(r.w * X) + 2 * pad, h: Math.round(r.h * Y) + 2 * pad, r: r.r || 0, p: r.p })) };
   }
 
   /** Where the template sits in the stack: the number of frames BELOW it (0 = under every frame, n = over every frame). */
@@ -14579,13 +14582,13 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     ctx.fillStyle = '#FBF7EE'; ctx.fillRect(0, 0, g.W, g.H);
     slots.forEach((f, i) => {
       if (i === pos) ctx.drawImage(timg, pr.x, pr.y, pr.w, pr.h);
-      const p = v.photos[i];
+      const pi = f.p != null ? f.p : i, p = v.photos[pi];
       if (!holes && !mine && i >= pos) {                    // artwork with no photo windows: give each photo a printed paper mat + soft shadow so it sits on the strip instead of floating on it
         const m = Math.max(2, Math.round(dpi * 0.035));
         ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.16)'; ctx.shadowBlur = Math.max(2, dpi * 0.03); ctx.shadowOffsetY = Math.max(1, dpi * 0.006);
         ctx.fillStyle = '#FBF7EE'; ctx.fillRect(f.x - m, f.y - m, f.w + 2 * m, f.h + 2 * m); ctx.restore();
       }
-      recF(i, f.x, f.y, f.w, f.h, f.r);
+      recP(pi, f.x, f.y, f.w, f.h, f.r);
       ctx.save(); rotAbout(ctx, f);
       ctx.save(); ctx.beginPath(); ctx.rect(f.x, f.y, f.w, f.h); ctx.clip();
       if (p) { try { ctx.drawImage(filteredPhoto(p, f.w, f.h, filter), f.x, f.y); } catch (e) { try { ctx.fillStyle = '#D9D2C2'; ctx.fillRect(f.x, f.y, f.w, f.h); } catch (e2) {} } }
@@ -14756,12 +14759,13 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     return Array.from({ length: n }, (_, i) => ({ x: r5(side / W), y: r5((top + i * (ph + gap)) / H), w: r5((W - 2 * side) / W), h: r5(ph / H) }));
   }
   function layoutFromSpec(sp) {
-    const frames = (sp.frames && sp.frames.length ? sp.frames : legacyFrames(sp)).map((f) => ({ x: f.x, y: f.y, w: f.w, h: f.h, r: f.r || 0 }));
-    const nm = sp.name || `${fmtN(sp.widthIn)}x${fmtN(sp.heightIn)} in`, n = frames.length, k = sp.widthIn / CONFIG.strip.widthIn;
+    const raw = (sp.frames && sp.frames.length ? sp.frames : legacyFrames(sp)), pis = raw.map((f, i) => (f.photoIndex != null && +f.photoIndex >= 1 ? Math.floor(+f.photoIndex) : f.p != null ? +f.p + 1 : i + 1)), uq = [...new Set(pis)].sort((a, b) => a - b);
+    const frames = raw.map((f, i) => ({ x: f.x, y: f.y, w: f.w, h: f.h, r: f.r || 0, p: uq.indexOf(pis[i]) }));   // v587: p = 0-based photo index; duplicated slots share it
+    const nf = frames.length, nm = sp.name || `${fmtN(sp.widthIn)}x${fmtN(sp.heightIn)} in`, n = uq.length, k = sp.widthIn / CONFIG.strip.widthIn;
     const room = (1 - Math.max(...frames.map((f) => { const b = rotBox({ x: f.x * sp.widthIn, y: f.y * sp.heightIn, w: f.w * sp.widthIn, h: f.h * sp.heightIn, r: f.r }); return (b.y + b.h) / sp.heightIn; }))) * sp.heightIn;             // free space under the lowest frame
     const big = room >= 0.9 * k, small = !big && room >= 0.45 * k;
     return { id: sp.id, custom: true, free: true, saved: !!sp.saved, name: sp.name || '', frames, count: n, widthIn: sp.widthIn, heightIn: sp.heightIn,
-      label: `${nm} (${n} frame${n > 1 ? 's' : ''})`, hint: `custom size · ${fmtN(sp.widthIn)} × ${fmtN(sp.heightIn)} in`, bottomIn: room, customText: big, smallText: small, tplId: sp.tplId || null, tplPos: sp.tplPos != null ? sp.tplPos : null, tplAbove: sp.tplAbove != null ? !!sp.tplAbove : null };
+      label: nf === n ? `${nm} (${n} frame${n > 1 ? 's' : ''})` : `${nm} (${n} photo${n > 1 ? 's' : ''}, ${nf} slots)`, hint: `custom size · ${fmtN(sp.widthIn)} × ${fmtN(sp.heightIn)} in`, bottomIn: room, customText: big, smallText: small, tplId: sp.tplId || null, tplPos: sp.tplPos != null ? sp.tplPos : null, tplAbove: sp.tplAbove != null ? !!sp.tplAbove : null };
   }
   const layoutByKey = (key) => (isStdKey(key) ? CONFIG.layouts.find((l) => !l.custom && l.id === stdLid(key)) : key === '2x6' ? CONFIG.layouts.find((l) => !l.custom) : CONFIG.layouts.find((l) => l.id === key));
 
@@ -14838,7 +14842,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     g.frames.forEach((f, i) => {
       const fr = document.createElement('span'); fr.className = 'lc-fr';
       fr.style.cssText = `left:${(f.x / g.W * 100).toFixed(3)}%;top:${(f.y / g.H * 100).toFixed(3)}%;width:${(f.w / g.W * 100).toFixed(3)}%;height:${(f.h / g.H * 100).toFixed(3)}%` + (f.r ? `;transform:rotate(${f.r}deg)` : '');
-      fr.innerHTML = `<i class="lc-av"></i><b class="lc-n">${i + 1}</b>`; ov.appendChild(fr);
+      fr.innerHTML = `<i class="lc-av"></i><b class="lc-n">${(f.p != null ? f.p : i) + 1}</b>`; ov.appendChild(fr);
     });
     return { canvas: c, ar: g.W / g.H, overlay: ov };
   }
@@ -15215,6 +15219,11 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
   /* ---- free-form frame editor: every frame's size, shape, position and number is the user's choice ---- */
   const ED = { unit: 'in', W: 3, H: 8, frames: [], sel: -1, editId: null, design: null, snap: false, square: false, undo: [], drag: null, numPushed: false, tpl: null, tplAbove: true, tplPos: 0, tplPosN: 0, tplKey: '' };
   const ED_MIN = 0.3, ED_MAX = 16, ED_PRESS = 550, edClamp = (v, a, b) => Math.min(b, Math.max(a, v)), r3 = (v) => Math.round(v * 1000) / 1000;
+  /* v587: every slot has its own identity (its place in ED.frames: drag, resize, layer, delete) AND a photoIndex (1-based, f.p): which captured photo fills it. Duplicated slots share a photoIndex. */
+  const edP = (f, i) => (f && f.p != null ? f.p : i + 1);
+  const edNorm = () => { const ps = ED.frames.map(edP), u = [...new Set(ps)].sort((a, b) => a - b); ED.frames.forEach((f, i) => { f.p = u.indexOf(ps[i]) + 1; }); };   // photo numbers always run 1..K without gaps
+  const edCol = (p) => LC_SLOT_COL[(p - 1) % LC_SLOT_COL.length];
+  const edPhotos = () => new Set(ED.frames.map(edP)).size;
   const edStep = () => (ED.unit === 'cm' ? 0.25 / 2.54 : 0.1);
   const edSnapV = (v) => (ED.snap ? Math.round(v / edStep()) * edStep() : v);
   const edU = (inch) => fmtN(fromIn(inch, ED.unit));
@@ -15295,18 +15304,19 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     el.classList.toggle('is-small', el.clientWidth < 78 || el.clientHeight < 44);
   }
   function edRender() {
-    const st = $('edStage'); edLayoutStage();
+    const st = $('edStage'); edNorm(); edLayoutStage();
     edPosFollow();
     if (ED.tpl && ED.tplKey !== ED.W + 'x' + ED.H) edTplRebuild();       // the template follows the canvas size
     st.querySelectorAll('.ed-fr').forEach((e) => e.remove());
     ED.frames.forEach((f, i) => {
       const el = document.createElement('div'); el.className = 'ed-fr' + (i === ED.sel ? ' is-sel' : ''); el.dataset.i = i;
-      el.innerHTML = `<span class="ed-n">${i + 1}</span><span class="ed-sz"></span>` + (i === ED.sel ? ['n', 'e', 's', 'w', 'nw', 'ne', 'se', 'sw', 'rot'].map((h) => `<i class="ed-h ed-h-${h}" data-h="${h}"></i>`).join('') : '');
+      const pn = edP(f, i), firstI = ED.frames.findIndex((q, j) => edP(q, j) === pn); el.style.setProperty('--sc', edCol(pn)); el.classList.toggle('is-dup', firstI !== i); el.dataset.p = pn;
+      el.innerHTML = `<span class="ed-n">${pn}</span>` + (firstI !== i ? '<em class="ed-dupb">copy</em>' : '') + `<span class="ed-sz"></span>` + (i === ED.sel ? ['n', 'e', 's', 'w', 'nw', 'ne', 'se', 'sw', 'rot'].map((h) => `<i class="ed-h ed-h-${h}" data-h="${h}"></i>`).join('') : '');
       el.style.zIndex = i === ED.sel ? 50 : 2 * i + 2; el.classList.toggle('is-under', i < ED.tplPos && !!ED.tpl);
       st.appendChild(el); edPlace(i);
     });
     const tcv = $('edTplCv'); if (tcv) tcv.style.zIndex = 2 * ED.tplPos + 1;
-    $('edChips').innerHTML = ED.frames.map((_, i) => `<button type="button" class="ed-chip${i === ED.sel ? ' is-on' : ''}" data-i="${i}" aria-label="Select frame ${i + 1}">${i + 1}</button>`).join('');
+    $('edChips').innerHTML = ED.frames.map((fq, i) => `<button type="button" class="ed-chip${i === ED.sel ? ' is-on' : ''}" data-i="${i}" style="--sc:${edCol(edP(fq, i))}" aria-label="Select slot ${i + 1}, photo ${edP(fq, i)}">${edP(fq, i)}</button>`).join('');
     if (ED.sel >= 0) ED.tplSel = false;
     edInfo(); edTplUI();
   }
@@ -15360,12 +15370,12 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
   function edHideMenu() { $('edMenu').hidden = true; }
   function edInfo(skipField) {
     const u = ED.unit, f = ED.frames[ED.sel], n = ED.frames.length;
-    $('ldBig').textContent = `${edU(ED.W)} × ${edU(ED.H)} ${u} · ${n} frame${n === 1 ? '' : 's'}`;
+    const kph = edPhotos(); $('ldBig').classList.toggle('is-long', kph !== n); $('ldBig').textContent = `${edU(ED.W)} × ${edU(ED.H)} ${u} · ` + (kph === n ? `${n} frame${n === 1 ? '' : 's'}` : `${n} slots · ${kph} photo${kph === 1 ? '' : 's'}`);
     $('edDimW').textContent = `width ${edU(ED.W)} ${u}`; $('edDimH').textContent = `height ${edU(ED.H)} ${u}`;
     document.querySelectorAll('[data-size]').forEach((b) => { const [w, h] = b.dataset.size.split(',').map(Number); b.setAttribute('aria-pressed', String(Math.abs(ED.W - w) < 0.001 && Math.abs(ED.H - h) < 0.001)); });
     $('edSelPanel').hidden = !f; $('edDup').disabled = !f; $('edDel').disabled = !f;
     if (f) {
-      $('edSelTitle').textContent = `Frame ${ED.sel + 1}`;
+      $('edSelTitle').textContent = `Slot ${ED.sel + 1} · Photo ${edP(f, ED.sel)}`; edPhotoSel(f);
       [['edFw', f.w], ['edFh', f.h], ['edFx', f.x], ['edFy', f.y]].forEach(([id, v]) => { if (id !== skipField) $(id).value = edU(v); });
       if (skipField !== 'edFr') $('edFr').value = r3(f.r || 0);
     }
@@ -15374,13 +15384,13 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     $('ldSave').disabled = !ok;
     if (ok) {
       const dpi = outDpi(lay), g = geometry(lay, dpi);
-      $('ldReadout').textContent = `Export: ${g.W} × ${g.H} px at ${dpi} dpi. ` + (n <= 6 ? g.frames.map((fr, i) => `Frame ${i + 1}: ${fr.w} × ${fr.h} px`).join(' · ') : `${n} frames`);
+      $('ldReadout').textContent = `Export: ${g.W} × ${g.H} px at ${dpi} dpi. ` + (n <= 6 ? g.frames.map((fr, i) => `Slot ${i + 1} (photo ${(fr.p != null ? fr.p : i) + 1}): ${fr.w} × ${fr.h} px`).join(' · ') : `${n} slots · ${lay.count} photos`);
       if (!ED.design) msgEl('ldMsg', '');
     } else { $('ldReadout').textContent = ''; msgEl('ldMsg', 'Add at least one photo frame with the + Add frame button.', true); }
   }
   function edLayout() {
     return layoutFromSpec({ id: ED.editId || 'tmp', name: $('ldName').value.trim().slice(0, 24), widthIn: ED.W, heightIn: ED.H,
-      frames: ED.frames.map((f) => ({ x: f.x / ED.W, y: f.y / ED.H, w: f.w / ED.W, h: f.h / ED.H, r: f.r || 0 })), tplId: ED.tpl ? 'x' : null, tplAbove: ED.tplAbove, tplPos: ED.tplPos });
+      frames: ED.frames.map((f, i) => ({ x: f.x / ED.W, y: f.y / ED.H, w: f.w / ED.W, h: f.h / ED.H, r: f.r || 0, photoIndex: edP(f, i) })), tplId: ED.tpl ? 'x' : null, tplAbove: ED.tplAbove, tplPos: ED.tplPos });
   }
 
   function edAdd() {
@@ -15388,7 +15398,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     if (ED.frames.length >= ED_MAX) return msgEl('ldMsg', `Up to ${ED_MAX} frames per layout.`, true);
     edPush();
     const s = Math.max(ED_MIN, r3(Math.min(ED.W, ED.H) * 0.4)), c = ED.frames.length * 0.25;
-    ED.frames.push({ x: r3(edClamp((ED.W - s) / 2 + c, 0, ED.W - s)), y: r3(edClamp((ED.H - s) / 2 + c, 0, ED.H - s)), w: s, h: s });
+    ED.frames.push({ x: r3(edClamp((ED.W - s) / 2 + c, 0, ED.W - s)), y: r3(edClamp((ED.H - s) / 2 + c, 0, ED.H - s)), w: s, h: s, p: Math.max(0, ...ED.frames.map(edP)) + 1 });   // Add photo frame: next photo number
     ED.sel = ED.frames.length - 1; edRender();
   }
   function edDuplicate(i) {
@@ -15396,7 +15406,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     const f = ED.frames[i]; if (!f) return;
     if (ED.frames.length >= ED_MAX) return msgEl('ldMsg', `Up to ${ED_MAX} frames per layout.`, true);
     edPush(); const d = Math.max(0.3, Math.min(f.w, f.h) * 0.25);
-    ED.frames.push({ x: r3(edClamp(f.x + d, 0, ED.W - f.w)), y: r3(edClamp(f.y + d, 0, ED.H - f.h)), w: f.w, h: f.h, r: f.r || 0 });
+    ED.frames.push({ x: r3(edClamp(f.x + d, 0, ED.W - f.w)), y: r3(edClamp(f.y + d, 0, ED.H - f.h)), w: f.w, h: f.h, r: f.r || 0, p: edP(f, i) });   // Duplicate slot: SAME photo number, own place
     ED.sel = ED.frames.length - 1; edHideMenu(); edRender();
   }
   function edDelete(i) {
@@ -15438,7 +15448,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
   function edRotate() {                                                  // 90° clockwise: canvas and frames turn together
     if (teLocked()) return;
     edPush(); const W = ED.W, H = ED.H;
-    ED.frames = ED.frames.map((f) => ({ x: r3(H - f.y - f.h), y: f.x, w: f.h, h: f.w }));
+    ED.frames = ED.frames.map((f, i) => ({ x: r3(H - f.y - f.h), y: f.x, w: f.h, h: f.w, p: edP(f, i) }));
     ED.W = H; ED.H = W; ED.sel = -1; edSyncCanvasInputs(); edRender();
   }
 
@@ -15509,13 +15519,15 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     { id: 'p6', name: '4×6″ · 6 photo', W: 4, H: 6, f: [[0.034, 0.03, 0.45, 0.225], [0.516, 0.03, 0.45, 0.225], [0.034, 0.275, 0.45, 0.225], [0.516, 0.275, 0.45, 0.225], [0.034, 0.52, 0.45, 0.225], [0.516, 0.52, 0.45, 0.225]] },
     { id: 'pp', name: '4×6″ · portrait single', W: 4, H: 6, f: [[0.08, 0.044, 0.84, 0.74]] },
     { id: 'pl', name: '4×6″ · landscape single', W: 6, H: 4, f: [[0.04, 0.06, 0.92, 0.73]] },
+    { id: 'tw4', name: '4×6″ · twin strips (1–4 twice)', W: 4, H: 6, f: [[0.05, 0.04, 0.42, 0.2, 1], [0.05, 0.27, 0.42, 0.2, 2], [0.05, 0.5, 0.42, 0.2, 3], [0.05, 0.73, 0.42, 0.2, 4], [0.53, 0.04, 0.42, 0.2, 1], [0.53, 0.27, 0.42, 0.2, 2], [0.53, 0.5, 0.42, 0.2, 3], [0.53, 0.73, 0.42, 0.2, 4]] },
+    { id: 'tw3', name: '4×6″ · twin strips (1–3 twice)', W: 4, H: 6, f: [[0.05, 0.05, 0.42, 0.28, 1], [0.05, 0.36, 0.42, 0.28, 2], [0.05, 0.67, 0.42, 0.28, 3], [0.53, 0.05, 0.42, 0.28, 1], [0.53, 0.36, 0.42, 0.28, 2], [0.53, 0.67, 0.42, 0.28, 3]] },
     { id: 'p3t', name: '4×6″ · triple photo', W: 6, H: 4, f: [[0.05, 0.09, 0.28, 0.75], [0.36, 0.09, 0.28, 0.75], [0.67, 0.09, 0.28, 0.75]] },
   ];
   function edLoadTplPreset(pr) {
     if (teLocked()) return;
     edPush();
     ED.W = pr.W; ED.H = pr.H;
-    ED.frames = pr.f.map(([x, y, w, h]) => ({ x: r3(x * pr.W), y: r3(y * pr.H), w: r3(w * pr.W), h: r3(h * pr.H) }));
+    ED.frames = pr.f.map(([x, y, w, h, p]) => (Object.assign({ x: r3(x * pr.W), y: r3(y * pr.H), w: r3(w * pr.W), h: r3(h * pr.H) }, p ? { p } : {})));
     ED.sel = -1; edSyncCanvasInputs(); edRender();
     msgEl('ldMsg', `${pr.name} loaded. Every frame is still yours to drag, resize, rotate, duplicate or delete. Undo brings back what was here.`);
   }
@@ -15527,14 +15539,28 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     ED_TPL_PRESETS.forEach((pr) => {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'ed-pre'; b.dataset.tpl = pr.id; b.setAttribute('aria-label', 'Load preset ' + pr.name);
       const W = pr.W * 10, H = pr.H * 10;
-      b.innerHTML = `<svg viewBox="-2 -2 ${W + 4} ${H + 4}" aria-hidden="true"><rect class="c" x="0" y="0" width="${W}" height="${H}"/>${pr.f.map(([x, y, w, h]) => `<rect class="f" x="${(x * W).toFixed(2)}" y="${(y * H).toFixed(2)}" width="${(w * W).toFixed(2)}" height="${(h * H).toFixed(2)}"/>`).join('')}</svg><span>${pr.name}</span>`;
+      b.innerHTML = `<svg viewBox="-2 -2 ${W + 4} ${H + 4}" aria-hidden="true"><rect class="c" x="0" y="0" width="${W}" height="${H}"/>${pr.f.map(([x, y, w, h, p], k) => `<rect class="f" style="fill:${edCol(p || k + 1)};fill-opacity:.55" x="${(x * W).toFixed(2)}" y="${(y * H).toFixed(2)}" width="${(w * W).toFixed(2)}" height="${(h * H).toFixed(2)}"/>`).join('')}</svg><span>${pr.name}</span>`;
       b.addEventListener('click', () => edLoadTplPreset(pr)); grid.appendChild(b);
     });
     ref.parentNode.insertBefore(box, ref);                              // directly above "Quick start (optional): canvas size"
   }
 
+  function edPhotoSel(f) {                                              // the "Photo" picker of the selected slot: 1..K, or K+1 for a brand-new photo
+    const sel = $('edPhoto'); if (!sel) return; const k = edPhotos(), cur = edP(f, ED.sel);
+    let h = ''; for (let q = 1; q <= k + 1; q++) h += `<option value="${q}"${q === cur ? ' selected' : ''}>${q === k + 1 ? 'New photo ' + q : 'Photo ' + q}</option>`;
+    if (sel._h !== h) { sel._h = h; sel.innerHTML = h; } sel.value = String(cur);
+  }
+  function edBuildPhotoUI() {
+    const sp = $('edSelPanel'); if (!sp || $('edPhoto')) return;
+    const row = document.createElement('label'); row.className = 'lay-f ed-photo-row';
+    row.innerHTML = '<span class="label">Photo shown in this slot</span><select id="edPhoto" aria-label="Photo shown in this slot"></select><small class="help" style="margin:0">Slots with the same number show the same photo and edits.</small>';
+    sp.insertBefore(row, sp.children[1] || null);
+    $('edPhoto').addEventListener('change', () => { const f = ED.frames[ED.sel]; if (!f || teLocked()) return; edPush(); f.p = +$('edPhoto').value; edRender(); });
+    const a = $('edAdd'), d = $('edDup'); if (a && a.lastElementChild) a.lastElementChild.textContent = 'Add photo frame'; if (d && d.lastElementChild) d.lastElementChild.textContent = 'Duplicate slot';
+    const m = $('edMenuDup'); if (m) { const sp2 = m.querySelector('span'); if (sp2) sp2.textContent = 'Duplicate slot'; }
+  }
   function initEditor() {
-    edBuildTplPresets();
+    edBuildTplPresets(); edBuildPhotoUI();
     const st = $('edStage');
     const gl = document.createElement('div'); gl.id = 'edGuides'; gl.className = 'ed-guides'; gl.setAttribute('aria-hidden', 'true'); st.appendChild(gl);
     const end = (e) => {
@@ -15669,7 +15695,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     ED.design = null; ED.tpl = null; ED.tplAbove = true; ED.tplPos = 0; ED.tplPosN = 0; ED.tplOp = 1; ED.tplMove = false; ED.tplSel = false; ED.tplDrag = null; ED.undo = []; ED.drag = null; ED.sel = -1; $('edTplFile').value = ''; ED.editId = layout ? layout.id : null; if (!layout) delete PR.perLayout.__new; $('edUndo').disabled = true;
     $('ldFile').value = ''; $('ldUseTpl').checked = !!acct.user && !layout; $('ldUseTpl').disabled = !acct.user || !!layout; msgEl('ldMsg', ''); edHideMenu();
     if (layout) {
-      ED.W = layout.widthIn; ED.H = layout.heightIn; ED.frames = layout.frames.map((f) => ({ x: r3(f.x * ED.W), y: r3(f.y * ED.H), w: r3(f.w * ED.W), h: r3(f.h * ED.H), r: f.r || 0 }));
+      ED.W = layout.widthIn; ED.H = layout.heightIn; ED.frames = layout.frames.map((f, i) => ({ x: r3(f.x * ED.W), y: r3(f.y * ED.H), w: r3(f.w * ED.W), h: r3(f.h * ED.H), r: f.r || 0, p: (f.p != null ? f.p : i) + 1 }));
       $('ldName').value = layout.name || ''; $('ldTitle').textContent = 'Edit layout'; $('ldSave').lastElementChild.textContent = 'Save changes';
     } else {
       ED.W = 3; ED.H = 8; ED.frames = []; $('ldName').value = ''; $('ldTitle').textContent = 'Create a layout'; $('ldSave').lastElementChild.textContent = 'Create layout';
@@ -15829,7 +15855,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     const id = editing || 'u' + Date.now() + Math.random().toString(36).slice(2, 5);
     prCommit(id);
     const rec = { id, name: $('ldName').value.trim().slice(0, 24), widthIn: r3(ED.W), heightIn: r3(ED.H),
-      frames: ED.frames.map((f) => ({ x: r5(f.x / ED.W), y: r5(f.y / ED.H), w: r5(f.w / ED.W), h: r5(f.h / ED.H), r: r3(f.r || 0) })) };
+      frames: ED.frames.map((f, i) => ({ x: r5(f.x / ED.W), y: r5(f.y / ED.H), w: r5(f.w / ED.W), h: r5(f.h / ED.H), r: r3(f.r || 0), photoIndex: edP(f, i) })) };
     $('ldSave').disabled = true;
     try {
       const persist = !!acct.user && (!old || old.saved), resized = old && Math.abs((rec.widthIn / rec.heightIn) / (old.widthIn / old.heightIn) - 1) > 0.01;
@@ -16089,7 +16115,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     try { state.layoutId = lid; const t = getTemplate(tid); let smp = [], dp = 48; if (window.DenSamples && STP[t.id] && STP[t.id].s && STP[t.id].h) { const SS = STP[t.id], AW = SS.s[0], AH = SS.s[1], L0 = CONFIG.layouts.find((l) => l.id === lid), n = L0 ? L0.count : 4; dp = t.id === 'dencal' ? 150 : 96; for (let k = 0; k < n; k++) { const wi = SS.m ? SS.m.indexOf(k) : k, r = SS.h[wi < 0 ? k : wi]; smp.push(dsX(t, L0, k, k + dsH(t.id), r ? (r[2] * AW) / (r[3] * AH) : 1)); } } else if (window.DenSamples) {   /* every other template (plain colours, drawn designs, community and saved PNG frames) also gets example shots on its Templates-page card; they are painted onto this preview canvas only */
       const L0 = CONFIG.layouts.find((l) => l.id === lid), n = L0 ? L0.count : 4; let asp = null;
       try { if (t.fr && t.fr[lid] && t.fr[lid].length === n && t.iw && t.ih) asp = t.fr[lid].map((f) => (f.w * t.iw) / Math.max(1e-6, f.h * t.ih)); } catch (e) { asp = null; }
-      if (!asp) { try { asp = geometry(L0, 20).frames.map((f) => f.w / Math.max(1e-6, f.h)); } catch (e) { asp = null; } }
+      if (!asp) { try { asp = photoFrames(geometry(L0, 20)).map((f) => f.w / Math.max(1e-6, f.h)); } catch (e) { asp = null; } }
       dp = 96; for (let k = 0; k < n; k++) smp.push(dsX(t, L0, k, k + dsH(t.id), (asp && asp[k]) || 1));
     }
     if (mul > 1) dp = Math.round(dp * mul);   // sharper redraw for the big focused card on Set up your layout
@@ -30837,7 +30863,7 @@ html body #screen-setup #layoutChoices.lc-track .choice-card.choice-card{transfo
       card = c.__cc || (c.__cc = c.querySelector('.choice-card')); if (!card) { c.__cc = null; continue; }
       if (a > 3) { if (c.__far) continue; c.__far = 1; a = 3; } else c.__far = 0;
       var m = Math.min(a, 1), m2 = Math.min(a, 2.2), ry, s, op;
-      if (reduce) { ry = 0; s = 1; op = 1; }
+      if (true) { ry = 0; s = 1; op = 1; }   // v585: uniform cards, no tilt / scale / dimming
       else { ry = -sg * (m * 30 + Math.max(0, m2 - 1) * 8); s = 1 - m * 0.16 - Math.max(0, m2 - 1) * 0.05; op = 1 - m * 0.12 - Math.max(0, m2 - 1) * 0.16; }
       put(card, 'transform', 'perspective(900px) rotateY(' + ry.toFixed(1) + 'deg) scale(' + s.toFixed(3) + ')');
       put(card, 'opacity', op.toFixed(2));
@@ -31110,7 +31136,7 @@ html[data-navy] #screen-setup #layoutChoices .choice[data-mid="1"] .choice-card{
 (function(){'use strict';
   var tr=document.getElementById('layoutChoices');if(!tr)return;var cur=null,raf=0;
   function mark(){raf=0;var G=window.__denLCG;if(!G||!G.width())return;var ix=G.mid(),best=ix<0?null:tr.children[ix];
-    if(best===cur)return;if(cur)cur.removeAttribute('data-mid');cur=best;if(cur)cur.setAttribute('data-mid','1');}
+    if(best===cur)return;cur=best;}   /* v585: no centre highlight attribute */
   function q(){if(!raf)raf=requestAnimationFrame(mark);}
   tr.addEventListener('scroll',q,{passive:true});window.addEventListener('resize',q);
   try{new MutationObserver(q).observe(tr,{childList:true});}catch(e){}
@@ -33203,5 +33229,55 @@ html:root:root[data-hybrid][data-navy] body #screen-spot .dx-plaque :is(b,i):not
 html:root:root[data-hybrid][data-navy] body #screen-capture .hi5-st:not(#xh1):not(#xh2):not(#xh3):not(#xh4):not(#xh5):not(#xh6):not(#xh7):not(#xh8):not(#xh9){background:#1C6FB8!important;color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;border:1px solid rgba(255,255,255,.55)!important}
 html:root:root[data-hybrid][data-navy] body #screen-capture #viewfinder:not(#xh1):not(#xh2):not(#xh3):not(#xh4):not(#xh5):not(#xh6):not(#xh7):not(#xh8):not(#xh9){background-color:#0B0F17!important}
 html:root:root[data-hybrid][data-navy] body #screen-capture #video:not(#xh1):not(#xh2):not(#xh3):not(#xh4):not(#xh5):not(#xh6):not(#xh7):not(#xh8):not(#xh9){background-color:#05070B!important}
+</style>
+<style id="den-p585-uniform-carousel">
+/* v585: every template card has identical brightness, size and shadow. No dimming, no centre pop-up / glow, no toggling while scrolling. Only the two outer edges get a soft blur. */
+html:root:root body #screen-setup#screen-setup#screen-setup #layoutChoices.lc-track .choice:not(#xe1):not(#xe2):not(#xe3):not(#xe4):not(#xe5):not(#xe6):not(#xe7),
+html:root:root body #screen-setup#screen-setup#screen-setup #layoutChoices.lc-track .choice:has(input:checked):not(#xe1):not(#xe2):not(#xe3):not(#xe4):not(#xe5):not(#xe6):not(#xe7){scale:1!important;translate:none!important;opacity:1!important;filter:none!important;transition:none!important}
+html:root:root body #screen-setup#screen-setup#screen-setup #layoutChoices.lc-track .choice .choice-card:not(#xe1):not(#xe2):not(#xe3):not(#xe4):not(#xe5):not(#xe6):not(#xe7),
+html:root:root body #screen-setup#screen-setup#screen-setup #layoutChoices.lc-track .choice:has(input:checked) .choice-card:not(#xe1):not(#xe2):not(#xe3):not(#xe4):not(#xe5):not(#xe6):not(#xe7),
+html:root:root body #screen-setup#screen-setup#screen-setup #layoutChoices.lc-track .choice input:checked + .choice-card:not(#xe1):not(#xe2):not(#xe3):not(#xe4):not(#xe5):not(#xe6):not(#xe7){opacity:1!important;filter:none!important;transform:none!important;transition:none!important;will-change:auto!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.24),inset 0 -1px 0 rgba(255,255,255,.04),0 24px 44px -24px rgba(0,0,0,.75)!important;
+  background-image:linear-gradient(155deg,rgba(255,255,255,.094),rgba(255,255,255,.04) 52%,rgba(255,255,255,.06))!important;border-color:rgba(255,255,255,.17)!important}
+html:root:root body #screen-setup#screen-setup#screen-setup #layoutChoices.lc-track .choice .lc-bd{animation:none!important}
+/* outer-edge blur only: no tint, no darkening */
+html:root:root body #screen-setup .lc::before,html:root:root body #screen-setup .lc::after{content:""!important;position:absolute;top:0;bottom:0;width:clamp(22px,6vw,72px);z-index:3;pointer-events:none;background:none!important;
+  -webkit-backdrop-filter:blur(3px)!important;backdrop-filter:blur(3px)!important}
+html:root:root body #screen-setup .lc::before{left:0;-webkit-mask-image:linear-gradient(90deg,#000 0,transparent 100%);mask-image:linear-gradient(90deg,#000 0,transparent 100%)}
+html:root:root body #screen-setup .lc::after{right:0;-webkit-mask-image:linear-gradient(270deg,#000 0,transparent 100%);mask-image:linear-gradient(270deg,#000 0,transparent 100%)}
+</style>
+<style id="den-p585-fullbleed">
+/* v585: the template stage runs the full window width (it was clipped to the 1100px panel on wide screens) */
+html:root:root body #screen-setup#screen-setup#screen-setup #setupForm .lc-set:not(#xe1):not(#xe2):not(#xe3):not(#xe4):not(#xe5):not(#xe6):not(#xe7){overflow:visible!important}
+html:root:root body #screen-setup#screen-setup#screen-setup .lc:not(#xe1):not(#xe2):not(#xe3):not(#xe4):not(#xe5):not(#xe6):not(#xe7){width:100vw!important;max-width:100vw!important;margin-inline:calc(50% - 50vw)!important;position:relative}
+html:root:root body #screen-setup#screen-setup#screen-setup{overflow-x:clip}
+html:root:root body #screen-setup#screen-setup#screen-setup #setupForm.panel:not(#xe1):not(#xe2):not(#xe3):not(#xe4):not(#xe5):not(#xe6):not(#xe7){overflow:visible!important}
+html:root:root body #screen-setup#screen-setup#screen-setup .lc:not(#xe1):not(#xe2):not(#xe3):not(#xe4):not(#xe5):not(#xe6):not(#xe7){-webkit-mask-image:none!important;mask-image:none!important}
+</style>
+<style id="den-p585-badge-chip">
+/* v585: badges never wider than their own card (no badge-over-badge in short windows); selected delay chip always readable */
+html:root:root body #screen-setup#screen-setup#screen-setup #layoutChoices .choice .lc-bd:not(#xe1):not(#xe2):not(#xe3):not(#xe4):not(#xe5):not(#xe6):not(#xe7){max-width:calc(100% + 6px)!important;box-sizing:border-box;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-height:520px){html:root:root body #screen-setup#screen-setup#screen-setup #layoutChoices .choice .lc-bd:not(#xe1):not(#xe2):not(#xe3):not(#xe4):not(#xe5):not(#xe6):not(#xe7){font-size:clamp(7px,1.85vh,9px)!important;padding:3px 6px!important;letter-spacing:0!important;gap:3px!important}}
+html:root:root body #screen-setup#screen-setup#screen-setup #delayChips .chip input:checked + span:not(#xe1):not(#xe2):not(#xe3):not(#xe4):not(#xe5):not(#xe6):not(#xe7){background:#0B2036!important;color:#FFFFFF!important;box-shadow:inset 0 0 0 2px #E2A93B!important;border-color:#E2A93B!important}
+</style>
+<style id="den-p586-selected-ring">
+/* v586: the selected (centred) template keeps a steady border + soft glow. Static: no scale, no transition, no animation, no layout shift; it only moves when the selection changes. */
+html:root:root body #screen-setup#screen-setup#screen-setup #layoutChoices.lc-track .choice:has(input:checked) .choice-card:not(#xe1):not(#xe2):not(#xe3):not(#xe4):not(#xe5):not(#xe6):not(#xe7),
+html:root:root body #screen-setup#screen-setup#screen-setup #layoutChoices.lc-track .choice input:checked + .choice-card:not(#xe1):not(#xe2):not(#xe3):not(#xe4):not(#xe5):not(#xe6):not(#xe7){border-color:#9CD0FF!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 0 0 2px #9CD0FF,0 0 22px 4px rgba(120,190,255,.45),0 24px 44px -24px rgba(0,0,0,.75)!important}
+</style>
+<style id="den-p587-slots">
+/* v587: Layout Creator slots are calm coloured numbered blocks (no silhouettes). Same number = same photo. */
+#layoutDlg .ed-fr:not(#xq1):not(#xq2){background:color-mix(in srgb,var(--sc,#4f7ea6) 70%,transparent)!important;border-color:var(--sc,#4f7ea6)!important}
+#layoutDlg .ed-fr.is-sel:not(#xq1):not(#xq2){border-color:#FFFFFF!important;box-shadow:0 0 0 3px var(--sc,#4f7ea6)!important}
+#layoutDlg .ed-fr.is-under.is-sel:not(#xq1){background:transparent!important}
+#layoutDlg .ed-fr .ed-n{color:#FFFFFF!important;text-shadow:none;-webkit-text-stroke:0;font:800 clamp(1.3rem,3.6vw,2.3rem)/1 Inter,system-ui,sans-serif}
+#layoutDlg .ed-fr .ed-dupb{position:absolute;top:4px;left:4px;max-width:calc(100% - 8px);box-sizing:border-box;padding:1px 6px;border-radius:999px;background:rgba(5,7,11,.62);color:#FFFFFF;font:600 .62rem/1.3 Inter,system-ui,sans-serif;font-style:normal;letter-spacing:.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none}
+#layoutDlg .ed-fr.is-small .ed-dupb{display:none}
+#layoutDlg .ed-chip{border-color:var(--sc,currentColor);box-shadow:inset 0 -3px 0 var(--sc,transparent)}
+#layoutDlg .ed-photo-row{display:flex;flex-direction:column;gap:6px;min-width:0;margin:6px 0}
+#layoutDlg .ed-photo-row select{min-height:40px;max-width:100%;min-width:0}
+#layoutDlg .ed-pre svg .f{stroke:rgba(255,255,255,.7)}
+#layoutDlg #ldBig.is-long{font-size:clamp(1rem,2.4vw,1.35rem)!important;line-height:1.25;overflow-wrap:anywhere}
 </style>
 </body></html>
