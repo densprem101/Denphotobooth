@@ -14925,9 +14925,10 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     const tr = $('layoutChoices'); if (!tr) return;
     if (LC.touched && tr.children.length && (LC.down || performance.now() - LC.act < 1400 || performance.now() - (LC.sc || 0) < 600)) { clearTimeout(LC.defT); LC.defT = setTimeout(buildLayoutChoices, 600); return; }   /* Part 115: never touch the strip while a finger / wheel is moving it */
     let cur = document.querySelector('input[name="layout"]:checked'), keep = (cur || {}).value || state.layoutId, keepT = cur ? (cur.getAttribute('data-t') || '') : '';
+    if (/^oh[34]$/.test(keep || '')) { keep = 'four'; keepT = 'denblack3x6'; cur = null; }
     if (!LC.touched) { const pk = lcPicked(); keep = pk ? pk[0] : 'four'; keepT = pk ? pk[1] : 'denblack3x6'; cur = null; }   /* Part 107: until the user picks a card, Black Border · 4 Photos is the default */
     /* Part 114: the same set of cards is never torn down and rebuilt (that blanked every preview and re-centred the strip). Same cards = keep the DOM, only redraw if the sample people changed. */
-    let sig = ''; try { const idc0 = evLayoutOn('idcard') && window.DenIdCard && window.DenIdCard.card ? 'id|' : ''; sig = idc0 + CONFIG.layouts.filter((l) => evLayoutOn(l.id) && !(l.custom && l.tplOnly)).map((l) => l.id + (l.custom ? '#' + l.count + 'x' + (l.widthIn || '') + 'x' + (l.heightIn || '') : '') + ':' + tplList(l.id).map((t) => t.id).join(',')).join(';'); } catch (e) { sig = ''; }
+    let sig = ''; try { const idc0 = evLayoutOn('idcard') && window.DenIdCard && window.DenIdCard.card ? 'id|' : ''; sig = idc0 + CONFIG.layouts.filter((l) => evLayoutOn(l.id) && !(l.custom && l.tplOnly) && !/^oh[34]$/.test(l.id)).map((l) => l.id + (l.custom ? '#' + l.count + 'x' + (l.widthIn || '') + 'x' + (l.heightIn || '') : '') + ':' + tplList(l.id).map((t) => t.id).join(',')).join(';'); } catch (e) { sig = ''; }
     if (sig && sig === LC.sig && tr.children.length > 1) {
       const all0 = Array.from(tr.querySelectorAll('input')), r0 = all0.find((i) => i.value === keep && (i.getAttribute('data-t') || '') === keepT) || all0.find((i) => i.checked) || all0[0];
       if (r0 && !r0.checked && !LC.touched) { r0.checked = true; lcCenter(true); }
@@ -14938,7 +14939,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     /* Part 115: keyed reconcile - a card that is still wanted keeps its element, its canvas and its place (no re-mount, no scroll reset to the ID card) */
     const old = new Map(), want = []; Array.from(tr.children).forEach((c) => { if (c.dataset.k) old.set(c.dataset.k, c); });
     try { if (evLayoutOn('idcard') && window.DenIdCard && window.DenIdCard.card) { let idc = old.get('idcard'); if (!idc) { idc = window.DenIdCard.card(); const pv = idc && idc.querySelector('.lc-pv'); if (pv) pv.insertAdjacentHTML('afterbegin', lcBadge('nw')); if (idc) idc.dataset.k = 'idcard'; } if (idc) want.push(idc); } } catch (e) { /* the Student ID card is optional */ }   // ONE default ID card first; the other ID designs open from the picker under the carousel
-    const jobs = [], lays = CONFIG.layouts.filter((l) => !l.custom && !l.tplOnly).concat(CONFIG.layouts.filter((l) => l.custom && !l.tplOnly), CONFIG.layouts.filter((l) => l.tplOnly));
+    const jobs = [], lays = CONFIG.layouts.filter((l) => !l.custom && !l.tplOnly).concat(CONFIG.layouts.filter((l) => l.custom && !l.tplOnly), CONFIG.layouts.filter((l) => l.tplOnly)).filter((l) => !/^oh[34]$/.test(l.id));
     lays.forEach((l) => {
       if (!evLayoutOn(l.id)) return; let ar = 0.33; try { const pv = layoutPreview(l); ar = pv.ar || ar; } catch (e) { /* default shape */ }
       tplList(l.id).forEach((t) => {
@@ -16655,7 +16656,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     if (!$('wsEd').hidden) { const wr = $('wsWrap').getBoundingClientRect(); if (wr.width > 50 && wr.height > 50) ev.ar = wr.width / wr.height; }
     arNow(); $('wsFrame').style.setProperty('--ar', ev.ar); $('evScreen').style.setProperty('--ar', ev.ar);
     if (!$('wsEd').hidden) { snap(); paint($('wsStage'), true); placeSel(); panes(); }
-    if (ev.launched && !ev.layers.length) { ev.launched = false; apply(); save(); toast('Welcome screen is empty. Booth restored.'); return; }
+    if (ev.launched && !ev.layers.length) { defaults(); apply(); save(); toast('Welcome screen was empty, so the default is back.'); return; }
     if (!$('evScreen').hidden) paint($('evStage'), false);
     liveSync(); save();
   }
@@ -17208,24 +17209,33 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     { /* v574: host menu, shown only while an event is launched. Items reuse the existing menu handlers; the host PIN (if set) is asked first. */
       const hm = document.createElement('div'); hm.id = 'hostMenu';
       const items = [['Camera &amp; Capture Settings', 'menuCamera'], ['Photo Archive', 'menuPhotos', 1], ['Event Name &amp; Details', 'menuEventName'], ['Welcome Screen', 'menuWelcome'], ['Print Settings', 'menuPrint'], ['Print Animation', 'menuPrintAnim', 2], ['Templates', 'menuTemplates', 1], ['Layouts', 'menuLayouts', 1], ['Owner Panel', 'menuOwner'], ['End Event', 'end']];
-      hm.innerHTML = '<button type="button" class="hm-t" aria-haspopup="true" aria-expanded="false" aria-label="Host menu">&#9776;</button><div class="hm-l" hidden>' + items.map((i) => '<button type="button" data-k="' + i[1] + '" data-m="' + (i[2] || 0) + '">' + i[0] + '</button>').join('') + '</div>';
+      hm.innerHTML = '<button type="button" class="hm-t" aria-haspopup="true" aria-expanded="false" aria-label="Host menu"><svg class="hm-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="hm-l" hidden>' + items.map((i) => '<button type="button" data-k="' + i[1] + '" data-m="' + (i[2] || 0) + '">' + i[0] + '</button>').join('') + '</div>';
       document.body.appendChild(hm);
       const t = hm.firstChild, l = hm.lastChild, end = l.lastChild;
       const show = (on) => { l.hidden = !on; t.setAttribute('aria-expanded', String(on)); end.textContent = 'End Event'; delete end.dataset.sure;
         const o = $('menuOwner'); l.querySelector('[data-k="menuOwner"]').hidden = !o || o.hidden; };
       const gate = (fn, msg) => { if (PIN_OK(ev.pin)) { pinGateOpen(fn); try { PG.el.querySelector('#pinSub').textContent = msg; } catch (x) { /* cosmetic */ } } else fn(); };
-      const menuOpen = () => { if ($('acctPanel').hidden) $('profileBtn').click(); };
+      const menuOpen = () => { if (window.__denHostPanel && window.__denHostPanel(true)) return; if ($('acctPanel').hidden) $('profileBtn').click(); };
       t.addEventListener('click', (e) => { e.stopPropagation(); show(l.hidden); });
       l.addEventListener('click', (e) => {
         e.stopPropagation(); const b = e.target.closest('button'); if (!b || !ev.launched) return; const k = b.dataset.k;
         if (k === 'end') { if (!PIN_OK(ev.pin) && !b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Tap again to end'; return; } show(false); gate(endEvent, 'Enter the host PIN to end the event.'); return; }
         show(false);
-        gate(() => { if (b.dataset.m !== '0') menuOpen(); if (b.dataset.m !== '2') { const m = $(k); if (m) m.click(); } }, 'Enter the host PIN to open host settings.');
+        gate(() => { if (b.dataset.m !== '0') menuOpen(); if (b.dataset.m !== '2') { const m = $(k); if (m) m.click(); const v = k === 'menuTemplates' ? $('templatesView') : k === 'menuLayouts' ? $('layoutsView') : null; if (v && v.hidden) toast('Sign in to open this. Your event is still running.'); } }, 'Enter the host PIN to open host settings.');
       });
       document.addEventListener('click', (e) => { if (!l.hidden && !hm.contains(e.target)) show(false); }, true);
       document.addEventListener('keydown', (e) => { if (e.key === 'Escape') show(false); });
     }
-    $('evExit').addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); if (!ev.launched) return; if (PIN_OK(ev.pin)) { pinGateOpen(endEvent); try { PG.el.querySelector('#pinSub').textContent = 'Enter the host PIN to end the event.'; } catch (x) { /* cosmetic */ } } else endEvent(); });   // top-left X: ends the launched event; asks for the host PIN first when one is set
+    let fromHost = false;
+    const SUB = '#acctPanel,#evModal,#wsEd,#camsPanel,#prPanel,#pinGate,#qrModal,#layoutDlg,.own-x';
+    const subOpen = () => Array.prototype.some.call(document.querySelectorAll(SUB), (el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden');
+    const hb = document.createElement('button'); hb.type = 'button'; hb.id = 'hmBack'; hb.textContent = '\u2190 Back'; hb.hidden = true; document.body.appendChild(hb);
+    hb.addEventListener('click', (e) => { e.stopPropagation(); fromHost = false; hb.hidden = true; if (window.__denHostPanel) window.__denHostPanel(false); });
+    let subT = 0; const subSync = () => { subT = 0; const nb = !(fromHost && !$('acctPanel').hidden && ['photosView', 'templatesView', 'layoutsView'].every((i) => $(i).hidden)); if (hb.hidden !== nb) hb.hidden = nb; const on = !!ev.launched && subOpen(); document.body.classList.toggle('ev-sub', on); if (fromHost && $('acctPanel').hidden) { fromHost = false; if (window.__denHostPanel) window.__denHostPanel(false); } };
+    new MutationObserver(() => { if (!subT) subT = requestAnimationFrame(subSync); }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden', 'class', 'style'] });
+    $('hostMenu').addEventListener('click', (e) => { const b = e.target.closest('.hm-l button'); if (b && b.dataset.k !== 'end') fromHost = true; }, true);
+    document.addEventListener('click', (e) => { if (ev.launched && fromHost && e.target.closest && e.target.closest('#photosBack,#tplBack,#lyBack')) setTimeout(() => { fromHost = false; if (window.__denHostPanel) window.__denHostPanel(false); }, 0); }, true);
+    $('evExit').addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); if (!ev.launched || subOpen()) return; if (PIN_OK(ev.pin)) { pinGateOpen(endEvent); try { PG.el.querySelector('#pinSub').textContent = 'Enter the host PIN to end the event.'; } catch (x) { /* cosmetic */ } } else endEvent(); });   // top-left X: ends the launched event; asks for the host PIN first when one is set
     $('evScreen').addEventListener('click', evStart);
     $('evScreen').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); evStart(); } });
     $('evPinOn').onchange = () => { $('evPinRow').hidden = !$('evPinOn').checked; if ($('evPinOn').checked) { if (matchMedia('(hover:hover) and (pointer:fine)').matches) $('evPin').focus({ preventScroll: true }); } else { ev.pin = ''; save(); } };   // touch: no auto-focus (the keyboard popping up swallowed the next tap)
@@ -19690,7 +19700,7 @@ html[data-navy] .db-lb-link{border-color:rgba(247,251,255,.55);background:rgba(2
   function vfEl() { return $('viewfinder'); }
   function setAxis() { var v = vfEl(); if (!v) return; v.setAttribute('data-axis', (window.innerWidth >= 768 || v.clientWidth >= v.clientHeight) ? 'h' : 'v'); }   // iPad (portrait too) and desktop: always a true 50 / 50 left-right split; phones follow the shape of the view
   function paintSplit() {
-    var v = vfEl(); if (!v || !R) return; var on = !!R.split; v.classList.toggle('db-split', on); v.classList.toggle('db-first', R.role === 'host'); v.classList.toggle('db-second', R.role !== 'host'); setAxis();
+    var v = vfEl(); if (!v || !R) return; R.split = true; var on = true; v.classList.toggle('db-split', on); v.classList.toggle('db-first', R.role === 'host'); v.classList.toggle('db-second', R.role !== 'host'); setAxis();
     try { screenChanged(); } catch (e) { /* cosmetic */ } var b = $('dbSplit'); if (b) { b.setAttribute('aria-pressed', String(on)); b.classList.toggle('is-off', on); b.textContent = on ? 'Whole' : 'Split'; }
   }
   function setSplit(on, tell) { if (!R) return; R.split = !!on; paintSplit(); if (tell) dcSend({ t: 'view', split: R.split }); }
@@ -20252,6 +20262,8 @@ html body.has-nav #screen-landing .wh-left{margin-top:0}
   var st = 0; new MutationObserver(function () { if (document.body.dataset.screen !== 'set') return; clearTimeout(st); st = setTimeout(settle, 80); }).observe(document.body, { attributes: true, subtree: true, attributeFilter: ['hidden'] });
   if (ap) new MutationObserver(function () { setTimeout(settle, 0); }).observe(ap, { attributes: true, attributeFilter: ['hidden'] });
 
+  window.__denHostPanel = function (on) { if (!ap || !sh) return false; if (on) { document.body.appendChild(ap); ensureOpen(); } else { if (document.body.dataset.screen !== 'set') ensureClosed(); if (ap.parentNode !== sh) sh.appendChild(ap); } return true; };
+
   /* ---- Long-distance booth page ---- */
   function booth(m) { try { if (window.DenBooth && DenBooth.open) DenBooth.open(m); } catch (e) { /* ignore */ } }
   $('ldrCreate').addEventListener('click', function () { booth('create'); });
@@ -20303,6 +20315,7 @@ html body.has-nav #screen-landing .wh-left{margin-top:0}
     /* groups are by NUMBER OF PHOTO FRAMES only (no print sizes): every layout with the same count, standard or custom, lands in the same group */
     var NYL = ['ny01','ny02','ny03','ny04','ny05','ny06','ny07','ny08','ny09','ny10','ny11'], NXL = ['nx01','nx02','nx03','nx04','nx05','nx06','nx07','nx08','nx09','nx10','nx11','nx12','nx13','nx14','nx15','nx16','nx17'], POLL = ['nx12','nx13','nx14','nx15'], IPHL = ['nx16','nx17','bm04','bm05','bm06'], byN = {}, calL = [], luxL = [], polL = [], iphL = []; ['two', 'three', 'four', 'six'].concat(X.extra.map(function (e) { return e.id; }), ['cal', 'cal4', 'big5', 'sq4', 'grid12', 'twin8', 'luxe5']).concat(NXL).concat(NYL).concat(['bm01','bm02','bm03','bm04','bm05','bm06','bm07','bm08','bm09','bm10']).forEach(function (lid) {
       if (A().evLayoutOn && !A().evLayoutOn(lid)) return;                        /* a launched event shows only the organizer's picked layouts */
+      if (lid === 'oh3' || lid === 'oh4') return;   /* Other Half booth only */
       if (lid === 'cal' || lid === 'cal4') { calL.push(lid); return; }
       if (lid === 'luxe5' || lid === 'nx10' || lid === 'nx11' || lid === 'ny02' || lid === 'ny03' || lid === 'ny04' || lid === 'ny06') { luxL.push(lid); return; }
       if (lid === 'ny07' || lid === 'bm08' || lid === 'bm09') { calL.push(lid); return; }
@@ -21893,7 +21906,7 @@ html.reduce-motion .wh-fq { animation: none !important; }
       ['Can I use a DSLR or mirrorless camera?', '<p>Yes, as long as it shows up as a webcam. Use webcam (USB streaming) mode, or connect it with HDMI through a USB capture card. A website can only receive the live video, so it cannot trigger the shutter. The steps for Canon, Nikon and Sony are in <b>Camera &amp; Capture Settings</b>.</p>'],
       ['How do I stop the countdown with a High-5?', '<ol><li>Start your countdown as usual.</li><li>While the numbers are running, raise one open hand toward the camera with all five fingers spread and your palm facing it.</li><li>Hold it for a moment. You will see <b>High-5 spotted &middot; timer stopped</b> and your phone gives a little buzz where it can.</li></ol><p>It works exactly like pressing <b>Cancel</b>: the countdown stops and no photo is taken. Press <b>Capture</b> when you are ready to try again. The High-5 only listens while a countdown is running, so posing or setting up can never trigger it. The hand tracker runs on your device and needs an internet connection the first time it loads.</p>'],
       ['Can I retake a photo I do not like?', '<p>Yes. Tap any photo to see it bigger, then press <b>Redo</b> to retake just that shot.</p>'],
-      ['How do I use the face filters?', '<ol><li>On the camera screen, tap the little <b>face with a sparkle</b> button in the bottom-right corner of the camera, next to the backgrounds button.</li><li>Pick <b>Hearts</b> or <b>Sparkle</b>: soft 3D lenses that float and sway around your head. Pick <b>None</b> to turn it off.</li><li>Your photos and live photo keep the filter. On the editing page you can also pick Hearts or Sparkle (first in the Filters tray), followed by every colour filter.</li></ol><p>Filters work in Standard and Full camera view, run on your device and are not uploaded anywhere.</p>'],
+      ['How do I use the face filters?', '<ol><li>On the camera screen, tap the little <b>face with a sparkle</b> Filters button in the bottom-right corner of the camera, next to the backgrounds button.</li><li>Pick a colour filter, or <b>Original</b> to turn it off.</li><li>Your photos and live photo keep the filter.</li></ol><p>Filters work in Standard and Full camera view, run on your device and are not uploaded anywhere.</p>'],
       ['Can I use pictures from my gallery?', '<ol><li>On the camera screen, tap the small <b>Gallery</b> (picture) button next to Capture.</li><li>Choose one or more pictures. They fill the empty photo spots in order (or the one you are retaking).</li><li>Drag a picture to move it, slide or pinch to zoom, and tap Rotate if it is sideways.</li><li>Tap <b>Use photo</b>. You can mix pictures with camera shots in the same strip.</li></ol>'],
       ['How do the filters in the editing tray work?', '<ol><li>On the edit screen, open the <b>Filters</b> tray.</li><li>The first tiles are the 3D face filters, <b>Hearts</b> and <b>Sparkle</b>. Tick one to add it to all of your photos, and untick it to take it off. If no face is found in a photo, that photo simply stays as it is.</li><li>After them come the colour filters. Each tile has a small preview of how your own photo will look, so you can compare them at a glance, then tap one to apply it.</li></ol><p>You can use one face filter and one colour filter together, and the strip preview updates as you choose. The 3D filters run on your device and need WebGL and an internet connection the first time.</p>'],
       ['How do I save my strip?', '<p>On the final page, use the download buttons to save your strip and your GIF. Where it is available, you can also share it or scan the QR code to open it on another device.</p>'],
@@ -22731,9 +22744,7 @@ html.reduce-motion #hi5Tag { transition: opacity .01s; }
   if (!vf || !vid || !cv || !btn) return;
   var TAU = Math.PI * 2, URL_ = 'https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh@0.4.1633559619/';
   var FILTERS = [
-    { id: 'none', name: 'None' },
-    { id: 'hearts', name: 'Hearts' },
-    { id: 'glow', name: 'Sparkle' }
+    { id: 'none', name: 'None' }
   ];
   var AR = { id: 'none', mesh: null, loading: null, fail: false, retryAt: 0, busy: false, tracks: [], raf: 0, lastSend: 0, sendMs: 0, noGL: false, seen: 0, composed: false, ctx: cv.getContext('2d'), cLo: null, cHi: null };
   var reduced = function () { return document.documentElement.classList.contains('reduce-motion') || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); };
@@ -23012,8 +23023,6 @@ html.reduce-motion #hi5Tag { transition: opacity .01s; }
 
   /* ================= filter table ================= */
   var DRAW = {
-    hearts: function (Mh, A, o) { drawHearts(Mh, A, o); },
-    glow: function (Mh, A, o) { drawSparkle(Mh, A, o); }
   };
 
   /* ================= pose, physics, render ================= */
@@ -23213,7 +23222,7 @@ html.reduce-motion #hi5Tag { transition: opacity .01s; }
   function build() {
     scrim = document.createElement('div'); scrim.className = 'fx-scrim'; scrim.hidden = true;
     sheet = document.createElement('div'); sheet.className = 'fx-sheet'; sheet.id = 'fxSheet'; sheet.hidden = true; sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-label', 'Filters');
-    sheet.innerHTML = '<div class="fx-head"><b>Filters</b><button type="button" class="fx-x" aria-label="Close filters">✕</button></div><div class="fx-list" role="group" aria-label="Face and colour filters"></div><p class="fx-note" role="status" aria-live="polite"></p>';
+    sheet.innerHTML = '<div class="fx-head"><b>Filters</b><button type="button" class="fx-x" aria-label="Close filters">✕</button></div><div class="fx-list" role="group" aria-label="Filters"></div><p class="fx-note" role="status" aria-live="polite"></p>';
     list = sheet.querySelector('.fx-list'); noteEl = sheet.querySelector('.fx-note');
     FILTERS.forEach(function (f) {
       var b = document.createElement('button'); b.type = 'button'; b.className = 'fx-item'; b.dataset.fx = f.id; b.setAttribute('aria-pressed', String(f.id === AR.id));
@@ -27373,7 +27382,7 @@ html:has(body[data-screen="ldr"]) :is(#screen-ldr,#screen-tpl,#screen-spot),html
   })();
 
   /* v598: snapshot on join / reconnect, shared review screen, shared "Display each photo". */
-  var wasUp = false, wasRun = false, waitRv = 0, rvMute = 0, parts = {};
+  var poseShut = false, wasUp = false, wasRun = false, waitRv = 0, rvMute = 0, parts = {};
   function isHost() { return grp() ? DenGroupCap.host() : document.body.classList.contains('db-host'); }
   function up() { return two() || (grp() && DenGroupCap.connected() > 0); }
   function raw(o) { try { if (two()) DenBooth.raw(o); else if (grp()) DenGroupCap.raw(o); } catch (e) { /* ignore */ } }
@@ -27416,6 +27425,7 @@ html:has(body[data-screen="ldr"]) :is(#screen-ldr,#screen-tpl,#screen-spot),html
   }
   setInterval(function () {
     var a = app(); if (!a) return; var u = up(), st = a.state;
+    var pc = $('denPoseCl'); if (!two()) poseShut = false; else if (!poseShut && pc && pc.offsetParent) { poseShut = true; pc.click(); }   // Duo: Pose ideas starts closed so it covers nobody
     if (u && !wasUp && !isHost()) setTimeout(function () { send({ k: 'hi' }); }, 600);
     wasUp = u;
     if (wasRun && !st.running && u) waitRv = Date.now() + 9000;
@@ -30056,6 +30066,7 @@ html body #screen-set .sc-card :is(button,.acct-item,.acct-plus){min-height:44px
     var s = A.state;
     if (m && (m.layoutId === 'two' || (m.lockedTpl && m.lockedTpl.layout === 'two'))) { m = Object.assign({}, m, { layoutId: undefined, lockedTpl: undefined, templateId: undefined }); photos = new Array((s.photos || []).length).fill(null); }   // v590: a saved Duo Dates session falls back to the current valid layout
     ['layoutId', 'templateId', 'lockedTpl', 'delay', 'filterId', 'lensId', 'stripColor', 'frameColor', 'tplText', 'customText', 'showDate', 'tplTints', 'stickers', 'stickerSeq', 'strokes', 'uploadMode'].forEach(function (k) { if (m[k] !== undefined) s[k] = m[k]; });
+    s.lensId = null; if (s.filterId === 'hearts' || s.filterId === 'glow' || s.filterId === 'sparkle') s.filterId = 'original';   // v604: retired lenses
     s.photoSeq = Math.max(s.photoSeq || 0, m.photoSeq || 0); s.bundleApplied = s.layoutId; s.tplFlow = null; s.selId = null;
     if (photos) s.photos = photos;
     try { A.syncSetupForm(); } catch (e) { /* ignore */ }
@@ -33583,5 +33594,115 @@ html.gc-on body #screen-capture#screen-capture.cam-full button.fv-prog{--th:32px
 body[data-screen="setup"] #den-xmas :is(.xm-snow,.xm-spk,.xm-bk){display:none!important}
 body[data-screen="setup"] #den-xmas *{animation:none!important}
 body[data-screen="setup"] svg *{animation-play-state:paused!important}
+</style>
+<style id="den-v600-booth">
+html body #dbBar #dbSplit{display:none!important}
+/* room bar: dark, readable, and never over the X / hand / Pose buttons */
+html body #dbBar.db-bar.db-bar{background:#0B0F17!important;border:1px solid #6F9FD8!important;box-shadow:none!important;z-index:40;top:max(12px,env(safe-area-inset-top,0px))!important;left:calc(max(12px,env(safe-area-inset-left,0px)) + 108px)!important;right:auto!important;max-width:calc(100vw - 108px - 184px)!important;box-sizing:border-box}
+html body #dbBar .db-top,html body #dbBar .db-names{display:flex;flex-wrap:wrap;gap:8px}
+html body #dbBar :is(button,strong,span){color:#fff!important;-webkit-text-fill-color:#fff!important;-webkit-text-stroke:0!important;text-shadow:none!important;mix-blend-mode:normal!important;opacity:1!important}
+html body #dbBar button{background:#17202E!important;border:1px solid #6F9FD8!important;box-shadow:none!important;min-height:44px}
+@media (max-width:767px){
+html body #dbBar.db-bar.db-bar{top:calc(max(12px,env(safe-area-inset-top,0px)) + 104px)!important;left:8px!important;max-width:calc(100vw - 16px)!important}
+}
+/* bottom rail: flash + Chat | 0/4 slots | filter + upload */
+html body.db-on #screen-capture#screen-capture.cam-full .fv-bottom,html.gc-on body #screen-capture#screen-capture.cam-full .fv-bottom{position:fixed!important;left:178px!important;right:122px!important;bottom:max(12px,env(safe-area-inset-bottom,0px))!important;height:auto!important;z-index:35}
+html body.db-on #screen-capture#screen-capture.cam-full button.fv-prog.fv-prog,html.gc-on body #screen-capture#screen-capture.cam-full button.fv-prog.fv-prog{position:static!important;transform:none!important;left:auto!important;right:auto!important;width:100%!important;max-width:100%!important;height:auto!important;display:flex!important;justify-content:safe center!important;align-items:center;gap:8px!important;padding:6px!important;overflow-x:auto!important;overflow-y:hidden;touch-action:pan-x;background:rgba(5,7,11,.72)!important}
+html body.db-on #screen-capture#screen-capture.cam-full .fv-prog i,html.gc-on body #screen-capture#screen-capture.cam-full .fv-prog i{flex:0 0 auto!important;width:64px!important;min-width:56px!important;max-width:none!important;height:44px!important;min-height:44px!important;aspect-ratio:auto!important}
+html body.db-on #screen-capture#screen-capture.cam-full .fv-prog b,html.gc-on body #screen-capture#screen-capture.cam-full .fv-prog b{flex:none;color:#fff!important;-webkit-text-fill-color:#fff!important}
+html body.db-on[data-screen="capture"] #screen-capture .cam-flash,html.gc-on body #screen-capture#screen-capture.cam-full .cam-flash{position:fixed!important;left:12px!important;bottom:max(12px,env(safe-area-inset-bottom,0px))!important}
+html body.db-on[data-screen="capture"] .db-chatbtn.db-chatbtn{left:70px!important;bottom:max(12px,env(safe-area-inset-bottom,0px))!important;min-height:46px;width:auto}
+@media (max-width:767px){
+html body.db-on #screen-capture#screen-capture.cam-full .fv-bottom,html.gc-on body #screen-capture#screen-capture.cam-full .fv-bottom{left:8px!important;right:8px!important;bottom:calc(max(12px,env(safe-area-inset-bottom,0px)) + 58px)!important}
+}
+</style>
+<style id="den-v601-slots">
+html body #viewfinder .db-tag:empty{display:none!important}
+/* booth slots: plain dashed frames like the solo booth, no black box behind them */
+html body.db-on #screen-capture#screen-capture.cam-full button.fv-prog.fv-prog.fv-prog.fv-prog,html.gc-on body #screen-capture#screen-capture.cam-full button.fv-prog.fv-prog.fv-prog.fv-prog{background:transparent!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;--th:clamp(56px,16vh,130px)!important;padding:4px 0!important}
+html body.db-on #screen-capture#screen-capture.cam-full button.fv-prog.fv-prog.fv-prog.fv-prog i,html.gc-on body #screen-capture#screen-capture.cam-full button.fv-prog.fv-prog.fv-prog.fv-prog i{flex:0 1 calc(var(--th) * var(--ar,1.37))!important;width:auto!important;min-width:56px!important;height:auto!important;min-height:44px!important;aspect-ratio:var(--ar,1.37)!important}
+html body.db-on #screen-capture#screen-capture.cam-full button.fv-prog.fv-prog.fv-prog.fv-prog i:not(.on):not(.act),html.gc-on body #screen-capture#screen-capture.cam-full button.fv-prog.fv-prog.fv-prog.fv-prog i:not(.on):not(.act){background:transparent!important;border:2px dashed rgba(255,255,255,.75)!important}
+html body.db-on #screen-capture#screen-capture.cam-full button.fv-prog.fv-prog.fv-prog.fv-prog b,html.gc-on body #screen-capture#screen-capture.cam-full button.fv-prog.fv-prog.fv-prog.fv-prog b{text-shadow:0 1px 3px #000!important}
+</style>
+<style id="den-v602-compactbar">
+/* v602: compact one-line room pill. Presentation only. */
+html body #dbBar#dbBar#dbBar{width:-moz-fit-content!important;width:fit-content!important;max-width:calc(100vw - 170px)!important;right:auto!important;padding:4px 8px!important;gap:4px!important;border-radius:999px!important;overflow:hidden!important;flex-wrap:nowrap!important;z-index:40!important;box-sizing:border-box!important}
+html body #dbBar#dbBar#dbBar[hidden]{display:none!important}
+html body #dbBar#dbBar#dbBar :is(.db-top,.db-names){display:contents!important}
+html body #dbBar#dbBar#dbBar :is(.db-code,.db-mini,.db-chip,.db-chip-in){box-sizing:border-box!important;min-height:0!important;min-width:0!important;height:auto!important;margin:0!important;padding:4px 8px!important;font-size:11px!important;line-height:1.1!important;white-space:nowrap!important;flex:0 0 auto!important;border-radius:999px!important}
+html body #dbBar#dbBar#dbBar .db-code{border:1px dotted #FFFFFF!important}
+html body #dbBar#dbBar#dbBar #dbCopy{border:1px solid #6F9FD8!important}
+html body #dbBar#dbBar#dbBar #dbMute{border:1px solid #7FD1B0!important}
+html body #dbBar#dbBar#dbBar #dbLeave{border:1px solid #E7877D!important}
+html body #dbBar#dbBar#dbBar #dbMe{border:1px dashed #D8C28A!important}
+html body #dbBar#dbBar#dbBar #dbThem{border:1px double #C3B1F0!important;border-width:3px!important;padding:2px 6px!important}
+html body #dbBar#dbBar#dbBar :is(#dbMe,#dbThem){display:block!important;max-width:9ch!important;overflow:hidden!important;text-overflow:ellipsis!important}
+html body #dbBar#dbBar#dbBar :is(.db-chip:empty,.db-status:empty,#dbSplit){display:none!important}
+html body #dbBar#dbBar#dbBar .db-status{flex:0 1 auto!important;min-width:0;max-width:24ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px!important}
+html body #dbBar#dbBar#dbBar .db-chip-in{width:92px!important;font-size:16px!important}
+html body:is(.db-on,.gc-on)[data-screen="capture"] #dbBar#dbBar#dbBar .db-status{display:none!important}
+/* capture: X | room pill | On share one row, above Pose ideas */
+html body:is(.db-on,.gc-on) #screen-capture#screen-capture.cam-full{--cm-t:max(10px,env(safe-area-inset-top,0px))}
+html body:is(.db-on,.gc-on) #screen-capture#screen-capture.cam-full .fv-hi5{min-width:0!important;width:auto!important;padding:4px 8px!important}
+html body:is(.db-on,.gc-on)[data-screen="capture"] #dbBar#dbBar#dbBar{top:calc(max(10px,env(safe-area-inset-top,0px)) + 7px)!important;left:calc(max(12px,env(safe-area-inset-left,0px)) + 54px)!important;max-width:min(calc(100vw - 170px),calc(100vw - var(--den-hi5w,104px) - 86px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)))!important}
+@media (max-width:767px){
+html body #dbBar#dbBar#dbBar{max-width:calc(100vw - 120px)!important;overflow-x:auto!important;scrollbar-width:none}
+html body #dbBar#dbBar#dbBar::-webkit-scrollbar{display:none}
+html body #dbBar#dbBar#dbBar :is(.db-code,.db-mini){padding:4px 6px!important;letter-spacing:.02em!important}
+html body #dbBar#dbBar#dbBar :is(#dbDot,#dbMuteTxt){display:none!important}
+html body:is(.db-on,.gc-on)[data-screen="capture"] #dbBar#dbBar#dbBar{max-width:min(calc(100vw - 120px),calc(100vw - var(--den-hi5w,104px) - 86px))!important}
+}
+/* cross-shaped holiday sparkles read as stray x marks over the live panes */
+html body:is(.db-on,.gc-on)[data-screen="capture"] #den-xmas :is(.xm-spk,.xm-bk){display:none!important}
+</style>
+<script id="den-v602-hi5w">(function(){var b=document.getElementById('fvHi5');if(!b||!window.ResizeObserver)return;new ResizeObserver(function(){if(b.offsetWidth)document.documentElement.style.setProperty('--den-hi5w',b.offsetWidth+'px');}).observe(b);})();</script>
+<style id="den-v603-zoomgap">
+/* v603: zoom toggle sits under the X with a 16px gap, so the exit corner has its own space */
+html body #screen-capture#screen-capture#screen-capture.cam-full .fv-x{min-width:44px;min-height:44px;pointer-events:auto!important;touch-action:manipulation}
+html body #screen-capture#screen-capture#screen-capture.cam-full #camZoom{top:calc(var(--cm-t) + 62px)!important;left:max(12px,env(safe-area-inset-left,0px))!important;right:auto!important;transform:none!important;min-width:44px;min-height:44px;pointer-events:auto!important;touch-action:manipulation}
+html body #screen-capture#screen-capture#screen-capture.cam-full #fvHint.fv-hint{top:calc(var(--cm-t) + 116px)!important}
+</style>
+<style id="den-v606-learn">
+/* v606: Learn more follows one polarity: Deep Navy before the holiday cut-off, white after it. Presentation only. */
+html[data-ln-pol="navy"] body #whLearn#whLearn{background:#062B4D!important;color:#FFFFFF!important;color-scheme:dark;--paper:rgba(4,24,44,.96);--paper-2:rgba(4,24,44,.96);--beige:rgba(4,24,44,.96);--beige-deep:rgba(165,205,255,.26);--ink:#FFFFFF;--ink-soft:#D6E7F8;--blue-soft:rgba(4,24,44,.96);--wh-shadow:transparent}
+html[data-ln-pol="navy"] body #whLearn#whLearn :is(.ln-bar,.ln-jump,.ln-body,.ln-wrap){background:#062B4D!important}
+html[data-ln-pol="navy"] body #whLearn#whLearn :is(.ln-bar h2,.ln-sec>h3,.ln-sec h4,.ln-sub,.ln-card h4,.ln-card b,.ln-card strong,.ln-steps b,.ln-steps em,.ln-p b){color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;text-shadow:none!important}
+html[data-ln-pol="navy"] body #whLearn#whLearn :is(.ln-lead,.ln-p,.ln-sec>p,.ln-card p,.ln-grid>*>p,.ln-steps li,.ln-acc li,.ln-sec>ul>li){color:#D6E7F8!important;-webkit-text-fill-color:#D6E7F8!important;text-shadow:none!important;opacity:1!important}
+html[data-ln-pol="navy"] body #whLearn#whLearn :is(.ln-card,.ln-grid>*,.ln-steps>li){background:rgba(4,24,44,.96)!important;border:1.5px solid rgba(165,205,255,.26)!important;box-shadow:none!important;filter:none!important}
+html[data-ln-pol="navy"] body #whLearn#whLearn :is(.ln-jump button,.ln-back,.ln-cta button,.ln-cta a,.ln-act,.ln-tabs button,.ln-chip,.ln-chips li,.ln-tag,.ln-tagb){background:rgba(4,24,44,.96)!important;color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;border:1.5px solid rgba(165,205,255,.26)!important;box-shadow:none!important;text-shadow:none!important;opacity:1!important}
+html[data-ln-pol="navy"] body #whLearn#whLearn :is(.ln-jump button,.ln-back,.ln-cta button,.ln-cta a,.ln-act,.ln-tabs button){min-height:44px;box-sizing:border-box;line-height:1.2}
+html[data-ln-pol="navy"] body #whLearn#whLearn :is(.ln-jump button[aria-current="true"],.ln-tabs button[aria-pressed="true"],.ln-cta button:first-child,.ln-num,.ln-steps>li::before){background:#D6E7F8!important;color:#062B4D!important;-webkit-text-fill-color:#062B4D!important;border-color:#D6E7F8!important}
+html[data-ln-pol="navy"] body #whLearn#whLearn :is(.ln-jump,.ln-cta,.ln-tabs){gap:8px;flex-wrap:wrap}
+html[data-ln-pol="navy"] body #whLearn#whLearn :is(.ln-bar,.ln-back,.ln-card,.ln-grid,.ln-sec>h3,.ln-sec>h3::before) svg{color:#FFFFFF}
+html[data-ln-pol="navy"] body #whLearn#whLearn .ln-sec>h3::before{background:#D6E7F8!important;border-color:#D6E7F8!important}
+html[data-ln-pol="navy"] body #whLearn#whLearn .ln-demo{--paper:#EAF2FB;--paper-2:#EAF2FB;--beige:#D3E2F2;--ink:#062B4D;--ink-soft:#1B4974;--blue-soft:#D3E2F2;color:#062B4D;border-color:rgba(165,205,255,.26)!important}
+html[data-ln-pol="navy"] body #whLearn#whLearn *{-webkit-text-stroke:0!important;mix-blend-mode:normal!important}
+html[data-ln-pol="white"] body #whLearn#whLearn{background:#FFFFFF!important;color:#062B4D!important;color-scheme:light;--paper:#F3F7FB;--paper-2:#F3F7FB;--beige:#F3F7FB;--beige-deep:rgba(6,43,77,.18);--ink:#062B4D;--ink-soft:#1B4974;--blue-soft:#F3F7FB;--wh-shadow:transparent}
+html[data-ln-pol="white"] body #whLearn#whLearn :is(.ln-bar,.ln-jump,.ln-body,.ln-wrap){background:#FFFFFF!important}
+html[data-ln-pol="white"] body #whLearn#whLearn :is(.ln-bar h2,.ln-sec>h3,.ln-sec h4,.ln-sub,.ln-card h4,.ln-card b,.ln-card strong,.ln-steps b,.ln-steps em,.ln-p b){color:#062B4D!important;-webkit-text-fill-color:#062B4D!important;text-shadow:none!important}
+html[data-ln-pol="white"] body #whLearn#whLearn :is(.ln-lead,.ln-p,.ln-sec>p,.ln-card p,.ln-grid>*>p,.ln-steps li,.ln-acc li,.ln-sec>ul>li){color:#1B4974!important;-webkit-text-fill-color:#1B4974!important;text-shadow:none!important;opacity:1!important}
+html[data-ln-pol="white"] body #whLearn#whLearn :is(.ln-card,.ln-grid>*,.ln-steps>li){background:#F3F7FB!important;border:1.5px solid rgba(6,43,77,.18)!important;box-shadow:none!important;filter:none!important}
+html[data-ln-pol="white"] body #whLearn#whLearn :is(.ln-jump button,.ln-back,.ln-cta button,.ln-cta a,.ln-act,.ln-tabs button,.ln-chip,.ln-chips li,.ln-tag,.ln-tagb){background:#F3F7FB!important;color:#062B4D!important;-webkit-text-fill-color:#062B4D!important;border:1.5px solid rgba(6,43,77,.18)!important;box-shadow:none!important;text-shadow:none!important;opacity:1!important}
+html[data-ln-pol="white"] body #whLearn#whLearn :is(.ln-jump button,.ln-back,.ln-cta button,.ln-cta a,.ln-act,.ln-tabs button){min-height:44px;box-sizing:border-box;line-height:1.2}
+html[data-ln-pol="white"] body #whLearn#whLearn :is(.ln-jump button[aria-current="true"],.ln-tabs button[aria-pressed="true"],.ln-cta button:first-child,.ln-num,.ln-steps>li::before){background:#062B4D!important;color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;border-color:#062B4D!important}
+html[data-ln-pol="white"] body #whLearn#whLearn :is(.ln-jump,.ln-cta,.ln-tabs){gap:8px;flex-wrap:wrap}
+html[data-ln-pol="white"] body #whLearn#whLearn :is(.ln-bar,.ln-back,.ln-card,.ln-grid,.ln-sec>h3,.ln-sec>h3::before) svg{color:#062B4D}
+html[data-ln-pol="white"] body #whLearn#whLearn .ln-sec>h3::before{background:#062B4D!important;border-color:#062B4D!important}
+html[data-ln-pol="white"] body #whLearn#whLearn .ln-demo{--paper:#F3F7FB;--paper-2:#F3F7FB;--beige:#D3E2F2;--ink:#062B4D;--ink-soft:#1B4974;--blue-soft:#D3E2F2;color:#062B4D;border-color:rgba(6,43,77,.18)!important}
+html[data-ln-pol="white"] body #whLearn#whLearn *{-webkit-text-stroke:0!important;mix-blend-mode:normal!important}
+</style>
+<script id="den-v606-learn-js">(function(){var r=document.documentElement,X=window.DenXmas;function set(){var live=!!(X&&X.live());r.setAttribute('data-ln-pol',live?'navy':'white');if(live){var w=X.END-Date.now();setTimeout(set,Math.min(Math.max(w,0)+500,2147000000));}}set();document.addEventListener('visibilitychange',set);})();</script>
+<style id="den-v607-hostmenu">
+/* v607: chevron host menu; while a host view is open the event controls step aside */
+#hostMenu .hm-t{display:grid;place-items:center;width:44px;height:44px;padding:0}
+#hostMenu .hm-chev{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
+#hostMenu .hm-t[aria-expanded="true"] .hm-chev{transform:rotate(180deg)}
+html body.ev-live.ev-sub :is(#evExit#evExit,#hostMenu#hostMenu,#denNav){display:none!important}
+html body.ev-live :is(#evEnd,#evClear){display:none!important}
+html:root body.ev-live #acctPanel#acctPanel#acctPanel:not([hidden]){background:#062B4D!important;color:#FFFFFF!important;opacity:1!important}
+html body.ev-live.ev-sub #den-xmas{display:none!important}
+#hmBack{position:fixed;z-index:2147482600;top:max(8px,env(safe-area-inset-top,0px));left:max(8px,env(safe-area-inset-left,0px));min-width:44px;min-height:44px;padding:0 14px;border-radius:12px;background:#062B4D;color:#FFFFFF;border:1.5px solid #9CC3E6;font:600 1rem system-ui,sans-serif;cursor:pointer}
+#hmBack[hidden]{display:none}
+html body.ev-live #acctPanel#acctPanel:not([hidden]){position:fixed!important;inset:0!important;width:100%!important;max-width:none!important;height:100dvh!important;max-height:none!important;margin:0!important;border-radius:0!important;transform:none!important;overflow-y:auto!important;box-sizing:border-box;padding-top:max(12px,env(safe-area-inset-top,0px))!important}
 </style>
 </body></html>
