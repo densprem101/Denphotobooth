@@ -1,15 +1,22 @@
 /* Den Collective: offline-ready app (PWA). Bump VERSION every time you upload a new index.html so installed apps update. */
-const VERSION = 'den-v607';
-const SHELL = ['/', '/index.html', '/manifest.json', '/favicon-32x32.png?v=7', '/favicon-48x48.png?v=7', '/favicon.ico?v=7', '/apple-touch-icon.png?v=7', '/icon-192.png?v=7', '/icon-512.png?v=7', '/icon-maskable-512.png?v=7', '/logo.png', '/icon-maskable-192.png', '/assets/den-art.js?v=202', '/assets/den-wav.js?v=202'];
+const VERSION = 'den-v611';
+const SHELL = ['/manifest.json', '/favicon-32x32.png?v=7', '/favicon-48x48.png?v=7', '/favicon.ico?v=7', '/apple-touch-icon.png?v=7', '/icon-192.png?v=7', '/icon-512.png?v=7', '/icon-maskable-512.png?v=7', '/assets/den-art.js?v=202', '/assets/den-wav.js?v=202'];
 const EXTRA = [
   'https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap',   // third-party files cached on install so they also work offline (fonts are added the first time the app is opened online)
   'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,400;1,500&family=Caveat:wght@500;600&family=Special+Elite&display=swap',
   'https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js' ];   // the booth's share link needs it, so it is ready before the first QR
 const FOREIGN = /^(fonts\.googleapis\.com|fonts\.gstatic\.com|cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net)$/;
+const isHtml = (res) => /text\/html/i.test(res.headers.get('content-type') || '');
+// Safari refuses a redirected response for a page navigation, so store and serve a clean copy
+const clean = (res) => res.redirected ? new Response(res.body, { status: res.status, statusText: res.statusText, headers: res.headers }) : res;
+const good = (res) => res.ok && !isHtml(res);   // a missing file answered with the app page is a failure, never a cached asset
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then(async (c) => {
-    await Promise.all(SHELL.map((u) => fetch(new Request(u, { cache: 'reload' })).then((r) => { if (!r.ok) throw new Error(u); return c.put(u, r); })));   // always the fresh copy from the network, never an old HTTP-cached one
-    await Promise.all(EXTRA.map((u) => fetch(new Request(u, { mode: 'no-cors' })).then((r) => c.put(u, r)).catch(() => {})));   // never blocks the install
+    const page = await fetch(new Request('/', { cache: 'reload' }));
+    if (!page.ok) throw new Error('page');          // only the app page is essential
+    await c.put('/index.html', clean(page));
+    await Promise.all(SHELL.map((u) => fetch(new Request(u, { cache: 'reload' })).then((r) => (good(r) ? c.put(u, r) : null)).catch(() => {})));
+    Promise.all(EXTRA.map((u) => fetch(new Request(u, { mode: 'no-cors' })).then((r) => c.put(u, r)).catch(() => {})));   // not awaited: a slow outside server cannot stall the install
   }).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== VERSION).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
@@ -22,22 +29,22 @@ self.addEventListener('fetch', (e) => {
   const APP_ROUTE = /^\/(long-distance|templates|spotlight|settings|setup|capture|editing|final|other-half|duo-booth|group-booth)(\/[A-Za-z0-9]{4,8})?\/?$/i.test(u.pathname);   // the app's own pages: open the app (its saved copy works offline too)
   if (r.mode === 'navigate' && u.origin === location.origin && u.pathname !== '/' && u.pathname !== '/index.html' && !APP_ROUTE) return;   // /privacy and /terms are real pages: open them from the network, never the app shell
   if (r.mode === 'navigate') {                                   // opening the app: NETWORK FIRST, so a reload always shows the newest version; the saved copy is only the offline fallback (or if the network takes over 2.5 s)
-    const net = fetch(r, { cache: 'no-cache' }).then((res) => { if (res.ok) { const cp = res.clone(); caches.open(VERSION).then((c) => c.put('/index.html', cp)); } return res; });
+    const net = fetch(r.url, { cache: 'no-cache', credentials: 'same-origin' }).then((raw) => { const res = clean(raw); if (res.ok && isHtml(res)) { const cp = res.clone(); caches.open(VERSION).then((c) => c.put('/index.html', cp)); } return res; });
     const slow = new Promise((ok) => setTimeout(ok, 2500, null));
-    e.respondWith(Promise.race([net.catch(() => null), slow]).then((res) => res || caches.match('/index.html').then((hit) => hit || net.catch(() => caches.match('/')))));
+    e.respondWith(Promise.race([net.then((res) => (res.status >= 500 ? null : res)).catch(() => null), slow]).then((res) => res || caches.match('/index.html').then((hit) => hit || net)));
     e.waitUntil(net.catch(() => null));
     return;
   }
   if (u.origin === location.origin && u.search.indexOf('v=') >= 0) {   // versioned files (?v=...): saved copy first = instant on slow phones, refreshed quietly in the background; a new ?v= is a new file, so it is never stale
     e.respondWith(caches.match(r).then((hit) => {
-      const net = fetch(r).then((res) => { if (res.ok && res.type === 'basic') { const cp = res.clone(); caches.open(VERSION).then((c) => c.put(r, cp)); } return res; });
+      const net = fetch(r).then((res) => { if (good(res) && res.type === 'basic') { const cp = res.clone(); caches.open(VERSION).then((c) => c.put(r, cp)); } return res; });
       if (hit) { e.waitUntil(net.catch(() => null)); return hit; }
-      return net.catch(() => caches.match(r));
+      return net;
     }));
     return;
   }
   if (u.origin === location.origin) {                              // the app's own other files: network first (never stuck behind an old copy), saved copy only when offline
-    e.respondWith(fetch(r, { cache: 'no-cache' }).then((res) => { if (res.ok) { const cp = res.clone(); caches.open(VERSION).then((c) => c.put(r, cp)); } return res; }).catch(() => caches.match(r)));
+    e.respondWith(fetch(r, { cache: 'no-cache' }).then((res) => { if (good(res)) { const cp = res.clone(); caches.open(VERSION).then((c) => c.put(r, cp)); } return res; }).catch(() => caches.match(r).then((hit) => hit || Response.error())));
     return;
   }
   if (FOREIGN.test(u.hostname)) {   // third-party fonts / libraries: saved copy first, refreshed quietly in the background

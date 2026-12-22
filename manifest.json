@@ -3,7 +3,7 @@
   "short_name": "Den Collective",
   "description": "Photo booth for events: strips, live photos, templates, printing and Den+. Works offline once installed.",
   "id": "/",
-  "start_url": "/?source=pwa",
+  "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui"],

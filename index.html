@@ -8401,7 +8401,7 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
       const shot = document.createElement('div'); shot.className = 'fv-shot';
       shot.style.setProperty('--sar', (fd(i).w / fd(i).h).toFixed(4));
       if (q) {
-        shot.style.backgroundImage = 'url(' + q.thumb + ')'; shot.setAttribute('role', 'img'); shot.setAttribute('aria-label', 'Photo ' + (i + 1));
+        shot.style.backgroundImage = 'url(' + fxThumb(i) + ')'; shot.setAttribute('role', 'img'); shot.setAttribute('aria-label', 'Photo ' + (i + 1));
         shot.addEventListener('click', () => pfvOpen(i, shot));
       } else shot.textContent = String(i + 1);
       const b = document.createElement('button'); b.type = 'button'; b.className = 'fv-retake'; b.disabled = state.running;
@@ -8417,7 +8417,7 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
   function pfvList() { return state.photos.map((q, i) => (q ? i : -1)).filter((i) => i >= 0); }
   function pfvShow(i) {
     const q = state.photos[i]; if (!q) return; pfvI = i;
-    const im = $('pfvImg'); im.src = q.canvas ? q.canvas.toDataURL('image/jpeg', 0.94) : q.thumb; im.alt = 'Photo ' + (i + 1);
+    const im = $('pfvImg'); im.src = q.canvas ? fxShot(i, 1600).toDataURL('image/jpeg', 0.94) : q.thumb; im.alt = 'Photo ' + (i + 1);
     $('pfvN').textContent = 'Photo ' + (i + 1) + ' of ' + state.photos.length;
   }
   function pfvStep(d) { const l = pfvList(); if (l.length) pfvShow(l[(l.indexOf(pfvI) + d + l.length) % l.length]); }
@@ -8468,7 +8468,7 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
       const box = $('fvProg'); box.innerHTML = '';
       state.photos.forEach((q, i) => {
         const e = document.createElement('i');
-        if (q) { e.className = 'on'; e.style.backgroundImage = 'url(' + q.thumb + ')'; }
+        if (q) { e.className = 'on'; e.style.backgroundImage = 'url(' + fxThumb(i) + ')'; }
         else if (state.activeSlot === i) e.className = 'act';
         box.appendChild(e);
       });
@@ -8800,7 +8800,7 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
     const d = document.createElement('div'), v = document.createElement('canvas'), k = Math.min(1, 1600 / Math.max(c.width, c.height));
     d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Photo ' + (idx + 1));
     d.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:#05070B;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))';
-    v.width = Math.round(c.width * k); v.height = Math.round(c.height * k); v.getContext('2d').drawImage(c, 0, 0, v.width, v.height);
+    v.width = Math.round(c.width * k); v.height = Math.round(c.height * k); v.getContext('2d').drawImage(fxShot(idx, 1600), 0, 0, v.width, v.height);
     v.style.cssText = 'flex:1;min-height:0;width:100%;object-fit:contain';
     d.append(v); document.body.appendChild(d);
     try { const end = Date.now() + PV.sec * 1000; while (Date.now() < end && !state.cancel) await sleep(100); } finally { d.remove(); }
@@ -8873,7 +8873,7 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
     state.photos.forEach((p, i) => {
       const it = document.createElement('div'); it.className = 'rv-item';
       const im = document.createElement('img'); im.alt = 'Photo ' + (i + 1) + ' of ' + n; im.decoding = 'async'; im.draggable = false;
-      const c = p && p.canvas; if (c) { const k = Math.min(1, 1000 / Math.max(c.width, c.height)); if (k < 1) { const t = document.createElement('canvas'); t.width = Math.round(c.width * k); t.height = Math.round(c.height * k); t.getContext('2d').drawImage(c, 0, 0, t.width, t.height); im.src = t.toDataURL('image/jpeg', 0.9); } else im.src = c.toDataURL('image/jpeg', 0.92); im.style.aspectRatio = c.width + ' / ' + c.height; }
+      const c = p && p.canvas; if (c) { im.src = fxShot(i, 1000).toDataURL('image/jpeg', 0.9); im.style.aspectRatio = c.width + ' / ' + c.height; }
       it.appendChild(im); tr.appendChild(it);
       it.addEventListener('click', () => pfvOpen(i));
       const dt = document.createElement('i'); dots.appendChild(dt);
@@ -9137,13 +9137,13 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
     const d = ppBuild(), total = state.photos.length;
     state.previewing = true; state.previewIdx = i; d.hidden = false;
     $('ppvTitle').textContent = `Photo ${i + 1} of ${total}`;
-    const img = $('ppImg'); img.alt = `Photo ${i + 1}`; img.src = p.thumb;                                   // instant: the small copy first
+    const img = $('ppImg'); img.alt = `Photo ${i + 1}`; img.src = fxThumb(i);                                  // instant: the small copy first
     const many = state.photos.filter(Boolean).length > 1; $('ppPrev').hidden = !many; $('ppNext').hidden = !many;
     if (ppUrl) { URL.revokeObjectURL(ppUrl); ppUrl = ''; }
     const want = p.id;                                                                                      // then the sharp one, made from the full photo
     try {
       const k = Math.min(1, 1500 / Math.max(p.canvas.width, p.canvas.height)), c = document.createElement('canvas');
-      c.width = Math.max(1, Math.round(p.canvas.width * k)); c.height = Math.max(1, Math.round(p.canvas.height * k)); c.getContext('2d').drawImage(p.canvas, 0, 0, c.width, c.height);
+      c.width = Math.max(1, Math.round(p.canvas.width * k)); c.height = Math.max(1, Math.round(p.canvas.height * k)); c.getContext('2d').drawImage(fxShot(i, 1500), 0, 0, c.width, c.height);
       c.toBlob((b) => { if (b && state.previewing && state.previewIdx === i && state.photos[i] && state.photos[i].id === want) { ppUrl = URL.createObjectURL(b); img.src = ppUrl; } }, 'image/jpeg', 0.9);
     } catch (e) { /* the small copy stays */ }
     try { $('ppRetake').focus({ preventScroll: true }); } catch (e) { /* ignore */ }
@@ -9167,7 +9167,7 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
       fr.className = 'slot-frame'; fr.style.aspectRatio = Math.min(1.7, Math.max(0.7, fd(i).w / fd(i).h)).toFixed(4);
       if (p) {
         const img = document.createElement('img');
-        img.src = p.thumb; img.alt = `Photo ${i + 1}`; img.draggable = false;
+        img.src = fxThumb(i); img.alt = `Photo ${i + 1}`; img.draggable = false;
         fr.appendChild(img);
         fr.setAttribute('role', 'button'); fr.tabIndex = 0; fr.setAttribute('aria-label', `View photo ${i + 1} bigger`);
         fr.addEventListener('click', () => openPhotoPreview(i));
@@ -9267,6 +9267,22 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
     x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(n, cx, cy + m * 0.01);
     if (phCache.size > 160) phCache.clear(); phCache.set(key, c); return c;
   }
+  function fxShot(i, max) {
+    const p = state.photos[i], src = p.canvas, k = Math.min(1, max / Math.max(src.width, src.height)), c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(src.width * k)); c.height = Math.max(1, Math.round(src.height * k)); const x = c.getContext('2d'); x.drawImage(src, 0, 0, c.width, c.height);
+    const sfx = inRoom() ? null : slotFxOf(fxTpl()), f = getFilter(sfx ? sfx[Math.min(i, sfx.length - 1)] || 'original' : state.filterId);
+    if (Object.keys(f.params || {}).length) applyFilter(x, c.width, c.height, f);
+    return c;
+  }
+  const fxMemo = new WeakMap();
+  function fxThumb(i) {
+    const p = state.photos[i]; if (!p || !p.canvas) return p ? p.thumb : '';
+    const sfx = inRoom() ? null : slotFxOf(fxTpl()), key = (sfx ? sfx[Math.min(i, sfx.length - 1)] : state.filterId) + '|' + p.thumb.length + '|' + p.thumb.slice(-24);
+    let m = fxMemo.get(p); if (!m || m.key !== key) { m = { key, url: fxShot(i, CONFIG.thumb.width).toDataURL('image/jpeg', 0.82) }; fxMemo.set(p, m); }
+    return m.url;
+  }
+  function fxChanged() { try { FC.sig = ''; renderSlots(); } catch (e) { /* camera screen not built yet */ } window.dispatchEvent(new CustomEvent('den-filter')); }
+
   function filteredPhoto(photo, w, h, filter) {
     if (photo && photo.ph) return phCanvas(photo, w, h);
     const L = state.lensId && photo.lens && photo.lens.id === state.lensId ? photo.lens : null;
@@ -9315,7 +9331,7 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
       box.addEventListener('change', (e) => {
         const el = e.target; if (!el || el.name !== 'filter') return;
         if (slotFxOf(fxTpl())) { syncTray(); return; }
-        state.filterId = el.value; state.filterAuto = false; applyCamFilter(); schedulePreview();
+        state.filterId = el.value; state.filterAuto = false; applyCamFilter(); fxChanged(); schedulePreview();
       });
     }
     const src = traySample();
@@ -9334,16 +9350,23 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
     return (p.sepia ? `sepia(${p.sepia}) ` : '') + `saturate(${sat}) contrast(${ct}) brightness(${br.toFixed(3)})`;
   }
   function applyCamFilter() {
-    const sfx = slotFxOf(fxTpl()); try { document.documentElement.toggleAttribute('data-fxlock', !!sfx); } catch (e) { /* cosmetic */ }
+    const sfx = inRoom() ? null : slotFxOf(fxTpl()); try { document.documentElement.toggleAttribute('data-fxlock', !!sfx); } catch (e) { /* cosmetic */ }
     let id = state.filterId;
     if (sfx) { let n = 0; const cnt = sfx.length; while (n < cnt && state.photos[n]) n++; id = sfx[Math.min(n, cnt - 1)] || 'original'; }   // the viewfinder shows the look of the frame being shot
     const vf = $('viewfinder'); if (vf) vf.style.setProperty('--cf', camFilterCss(id));
   }
   /* bridge for the camera screen's unified filter tray (face filters + colour filters in one scrollable row) */
+  const inRoom = () => !!document.body && (document.body.classList.contains('db-on') || document.body.classList.contains('gc-on'));
+  let wasRoom = false;
+  new MutationObserver(() => {
+    const now = inRoom(); if (now === wasRoom) return; wasRoom = now;
+    if (now) { state.filterId = 'original'; state.filterAuto = false; }
+    try { applyCamFilter(); syncTray(); fxChanged(); } catch (e) { /* camera screen not built yet */ }
+  }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   window.DenFilters = {
     list: () => CONFIG.filters.map((f) => ({ id: f.id, label: f.label, desc: f.desc })),
     get: () => state.filterId,
-    set: (id) => { if (slotFxOf(fxTpl())) return; if (CONFIG.filters.some((f) => f.id === id)) { state.filterId = id; state.filterAuto = false; applyCamFilter(); syncTray(); if (state.screen === 'edit') schedulePreview(); } },
+    set: (id) => { if (!inRoom() && slotFxOf(fxTpl())) return; if (CONFIG.filters.some((f) => f.id === id)) { state.filterId = id; state.filterAuto = false; applyCamFilter(); syncTray(); fxChanged(); if (state.screen === 'edit') schedulePreview(); } },
     thumb: (id, src) => trayThumb(getFilter(id), src),
     css: (id) => camFilterCss(id),                      // the exact CSS look the live viewfinder uses (also used by the live mini previews)
   };
@@ -10632,7 +10655,7 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
     const prevId = state.templateId; state.templateId = id; if (id === 'hirono') state.hQuotes = null;
     const t = getTemplate(id);
     if (prevId !== id) {            // the template decides its own default look; a look that was only applied automatically never sticks to the next template
-      if (t.autoFilter && CONFIG.filters.some((f) => f.id === t.autoFilter)) { state.filterId = t.autoFilter; state.filterAuto = true; }
+      if (!inRoom() && t.autoFilter && CONFIG.filters.some((f) => f.id === t.autoFilter)) { state.filterId = t.autoFilter; state.filterAuto = true; }
       else if (state.filterAuto) { state.filterId = 'original'; state.filterAuto = false; }
       try { applyCamFilter(); } catch (e) { /* camera not open */ } try { if (typeof syncTray === 'function') syncTray(); } catch (e) { /* optional */ }
     }
@@ -11592,10 +11615,14 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
   /** Called when the final page is shown. The thumbnail appears as soon as the live GIF is ready and the strip is out of the machine. */
   function lvArm() {
     lvReset(); const tok = lv.tok;
+    if (state.livePromise || state.liveBlob) {                                   // show the toggle right away, marked as preparing
+      const first = (state.photos.find(Boolean) || {}).thumb || ''; $('lvThumbA').src = first; $('lvThumbB').src = first;
+      $('lvBadge').textContent = 'Preparing GIF...'; $('lvSwap').setAttribute('aria-disabled', 'true'); $('lvSwap').hidden = false; requestAnimationFrame(lvLayout);
+    }
     Promise.resolve(state.livePromise).then(async () => {
-      if (tok !== lv.tok || !state.liveBlob) return;                             // no live clip (e.g. uploaded photos): nothing to toggle
-      for (let i = 0; i < 300 && tok === lv.tok && !$('dispenser').classList.contains('printed'); i++) await sleep(120);
       if (tok !== lv.tok) return;
+      if (!state.liveBlob) { $('lvSwap').hidden = true; return; }               // no live clip (e.g. uploaded photos): nothing to toggle
+      $('lvBadge').textContent = 'GIF'; $('lvSwap').removeAttribute('aria-disabled');
       await lvBuildThumbs(tok); if (tok !== lv.tok) return;
       $('lvSwap').hidden = false; lvLayout(); setTimeout(lvLayout, 350);
     }).catch(() => {});
@@ -13487,7 +13514,7 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
       const im = c.querySelector('img'), n = Number(im.dataset.n) || 0, w = n ? Math.max(1, Math.floor(side * dpr / n)) * n / dpr : side;     // whole device pixels per QR module = sharp edges
       c.style.width = (side + 20) + 'px'; im.style.width = w + 'px'; im.style.height = w + 'px';
     });
-    const pad = Math.max(0, Math.floor((tr.clientWidth - (side + 20)) / 2)); cards[0].style.marginLeft = pad + 'px'; cards[cards.length - 1].style.marginRight = pad + 'px';
+    const pad = Math.max(0, Math.floor((tr.clientWidth - (side + 20)) / 2)); cards[0].style.setProperty('margin-left', pad + 'px', 'important'); cards[cards.length - 1].style.setProperty('margin-right', pad + 'px', 'important');
     pcGo(cards.find((c) => c.querySelector('input').checked) || cards[0], false); pcFx();
   }
   const pcSel = () => { const r = document.querySelector('input[name="pay"]:checked'); return PAY.find((m) => m.id === (r && r.value)) || pcOrdered()[0] || PAY[0]; };
@@ -15078,8 +15105,8 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
   }
   function lcPad() {
     const tr = $('layoutChoices'); if (!tr) return; const cards = Array.from(tr.children); if (!cards.length) return;
-    cards[0].style.marginLeft = Math.max(0, (tr.clientWidth - cards[0].offsetWidth) / 2) + 'px';
-    cards[cards.length - 1].style.marginRight = Math.max(0, (tr.clientWidth - cards[cards.length - 1].offsetWidth) / 2) + 'px';
+    cards[0].style.setProperty('margin-left', Math.max(0, (tr.clientWidth - cards[0].offsetWidth) / 2) + 'px', 'important');
+    cards[cards.length - 1].style.setProperty('margin-right', Math.max(0, (tr.clientWidth - cards[cards.length - 1].offsetWidth) / 2) + 'px', 'important');
   }
   function lcAnchor() {
     const tr = $('layoutChoices'); if (!tr || !LC.touched || !tr.clientWidth) return null;
@@ -15105,8 +15132,8 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     LC.w = tr.clientWidth;
     lcSize();
     const cards = Array.from(tr.children); if (!cards.length) return;
-    cards[0].style.marginLeft = Math.max(0, (tr.clientWidth - cards[0].offsetWidth) / 2) + 'px';
-    const last = cards[cards.length - 1]; last.style.marginRight = Math.max(0, (tr.clientWidth - last.offsetWidth) / 2) + 'px';
+    cards[0].style.setProperty('margin-left', Math.max(0, (tr.clientWidth - cards[0].offsetWidth) / 2) + 'px', 'important');
+    const last = cards[cards.length - 1]; last.style.setProperty('margin-right', Math.max(0, (tr.clientWidth - last.offsetWidth) / 2) + 'px', 'important');
     const on = cards.find((c) => c.querySelector('input').checked) || cards[0];
     lcGo(on, false); lcFx(); lcHi(); try { if (window.__denLcMeasure) window.__denLcMeasure(); } catch (e) { /* cosmetic */ }
   }
@@ -15161,7 +15188,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     if (!LC.touched) { const r0 = Array.from(tr.querySelectorAll('input')).find((i) => i.value === (lcPicked() || ['four'])[0] && i.getAttribute('data-t') === (lcPicked() || [0, 'denblack3x6'])[1]); if (r0 && !r0.checked) { r0.checked = true; try { lcIdSync(); } catch (e) { /* cosmetic */ } } }
     lcSize();
     const cards = Array.from(tr.children), c0 = cards[0], cl = cards[cards.length - 1];
-    c0.style.marginLeft = Math.max(0, (tr.clientWidth - c0.offsetWidth) / 2) + 'px'; cl.style.marginRight = Math.max(0, (tr.clientWidth - cl.offsetWidth) / 2) + 'px';
+    c0.style.setProperty('margin-left', Math.max(0, (tr.clientWidth - c0.offsetWidth) / 2) + 'px', 'important'); cl.style.setProperty('margin-right', Math.max(0, (tr.clientWidth - cl.offsetWidth) / 2) + 'px', 'important');
     const on = cards.find((c) => c.querySelector('input').checked) || c0, want = on.offsetLeft + on.offsetWidth / 2 - tr.clientWidth / 2;
     if (Math.abs(tr.scrollLeft - want) > 0.5) tr.scrollTo({ left: want, behavior: 'instant' });
     LC.w = tr.clientWidth; try { if (window.__denLcMeasure) window.__denLcMeasure(); } catch (e) { /* cosmetic */ }
@@ -16178,7 +16205,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     state.layoutId = L.id; state.photos = new Array(L.count).fill(null); state.tplFlow = { layout: L.id, tpl: tid };
     try { window.__denQA.open(); window.__denQA.need(tid); } catch (e) { /* optional */ }
     tlCommit(L.id, tid); tlApply(state.lockedTpl);                                    // v536: the locked template is the app's template from this very tap, so the camera shape and slots already match it
-    { const tt = CONFIG.templates.find((t) => t.id === tid), af = tt && tt.autoFilter && CONFIG.filters.some((f) => f.id === tt.autoFilter) ? tt.autoFilter : 'original'; state.filterId = af; state.filterAuto = af !== 'original'; }   // the template's own look is already on for the camera and the shots (Normal for the rest); the editing page can still change it
+    { const tt = CONFIG.templates.find((t) => t.id === tid), af = tt && tt.autoFilter && CONFIG.filters.some((f) => f.id === tt.autoFilter) ? tt.autoFilter : 'original'; state.filterId = inRoom() ? state.filterId : af; state.filterAuto = af !== 'original'; }   // the template's own look is already on for the camera and the shots (Normal for the rest); the editing page can still change it
     if (document.body.dataset.screen !== 'setup') syncSetupForm();   // from Set up your layout the form is already right, so no extra re-centre on the tap
     state.capFrom = 'templates'; enterCapture();
     try { applyCamFilter(); } catch (e) { /* camera not open yet */ }
@@ -19915,6 +19942,7 @@ html[data-navy] .db-lb-link{border-color:rgba(247,251,255,.55);background:rgba(2
   function screenChanged() {
     var sc = document.body.dataset.screen, on = !!R && sc && sc !== 'landing' && sc !== 'ldr' && sc !== 'tpl' && sc !== 'spot' && sc !== 'set';
     var b = $('dbBar'); if (b) b.hidden = !on; var cb = $('dbChatBtn'); if (cb) cb.hidden = !on;
+    var vf0 = $('viewfinder'); if (R && sc === 'capture' && vf0 && !vf0.classList.contains('db-split')) paintSplit();   // v611: split from the first moment, before the partner connects
     var t = $('dbTile'); if (t) t.hidden = !(R && sc === 'capture' && (R.conn === 'up' || R.split));   // v591: with the 50/50 split on, the partner's half is always there (a status card while they connect)
     paintPane();
     if (R && sc === 'edit' && !R._editOpened && window.innerWidth >= 1000 && R.conn === 'up') { R._editOpened = true; chatOpen(true); }
@@ -27387,8 +27415,10 @@ html:has(body[data-screen="ldr"]) :is(#screen-ldr,#screen-tpl,#screen-spot),html
   function up() { return two() || (grp() && DenGroupCap.connected() > 0); }
   function raw(o) { try { if (two()) DenBooth.raw(o); else if (grp()) DenGroupCap.raw(o); } catch (e) { /* ignore */ } }
   function each() { var el = $('camsEach'); if (el) send({ k: 'each', v: el.value }); }
+  function flt() { if (window.DenFilters) send({ k: 'flt', v: DenFilters.get() }); }
+  window.addEventListener('den-filter', function () { if (!applying) flt(); });
   function snapshot() {
-    var a = app(); if (!a) return; var st = a.state, scr = st.screen; each();
+    var a = app(); if (!a) return; var st = a.state, scr = st.screen; each(); flt();
     if (scr !== 'capture' && scr !== 'edit') return;                 // Set-up scroll / selection is covered by the 'lay' messages
     var c = document.querySelector('input[name="layout"]:checked');
     raw({ t: 'setup', layout: st.layoutId, tid: c ? c.getAttribute('data-t') || '' : '', delay: st.delay, go: true });
@@ -27417,6 +27447,7 @@ html:has(body[data-screen="ldr"]) :is(#screen-ldr,#screen-tpl,#screen-spot),html
   function rs3(m) {
     if (m.k === 'hi') { if (isHost()) snapshot(); return true; }
     if (m.k === 'ph') { gotPhoto(m); return true; }
+    if (m.k === 'flt') { if (window.DenFilters && DenFilters.get() !== m.v) { applying = true; try { DenFilters.set(m.v); } finally { applying = false; } } return true; }
     if (m.k === 'each') { var el = $('camsEach'); if (el && el.value !== String(m.v)) { applying = true; el.value = m.v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); applying = false; } return true; }
     if (m.k === 'rvo') { var g = app(); if (g && g.state.screen === 'capture' && g.state.photos.length && g.state.photos.every(Boolean)) g.rvOpen(0); return true; }
     if (m.k === 'rvx') { var a = app(); if (a) a.rvClose(); return true; }
@@ -33429,22 +33460,52 @@ html:root:root body #screen-setup#screen-setup#screen-setup #delayChips .chip in
 <script id="den-p588-center-selector-js">
 (function () {
   'use strict';
-  /* v588: sizes the fixed centre frame to the card nearest the middle. The frame never travels; only its size follows the card passing under it. Presentation only: it reads layout, writes its own element, and never changes which template is selected. */
-  var tr, lc, sel, raf = 0, last = 0, ft = 0, tt = 0, retry = 0;
+  /* v610: the highlight belongs to the card itself and appears once the strip settles (or at once on tap). Never changes which template is selected. */
+  var tr, ft = 0, tt = 0;
+  var busy = false, locked = false, hl = null;
   function init() {
-    tr = document.getElementById('layoutChoices'); if (!tr || !tr.parentNode) { setTimeout(init, 400); return; }
-    lc = tr.parentNode; sel = document.getElementById('lcSel');
-    if (!sel) { sel = document.createElement('div'); sel.id = 'lcSel'; sel.setAttribute('aria-hidden', 'true'); lc.appendChild(sel); }
-    tr.addEventListener('scroll', ask, { passive: true }); tr.addEventListener('scroll', fitSoon, { passive: true }); tr.addEventListener('scroll', trail, { passive: true }); tr.addEventListener('scrollend', ask, { passive: true }); window.addEventListener('resize', ask);
-    try {
-      new MutationObserver(ask).observe(tr, { childList: true }); new MutationObserver(ask).observe(tr, { attributes: true, attributeFilter: ['class'] });
-      new MutationObserver(ask).observe(document.body, { attributes: true, attributeFilter: ['data-screen'] });
-      new MutationObserver(fitSoon).observe(tr, { childList: true, subtree: true });
-    } catch (e) { /* scroll + resize still drive it */ }
-    ask(); fitSoon();
+    tr = document.getElementById('layoutChoices'); if (!tr) { setTimeout(init, 400); return; }
+    var ro = window.ResizeObserver ? new ResizeObserver(ends) : null, first = null, end = null;
+    function watch() {
+      var f = tr.firstElementChild, l = tr.lastElementChild;
+      if (ro && (f !== first || l !== end)) { ro.disconnect(); ro.observe(tr); if (f) ro.observe(f); if (l) ro.observe(l); first = f; end = l; }
+      ends(); settleSoon(); fitSoon();
+    }
+    tr.addEventListener('scroll', function () { if (!locked) { busy = true; mark(null); } settleSoon(); }, { passive: true });
+    tr.addEventListener('scrollend', function () { settleSoon(30); }, { passive: true });
+    ['pointerdown', 'touchstart', 'wheel'].forEach(function (ev) { tr.addEventListener(ev, function () { locked = false; }, { passive: true }); });
+    tr.addEventListener('click', function (e) { var c = e.target.closest && e.target.closest('.choice'); if (c && c.parentNode === tr) { locked = true; busy = false; mark(c); settleSoon(400); } });
+    window.addEventListener('resize', watch);
+    new MutationObserver(watch).observe(tr, { childList: true });
+    new MutationObserver(function () { if (document.body.dataset.screen === 'setup') watch(); }).observe(document.body, { attributes: true, attributeFilter: ['data-screen'] });
+    new MutationObserver(function () { settleSoon(); }).observe(tr, { attributes: true, attributeFilter: ['class'] });
+    watch();
   }
-  function ask() { if (!raf) raf = requestAnimationFrame(upd); }
-  function trail() { clearTimeout(tt); tt = setTimeout(ask, 180); }   /* one more measure once the strip has stopped: a card that was still being drawn is then at its real size */
+  /* half-width clearance on the first and last card, so both can reach the centre */
+  function ends() {
+    var n = tr.children.length, w = tr.clientWidth; if (!n || !w) return;
+    for (var i = 0; i < n; i++) {
+      var c = tr.children[i], m = Math.max(0, (w - c.offsetWidth) / 2) + 'px';
+      if (i === 0) c.style.setProperty('margin-left', m, 'important'); else if (c.style.marginLeft) c.style.removeProperty('margin-left');
+      if (i === n - 1) c.style.setProperty('margin-right', m, 'important'); else if (c.style.marginRight) c.style.removeProperty('margin-right');
+    }
+  }
+  function mark(c) {
+    var card = c && c.querySelector('.choice-card');
+    if (hl === card) return;
+    if (hl) hl.classList.remove('lc-hl');
+    hl = card || null; if (hl) hl.classList.add('lc-hl');
+  }
+  function settleSoon(ms) { clearTimeout(tt); tt = setTimeout(settle, typeof ms === 'number' ? ms : 140); }
+  function settle() {
+    if (document.body.dataset.screen !== 'setup') return;
+    if (!tr.clientWidth || tr.classList.contains('lc-pend')) { settleSoon(250); return; }
+    if (tr.classList.contains('lc-glide')) { settleSoon(); return; }
+    ends();
+    var box = tr.getBoundingClientRect(), mid = box.left + box.width / 2, best = null, bd = 1e9, i, r, d;
+    for (i = 0; i < tr.children.length; i++) { r = tr.children[i].getBoundingClientRect(); d = Math.abs(r.left + r.width / 2 - mid); if (d < bd) { bd = d; best = tr.children[i]; } }
+    busy = false; locked = false; mark(best);
+  }
   function fitSoon() { clearTimeout(ft); ft = setTimeout(fitBadges, 300); }
   function fitBadges() {   /* a narrow card gets a smaller badge so its label is whole and never runs past the card */
     var l = tr.querySelectorAll('.lc-bd'), i, e, cs, avail, tw, fs, rg = document.createRange();
@@ -33455,23 +33516,6 @@ html:root:root body #screen-setup#screen-setup#screen-setup #delayChips .chip in
       if (tw > avail + 1) { e.style.setProperty('font-size', Math.max(6.5, fs * (avail / tw) * 0.94).toFixed(2) + 'px', 'important'); e.style.setProperty('text-overflow', 'clip', 'important'); }
       e.setAttribute('data-fit', '1');
     }
-  }
-  function nearest() {
-    var m = tr.scrollLeft + tr.clientWidth / 2, cs = tr.children, n = cs.length, i, d, best = -1, bd = 1e9, lo = Math.max(0, last - 8), hi = Math.min(n - 1, last + 8);
-    for (i = lo; i <= hi; i++) { d = Math.abs(cs[i].offsetLeft + cs[i].offsetWidth / 2 - m); if (d < bd) { bd = d; best = i; } }
-    if (best < 0 || bd > 160 || best === lo || best === hi) { for (i = 0; i < n; i++) { d = Math.abs(cs[i].offsetLeft + cs[i].offsetWidth / 2 - m); if (d < bd) { bd = d; best = i; } } }
-    last = best < 0 ? 0 : best; return best < 0 ? null : cs[best];
-  }
-  function upd() {
-    raf = 0; if (!sel) return;
-    if (document.body.dataset.screen !== 'setup' || !tr.clientWidth || tr.classList.contains('lc-pend')) { sel.classList.remove('on'); return; }
-    var c = nearest(), card = c && c.querySelector('.choice-card'); if (!card) { sel.classList.remove('on'); return; }
-    var r = card.getBoundingClientRect(), L = lc.getBoundingClientRect(), pad = 5;
-    if (r.width < 40 || r.height < 40) { if (retry++ < 12) setTimeout(ask, 150); return; } retry = 0;
-    sel.style.width = Math.round(r.width + pad * 2) + 'px'; sel.style.height = Math.round(r.height + pad * 2) + 'px';
-    sel.style.top = Math.round(r.top + r.height / 2 - L.top) + 'px';
-    try { sel.style.borderRadius = (parseFloat(getComputedStyle(card).borderTopLeftRadius) || 20) + pad + 'px'; } catch (e) { /* default */ }
-    sel.classList.add('on');
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
@@ -33704,5 +33748,10 @@ html body.ev-live.ev-sub #den-xmas{display:none!important}
 #hmBack{position:fixed;z-index:2147482600;top:max(8px,env(safe-area-inset-top,0px));left:max(8px,env(safe-area-inset-left,0px));min-width:44px;min-height:44px;padding:0 14px;border-radius:12px;background:#062B4D;color:#FFFFFF;border:1.5px solid #9CC3E6;font:600 1rem system-ui,sans-serif;cursor:pointer}
 #hmBack[hidden]{display:none}
 html body.ev-live #acctPanel#acctPanel:not([hidden]){position:fixed!important;inset:0!important;width:100%!important;max-width:none!important;height:100dvh!important;max-height:none!important;margin:0!important;border-radius:0!important;transform:none!important;overflow-y:auto!important;box-sizing:border-box;padding-top:max(12px,env(safe-area-inset-top,0px))!important}
+</style>
+<style id="den-v609-gif">#lvSwap .lv-badge{white-space:nowrap}#lvSwap[aria-disabled="true"]{cursor:progress}#lvSwap[aria-disabled="true"] .lv-badge{font-size:10px;line-height:1.2}</style>
+<style id="den-v610-cardhl">
+#screen-setup #lcSel{display:none!important}
+html:root body #screen-setup#screen-setup#screen-setup#screen-setup #layoutChoices .choice .choice-card.lc-hl{border-color:#9CD0FF!important;outline:2px solid #9CD0FF!important;outline-offset:3px!important;box-shadow:0 0 0 1px rgba(156,208,255,.25),0 0 22px 4px rgba(120,190,255,.40)!important}
 </style>
 </body></html>
