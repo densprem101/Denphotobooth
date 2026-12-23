@@ -6692,7 +6692,7 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
       dateFormat: { year: 'numeric', month: 'short', day: '2-digit' },
       dateUppercase: true,
       customTextMaxLength: 24,
-      customTextPlaceholder: 'best day ever',
+      customTextPlaceholder: '',
     },
 
     /* Strip layouts. bottomIn is the space under the last photo.
@@ -8266,7 +8266,8 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
       const g = geometry(currentLayout(), ldpi), bo = ldBdOn(currentLayout()) ? { W: g.W * LD_SX, H: g.H * LD_SY } : g, W = Math.round(bo.W / 2) * 2, H = Math.round(bo.H / 2) * 2;
       const steps = Math.max(...state.photos.map((p) => (p && p.frames ? p.frames.length : 1)));
       const work = document.createElement('canvas'), seq = [];
-      for (let k = 0; k < steps; k++) {                         // pre-render every step
+      const poses = steps <= 5 ? Array.from({ length: steps }, (_, i) => i) : [0, 1, 2, 3, 4].map((j) => Math.round(j * (steps - 1) / 4));
+      for (const k of poses) {                                  // pre-render each pose
         const photos = state.photos.map((p, i) => p && (p.frames
           ? { id: `live${i}-${k}${panOk(p.pan) ? '~' + panKey(p.pan) : ''}`, canvas: panCanvas(p.frames[Math.min(k, p.frames.length - 1)], p.pan) } : adjPhoto({ id: p.id, canvas: p.canvas, pan: p.pan })));
         renderStrip(work, ldpi, { photos });
@@ -8288,8 +8289,7 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
       };
       // playback order: forward, then back (a boomerang), so one loop lasts 3-4 seconds
       let order = seq.map((_, i) => i); for (let i = seq.length - 2; i >= 1; i--) order.push(i);
-      let delay; for (;;) { delay = Math.max(4, Math.min(12, Math.round(L.gifMs / order.length / 10))); if (order.length * delay * 10 <= 4000 || order.length <= 8) break; order = order.filter((_, i) => i % 2 === 0); }
-      delay = Math.max(2, Math.round(delay / GIF_SPD[gifSpeedIdx()]));          // GIF speed setting: Normal (1.0x) leaves the delay exactly as it was
+      const delay = Math.round(50 / GIF_SPD[gifSpeedIdx()]);   // centiseconds per frame: Normal 500 ms, Slow 1000, Fast 330, Faster 250
       // one shared 255-colour palette for the whole animation
       const hist = new Uint32Array(32768), every = Math.max(1, Math.ceil(seq.length / 10));
       const dyn = new Uint8Array(N); let d0 = null;
@@ -9874,7 +9874,7 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
   /** Bottom area: custom text (3-photo only), template tagline, date. Stacked and centered. */
   function drawFooter(ctx, g, v, dpi, ink, accent, areaTop, endY = g.H) {
     const S = CONFIG.strip, px = (n) => n * dpi, tpl = getTemplate(v.tpl), rows = [];
-    const bigChin = v.layout.customText, small = !bigChin && !!v.layout.smallText, caption = (v.text || '').trim();
+    const bigChin = v.layout.customText, small = !bigChin && !!v.layout.smallText, caption = '';   // v612: the small-words line is retired; old saved words are never printed
     const availH = endY - areaTop;                                      // small 4-photo space: text + date shrink to fit it
     ctx.textBaseline = 'middle';
     if ((bigChin || small) && caption) {
@@ -10426,7 +10426,7 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
     return {
       layout: currentLayout(), tpl: state.templateId, color: state.stripColor, frame: state.frameColor, tplTint: (state.tplTints || {})[state.templateId] || null,
       bg: state.templateId === 'plain' && !currentLayout().custom ? null : state.bgCanvas,
-      photos: state.photos.map(adjPhoto), filterId: state.filterId, showDate: state.showDate, text: state.customText, cal: state.cal,
+      photos: state.photos.map(adjPhoto), filterId: state.filterId, showDate: state.showDate, text: '', cal: state.cal,
       stickers: state.stickers, strokes: state.strokes, tplText: state.tplText,
     };
   }
@@ -10634,7 +10634,7 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
     if (state.frameColor) $('customFrame').value = state.frameColor.toLowerCase();
     $('optDate').checked = state.showDate;
     $('customText').value = state.customText;
-    const L = currentLayout(), tf = $('textField'); tf.hidden = !(L.smallText && !L.customText);   // the big-chin words field was removed from the Editing page
+    const L = currentLayout(), tf = $('textField'); tf.hidden = true; state.customText = '';   // the big-chin words field was removed from the Editing page
     tf.querySelector('label').textContent = L.customText ? CONFIG.text.customTextLabel : CONFIG.text.smallTextLabel;
     tf.querySelector('.help').textContent = L.customText ? CONFIG.text.customTextHelp : CONFIG.text.smallTextHelp;
     if (L.customText) $('customText').removeAttribute('maxlength'); else $('customText').maxLength = 28;     // custom text only on the big-chin layout
@@ -11047,8 +11047,8 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
     const r = __renderStripRaw.apply(this, arguments);
     try {
       if (canvas && canvas.id === 'stripPreview' && canvas.width && canvas.height) {
-        const sar = canvas.width / canvas.height, sc = document.getElementById('screen-edit');
-        if (sc) { sc.style.setProperty('--sar', sar.toFixed(4)); sc.classList.toggle('is-compact', sar > 0.45); }
+        const sc = document.getElementById('screen-edit'), sar = (canvas.width / canvas.height) * (isTripleLayout() ? 3 : 1);
+        if (sc) { const was = sc.style.getPropertyValue('--sar'); sc.style.setProperty('--sar', sar.toFixed(4)); sc.classList.toggle('is-compact', sar > 0.45); if (was !== sar.toFixed(4)) setTimeout(() => window.dispatchEvent(new Event('resize')), 60); }
       }
     } catch (e) { /* sizing only */ }
     return r;
@@ -11519,6 +11519,8 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
         const ph = adjPhoto(p0), src = ph && ph.canvas; if (!src || !src.width) continue;
         const k = Math.min(1, 150 / Math.max(src.width, src.height)), c = document.createElement('canvas');
         c.width = Math.max(1, Math.round(src.width * k)); c.height = Math.max(1, Math.round(src.height * k)); c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
+        const n = state.photos.indexOf(p0), sfx = slotFxOf(fxTpl()), fl = getFilter(sfx ? sfx[Math.min(n, sfx.length - 1)] || 'original' : state.filterId);
+        if (Object.keys(fl.params || {}).length) applyFilter(c.getContext('2d'), c.width, c.height, fl);
         const b = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.72)); if (b) { const u = URL.createObjectURL(b); lv.own.push(u); list.push(u); }
       } catch (e) { /* try the next photo */ }
       if (list.length >= 2) break;
@@ -11616,7 +11618,7 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
   function lvArm() {
     lvReset(); const tok = lv.tok;
     if (state.livePromise || state.liveBlob) {                                   // show the toggle right away, marked as preparing
-      const first = (state.photos.find(Boolean) || {}).thumb || ''; $('lvThumbA').src = first; $('lvThumbB').src = first;
+      const first = state.photos.some(Boolean) ? fxThumb(state.photos.findIndex(Boolean)) : ''; $('lvThumbA').src = first; $('lvThumbB').src = first;
       $('lvBadge').textContent = 'Preparing GIF...'; $('lvSwap').setAttribute('aria-disabled', 'true'); $('lvSwap').hidden = false; requestAnimationFrame(lvLayout);
     }
     Promise.resolve(state.livePromise).then(async () => {
@@ -17788,7 +17790,7 @@ html.reduce-motion .lc-track .choice { transform: none; }
   var AC = window.AudioContext || window.webkitAudioContext, ctx = null, master = null, noise = null, lastAt = {}, soundOn = true;
   try { soundOn = localStorage.getItem('den.sound') !== 'off'; } catch (e) { /* default on */ }
   function unlock() {
-    if (!AC) return;
+    return;   /* v613: only the timer and shutter make sound (see den-v613-audio) */
     try {
       if (!ctx) {
         try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* iOS 17+: let the sounds play even with the silent switch on */ }
@@ -18848,7 +18850,7 @@ html.reduce-motion body #acctPanel.acct-panel, html.reduce-motion body #profileB
   document.addEventListener('click', function (e) {
     var b = e.target && e.target.closest ? e.target.closest('#toEditBtn') : null; if (!b || pass) return;
     if (busy) { e.stopPropagation(); e.preventDefault(); return; }
-    if (reduce()) return;                                                                   // reduced motion: instant switch, as before
+    return;   /* v613: Capture -> Editing is an instant switch */
     var items = tiles(); if (!items) return;
     e.stopPropagation(); e.preventDefault(); start(items);
   }, true);
@@ -18982,234 +18984,7 @@ html[data-look="modern"] .dm { border: 1px solid var(--m-line, var(--ink)); bord
 html.reduce-motion .dm.dm-on .dm-eq i { animation: none; height: 6px; }
 #acctGuest .dm { grid-column: 1 / -1; }
 </style>
-<script id="den-music">
-/* Background music player. Self-contained: the chill / lofi tracks are synthesised in the browser (no audio files, no server),
-   and songs a person adds stay on this device (IndexedDB). It never touches cookies, sessions, accounts or the network. */
-(function () {
-  'use strict';
-  var MAX_SONGS = 12, MAX_BYTES = 40 * 1024 * 1024;
-  var ls = { get: function (k, d) { try { var v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }, set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) { /* optional */ } } };
-  var audio = new Audio(); audio.preload = 'none'; audio.setAttribute('playsinline', '');
-  var S = { tracks: [], cur: ls.get('den.music.cur', ''), want: ls.get('den.music.on', '0') === '1', vol: Math.min(1, Math.max(0, parseFloat(ls.get('den.music.vol', '0.55')) || 0.55)), playing: false, msg: '' };
-  audio.volume = S.vol;
 
-  /* ---------- default chill / lofi tracks (rendered on first play, then cached) ---------- */
-  var DEFS = [
-    { id: 'd-rain', name: 'Rainy Window', bpm: 72, seed: 11, chords: [[57, 60, 64, 67], [50, 57, 60, 65], [55, 59, 62, 65], [48, 55, 59, 64]], bass: [45, 38, 43, 36] },
-    { id: 'd-gold', name: 'Golden Hour', bpm: 80, seed: 23, chords: [[53, 57, 60, 64], [52, 55, 59, 62], [50, 53, 57, 60], [48, 52, 55, 59]], bass: [41, 40, 38, 36] },
-    { id: 'd-late', name: 'Late Night Den', bpm: 66, seed: 37, chords: [[48, 52, 55, 59], [45, 48, 52, 55], [53, 57, 60, 64], [55, 59, 62, 64]], bass: [36, 33, 41, 43] }
-  ];
-  function rng(seed) { var a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) >>> 0; var t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
-  var mtof = function (m) { return 440 * Math.pow(2, (m - 69) / 12); };
-  function toWav(buf) {
-    var d = buf.getChannelData(0), n = d.length, u = new DataView(new ArrayBuffer(44 + n * 2)), w = function (o, t) { for (var i = 0; i < t.length; i++) u.setUint8(o + i, t.charCodeAt(i)); };
-    w(0, 'RIFF'); u.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); u.setUint32(16, 16, true); u.setUint16(20, 1, true); u.setUint16(22, 1, true);
-    u.setUint32(24, buf.sampleRate, true); u.setUint32(28, buf.sampleRate * 2, true); u.setUint16(32, 2, true); u.setUint16(34, 16, true); w(36, 'data'); u.setUint32(40, n * 2, true);
-    for (var i = 0; i < n; i++) { var s = Math.max(-1, Math.min(1, d[i])); u.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7FFF, true); }
-    return new Blob([u], { type: 'audio/wav' });
-  }
-  function renderDef(t) {
-    var OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (!OAC) return Promise.reject(new Error('no audio'));
-    var sr = 22050, beat = 60 / t.bpm, bar = beat * 4, bars = 8, dur = bar * bars, r = rng(t.seed);
-    var c = new OAC(1, Math.ceil(sr * dur), sr);
-    var out = c.createGain(); out.gain.value = 0.9;
-    var lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3800; lp.Q.value = 0.5;
-    var comp = c.createDynamicsCompressor(); out.connect(lp); lp.connect(comp); comp.connect(c.destination);
-    var nbuf = c.createBuffer(1, sr * 2, sr), nd = nbuf.getChannelData(0); for (var i = 0; i < nd.length; i++) nd[i] = r() * 2 - 1;
-    function env(g, t0, a, peak, rel, end) { g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(peak, t0 + a); g.gain.exponentialRampToValueAtTime(0.0001, Math.min(end, t0 + a + rel)); }
-    function tone(f, t0, len, vol, type, lpf) {
-      var o = c.createOscillator(), g = c.createGain(), fl = c.createBiquadFilter(); o.type = type; o.frequency.value = f; o.detune.value = (r() - 0.5) * 12;
-      fl.type = 'lowpass'; fl.frequency.value = lpf || 1600; env(g, t0, 0.025, vol, len, Math.min(t0 + len + 0.2, dur - 0.02)); o.connect(fl); fl.connect(g); g.connect(out); o.start(t0); o.stop(Math.min(t0 + len + 0.3, dur));
-    }
-    function noise(t0, len, type, f, vol) {
-      var s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain(); s.buffer = nbuf; fl.type = type; fl.frequency.value = f; fl.Q.value = 0.8;
-      g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + len); s.connect(fl); fl.connect(g); g.connect(out); s.start(t0, r()); s.stop(t0 + len + 0.01);
-    }
-    var echo = c.createDelay(1); echo.delayTime.value = beat * 0.75; var fb = c.createGain(); fb.gain.value = 0.3, ef = c.createBiquadFilter(); var ef; ef = c.createBiquadFilter(); ef.type = 'lowpass'; ef.frequency.value = 1800;
-    echo.connect(ef); ef.connect(fb); fb.connect(echo); ef.connect(out);
-    var pent = [0, 2, 4, 7, 9, 12, 14];
-    for (var b = 0; b < bars; b++) {
-      var t0 = b * bar, k = b % 4, ch = t.chords[k];
-      ch.forEach(function (m, j) { tone(mtof(m + 12), t0 + j * 0.012, bar * 0.95, 0.11, 'triangle', 1500); tone(mtof(m + 12), t0 + j * 0.012, bar * 0.9, 0.05, 'sine', 1200); });
-      tone(mtof(t.bass[k]), t0, beat * 1.9, 0.26, 'sine', 400); tone(mtof(t.bass[k]), t0 + beat * 2.5, beat * 1.2, 0.2, 'sine', 400);
-      for (var q = 0; q < 4; q++) {
-        var tk = t0 + q * beat;
-        if (q === 0 || q === 2) { var ko = c.createOscillator(), kg = c.createGain(); ko.frequency.setValueAtTime(130, tk); ko.frequency.exponentialRampToValueAtTime(42, tk + 0.12); env(kg, tk, 0.004, 0.55, 0.22, dur); ko.connect(kg); kg.connect(out); ko.start(tk); ko.stop(tk + 0.25); }
-        if (q === 1 || q === 3) noise(tk, 0.13, 'bandpass', 1900, 0.2);
-        noise(tk + (q % 2 ? 0.02 : 0), 0.05, 'highpass', 7500, 0.07); noise(tk + beat * 0.5 + beat * 0.12, 0.04, 'highpass', 7500, 0.045);
-      }
-      for (var n = 0; n < 4; n++) if (r() < 0.62) {
-        var tn = t0 + (n * 1 + (r() < 0.5 ? 0.5 : 0)) * beat + beat * 0.12, f = mtof(t.chords[0][0] + 12 + pent[Math.floor(r() * pent.length)]);
-        var mo = c.createOscillator(), mg = c.createGain(); mo.type = 'sine'; mo.frequency.value = f; env(mg, tn, 0.008, 0.13, beat * 1.1, dur - 0.02);
-        mo.connect(mg); mg.connect(out); mg.connect(echo); mo.start(tn); mo.stop(Math.min(tn + beat * 1.3, dur));
-      }
-    }
-    var cr = c.createBufferSource(), cg = c.createGain(), cf = c.createBiquadFilter(), cb = c.createBuffer(1, sr * 3, sr), cd = cb.getChannelData(0);
-    for (var z = 0; z < cd.length; z++) cd[z] = r() < 0.0009 ? (r() * 2 - 1) : (r() * 2 - 1) * 0.015;
-    cr.buffer = cb; cr.loop = true; cf.type = 'highpass'; cf.frequency.value = 1200; cg.gain.value = 0.13; cr.connect(cf); cf.connect(cg); cg.connect(out); cr.start(0);
-    out.gain.setValueAtTime(0.0001, 0); out.gain.linearRampToValueAtTime(0.9, 0.05); out.gain.setValueAtTime(0.9, dur - 0.5); out.gain.linearRampToValueAtTime(0.0001, dur - 0.02);
-    var p = c.startRendering(); return (p && p.then ? p : new Promise(function (res) { c.oncomplete = function (e) { res(e.renderedBuffer); }; })).then(toWav);
-  }
-
-  /* ---------- songs the person adds: IndexedDB ("den-music"), kept on this device only ---------- */
-  function db() {
-    return new Promise(function (res, rej) {
-      try { var q = indexedDB.open('den-music', 1); q.onupgradeneeded = function () { q.result.createObjectStore('songs', { keyPath: 'id' }); }; q.onsuccess = function () { res(q.result); }; q.onerror = function () { rej(q.error); }; } catch (e) { rej(e); }
-    });
-  }
-  function tx(mode, fn) { return db().then(function (d) { return new Promise(function (res, rej) { var t = d.transaction('songs', mode), st = t.objectStore('songs'), rq = fn(st); t.oncomplete = function () { res(rq && rq.result); d.close(); }; t.onerror = t.onabort = function () { rej(t.error); d.close(); }; }); }); }
-
-  function mkTracks(ups) {
-    S.tracks = DEFS.map(function (d) { return { id: d.id, name: d.name, kind: 'def', def: d, url: '' }; })
-      .concat(ups.map(function (u) { return { id: u.id, name: u.name, kind: 'up', blob: u.blob, url: '' }; }));
-    if (!S.tracks.some(function (t) { return t.id === S.cur; })) S.cur = S.tracks[0].id;
-  }
-  function cur() { return S.tracks.filter(function (t) { return t.id === S.cur; })[0] || S.tracks[0]; }
-  function urlFor(t) {
-    if (t.url) return Promise.resolve(t.url);
-    if (t.kind === 'up') { t.url = URL.createObjectURL(t.blob); return Promise.resolve(t.url); }
-    if (!t.pend) t.pend = renderDef(t.def).then(function (b) { t.url = URL.createObjectURL(b); return t.url; }, function (e) { t.pend = null; throw e; });
-    return t.pend;
-  }
-
-  /* ---------- playback ---------- */
-  var token = 0;
-  function say(m) { S.msg = m || ''; paint(); if (m) setTimeout(function () { if (S.msg === m) { S.msg = ''; paint(); } }, 4500); }
-  function start() {
-    var my = ++token, t = cur(); S.want = true; ls.set('den.music.on', '1'); S.playing = true; paint();
-    return urlFor(t).then(function (u) {
-      if (my !== token) return;
-      if (audio.getAttribute('data-id') !== t.id) { audio.src = u; audio.setAttribute('data-id', t.id); }
-      audio.volume = S.vol; return audio.play();
-    }).then(function () { if (my === token) { S.playing = !audio.paused; paint(); meta(); } }).catch(function (e) {
-      if (my !== token) return; S.playing = false; paint();
-      if (e && e.name === 'NotAllowedError') say('Tap play to start the music.'); else say('Could not play this track.');
-    });
-  }
-  function stop() { token++; S.want = false; ls.set('den.music.on', '0'); S.playing = false; try { audio.pause(); } catch (e) { /* ignore */ } paint(); }
-  function toggle() { if (S.playing) stop(); else start(); }
-  function pick(id, play) { S.cur = id; ls.set('den.music.cur', id); audio.removeAttribute('data-id'); if (play) start(); else { token++; try { audio.pause(); } catch (e) { /* ignore */ } S.playing = false; paint(); } }
-  function next(dir) { var i = S.tracks.indexOf(cur()); i = (i + (dir || 1) + S.tracks.length) % S.tracks.length; pick(S.tracks[i].id, true); }
-  audio.addEventListener('ended', function () { if (audio.getAttribute('data-id') && S.playing) next(1); });   // ignores the 0.1 s silent unlock clip
-  audio.addEventListener('error', function () { if (audio.getAttribute('data-id')) { S.playing = false; paint(); say('That file could not be played.'); } });
-  audio.addEventListener('pause', function () { if (!audio.ended && S.playing && document.visibilityState === 'visible' && !audio.seeking && token) { /* paused by the system (call, headphones): reflect it */ S.playing = false; paint(); } });
-  function meta() {
-    try {
-      if (!('mediaSession' in navigator)) return;
-      navigator.mediaSession.metadata = new window.MediaMetadata({ title: cur().name, artist: 'Den Collective' });
-      navigator.mediaSession.setActionHandler('play', start); navigator.mediaSession.setActionHandler('pause', stop);
-      navigator.mediaSession.setActionHandler('nexttrack', function () { next(1); }); navigator.mediaSession.setActionHandler('previoustrack', function () { next(-1); });
-    } catch (e) { /* optional */ }
-  }
-
-  /* ---------- first tap (the Enter button or any tap): lets the browser play audio, then resumes the music if it was on ---------- */
-  var silentUrl = '';
-  function silent() { if (silentUrl) return silentUrl; var n = 800, u = new Uint8Array(44 + n), dv = new DataView(u.buffer), w = function (o, t) { for (var i = 0; i < t.length; i++) u[o + i] = t.charCodeAt(i); }; w(0, 'RIFF'); dv.setUint32(4, 36 + n, true); w(8, 'WAVE'); w(12, 'fmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true); dv.setUint32(24, 8000, true); dv.setUint32(28, 8000, true); dv.setUint16(32, 1, true); dv.setUint16(34, 8, true); w(36, 'data'); dv.setUint32(40, n, true); for (var i = 0; i < n; i++) u[44 + i] = 128; silentUrl = URL.createObjectURL(new Blob([u], { type: 'audio/wav' })); return silentUrl; }
-  var armed = true;
-  function onFirst() {
-    if (!armed) return; armed = false;
-    ['pointerup', 'touchend', 'keydown', 'click'].forEach(function (ev) { window.removeEventListener(ev, onFirst, true); });
-    try { if (!audio.src) { audio.src = silent(); var p = audio.play(); if (p && p.catch) p.catch(function () { /* tried again on the next tap */ }); } } catch (e) { /* ignore */ }   // inside the tap: unlocks this element for later play() calls
-    if (S.want) setTimeout(function () { if (S.want && !S.playing) start(); }, 0);
-  }
-  ['pointerup', 'touchend', 'keydown', 'click'].forEach(function (ev) { window.addEventListener(ev, onFirst, { capture: true, passive: true }); });
-
-  /* ---------- adding songs ---------- */
-  function isAudio(f) { return /^audio\//.test(f.type) || /\.(mp3|wav|m4a|ogg|aac|flac)$/i.test(f.name); }
-  function addFiles(files) {
-    var list = Array.prototype.slice.call(files || []), added = [], skipped = 0, ups = S.tracks.filter(function (t) { return t.kind === 'up'; }).length;
-    var chain = Promise.resolve();
-    list.forEach(function (f) {
-      chain = chain.then(function () {
-        if (!isAudio(f) || f.size > MAX_BYTES || ups >= MAX_SONGS) { skipped++; return; }
-        var id = 'u-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name = f.name.replace(/\.[^.]+$/, '').slice(0, 60) || 'My song', blob = f.slice(0, f.size, f.type || (/\.wav$/i.test(f.name) ? 'audio/wav' : 'audio/mpeg'));
-        ups++; added.push({ id: id, name: name, blob: blob });
-        return tx('readwrite', function (st) { return st.put({ id: id, name: name, blob: blob, at: Date.now() }); }).catch(function () { /* still plays this visit */ });
-      });
-    });
-    return chain.then(function () {
-      if (added.length) { mkTracks(S.tracks.filter(function (t) { return t.kind === 'up'; }).map(function (t) { return t; }).concat(added)); pick(added[0].id, true); }
-      say(added.length ? (added.length === 1 ? 'Added "' + added[0].name + '".' : 'Added ' + added.length + ' songs.') + (skipped ? ' ' + skipped + ' skipped.' : '') : (skipped ? 'Only audio files up to 40 MB (max ' + MAX_SONGS + ' songs) can be added.' : ''));
-      paint();
-    });
-  }
-  function removeCur() {
-    var t = cur(); if (!t || t.kind !== 'up') return;
-    var wasOn = S.playing; try { if (t.url) URL.revokeObjectURL(t.url); } catch (e) { /* ignore */ }
-    tx('readwrite', function (st) { return st.delete(t.id); }).catch(function () { /* ignore */ });
-    var i = S.tracks.indexOf(t); mkTracks(S.tracks.filter(function (x) { return x.kind === 'up' && x !== t; }));
-    audio.removeAttribute('data-id'); pick(S.tracks[Math.min(i, S.tracks.length - 1)].id, wasOn); say('Song removed.');
-  }
-
-  /* ---------- widget (one in the signed-in menu, one in the guest menu; both show the same state) ---------- */
-  var views = [];
-  var I = { play: '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>', pause: '<svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>', next: '<svg viewBox="0 0 24 24"><path d="M6 5l9 7-9 7zM17 5h2v14h-2z"/></svg>', prev: '<svg viewBox="0 0 24 24"><path d="M18 5l-9 7 9 7zM5 5h2v14H5z"/></svg>', vol: '<svg viewBox="0 0 24 24"><path d="M3 10v4h4l5 4V6L7 10H3zm13.5 2a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z"/></svg>' };
-  function build(slot) {
-    var el = document.createElement('div'); el.className = 'dm'; el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'Background music');
-    el.innerHTML = '<div class="dm-top"><button type="button" class="dm-btn dm-play" aria-label="Play music"></button>' +
-      '<div class="dm-meta"><div class="dm-tl"><div class="dm-title" aria-live="polite"></div><span class="dm-eq" aria-hidden="true"><i></i><i></i><i></i></span></div>' +
-      '<div class="dm-bar" role="slider" tabindex="0" aria-label="Song progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div></div>' +
-      '<button type="button" class="dm-btn dm-prev" aria-label="Previous track">' + I.prev + '</button><button type="button" class="dm-btn dm-next" aria-label="Next track">' + I.next + '</button></div>' +
-      '<div class="dm-bot"><span class="dm-vi" aria-hidden="true">' + I.vol + '</span><input class="dm-vol" type="range" min="0" max="100" step="1" aria-label="Music volume" />' +
-      '<select class="dm-sel" aria-label="Playlist"></select><label class="dm-add" role="button" tabindex="0">+ Add Song<input type="file" accept="audio/mpeg,audio/wav,audio/x-wav,audio/*,.mp3,.wav" multiple hidden /></label><button type="button" class="dm-del" aria-label="Remove this song" title="Remove this song" hidden>&times;</button></div>' +
-      '<p class="dm-msg" role="status"></p>';
-    var r = { el: el, bar: el.querySelector('.dm-bar'), fill: el.querySelector('.dm-bar i'), play: el.querySelector('.dm-play'), title: el.querySelector('.dm-title'), vol: el.querySelector('.dm-vol'), sel: el.querySelector('.dm-sel'), file: el.querySelector('input[type=file]'), add: el.querySelector('.dm-add'), del: el.querySelector('.dm-del'), msg: el.querySelector('.dm-msg') };
-    r.play.addEventListener('click', toggle); el.querySelector('.dm-next').addEventListener('click', function () { next(1); }); el.querySelector('.dm-prev').addEventListener('click', function () { next(-1); });
-    function seekTo(e) { var b = r.bar.getBoundingClientRect(), p = Math.min(1, Math.max(0, (e.clientX - b.left) / (b.width || 1))); if (isFinite(audio.duration) && audio.duration > 0) { audio.currentTime = p * audio.duration; prog(); } }
-    r.bar.addEventListener('pointerdown', function (e) { seekTo(e); var mv = function (ev) { seekTo(ev); }, up = function () { document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up); }; document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up); });
-    r.bar.addEventListener('keydown', function (e) { if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && isFinite(audio.duration)) { e.preventDefault(); audio.currentTime = Math.max(0, Math.min(audio.duration, audio.currentTime + (e.key === 'ArrowRight' ? 5 : -5))); prog(); } });
-    (function () {                                                                                    // finger / pen: the knob follows the finger along the whole track, even if the drag starts a little off the knob or drifts up and down
-      var down = false, at = function (e) { var b = r.vol.getBoundingClientRect(); if (!b.width) return; var v = Math.max(0, Math.min(100, Math.round((e.clientX - b.left) / b.width * 100))); if (+r.vol.value !== v) { r.vol.value = v; r.vol.dispatchEvent(new Event('input', { bubbles: true })); } };
-      r.vol.addEventListener('pointerdown', function (e) { if (e.pointerType === 'mouse') return; down = true; try { r.vol.setPointerCapture(e.pointerId); } catch (x) {} at(e); });
-      r.vol.addEventListener('pointermove', function (e) { if (down) { at(e); e.preventDefault(); } });
-      var end = function () { down = false; }; r.vol.addEventListener('pointerup', end); r.vol.addEventListener('pointercancel', end); r.vol.addEventListener('lostpointercapture', end);
-    })();
-    r.vol.addEventListener('input', function () { S.vol = r.vol.value / 100; audio.volume = S.vol; views.forEach(function (v) { if (v !== r) v.vol.value = r.vol.value; }); ls.set('den.music.vol', String(S.vol)); });
-    r.sel.addEventListener('change', function () { pick(r.sel.value, true); });
-    r.file.addEventListener('change', function () { var f = r.file.files; addFiles(f).then(function () { r.file.value = ''; }); });
-    r.add.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); r.file.click(); } });
-    r.del.addEventListener('click', removeCur);
-    slot.appendChild(el); views.push(r); return r;
-  }
-  function prog() { var d = audio.duration, p = isFinite(d) && d > 0 ? Math.min(100, audio.currentTime / d * 100) : 0; views.forEach(function (r) { if (r.fill) { r.fill.style.width = p.toFixed(1) + '%'; r.bar.setAttribute('aria-valuenow', String(Math.round(p))); } }); }
-  ['timeupdate', 'loadedmetadata', 'emptied', 'durationchange'].forEach(function (ev) { audio.addEventListener(ev, prog); });
-  var lastKey = '';
-  function paint() {
-    var t = cur(); if (!t) return;
-    var key = S.tracks.map(function (x) { return x.id + x.name; }).join('|');
-    views.forEach(function (r) {
-      if (lastKey !== key || r.sel.options.length !== S.tracks.length) {
-        r.sel.textContent = '';
-        var g1 = document.createElement('optgroup'); g1.label = 'Chill / lofi'; var g2 = document.createElement('optgroup'); g2.label = 'My songs';
-        S.tracks.forEach(function (x) { var o = document.createElement('option'); o.value = x.id; o.textContent = x.name; (x.kind === 'up' ? g2 : g1).appendChild(o); });
-        r.sel.appendChild(g1); if (g2.children.length) r.sel.appendChild(g2);
-      }
-      r.sel.value = t.id; r.title.textContent = t.name; r.title.title = t.name;
-      r.play.innerHTML = S.playing ? I.pause : I.play; r.play.setAttribute('aria-label', S.playing ? 'Pause music' : 'Play music');
-      r.vol.value = Math.round(S.vol * 100); r.el.classList.toggle('dm-on', S.playing); r.del.hidden = t.kind !== 'up'; r.msg.textContent = S.msg;
-    });
-    lastKey = key;
-  }
-  function mount() {
-    ['dmSlotUser'].forEach(function (id) { var s = document.getElementById(id); if (s && !s.firstChild) build(s); });
-    paint();
-    /* the player belongs to signed-in accounts only: when the signed-out panel shows, pause it (UI preference only, no session data touched) */
-    try {
-      var au = document.getElementById('acctUser');
-      if (au && !au.__dmWatch) { au.__dmWatch = 1; new MutationObserver(function () { if (au.hidden && S.playing) stop(); }).observe(au, { attributes: true, attributeFilter: ['hidden'] }); }
-    } catch (e) { /* ignore */ }
-  }
-  mkTracks([]);
-  function boot() {
-    mount();
-    tx('readonly', function (st) { return st.getAll(); }).then(function (rows) {
-      rows = (rows || []).sort(function (a, b) { return (a.at || 0) - (b.at || 0); }); if (rows.length) { mkTracks(rows); paint(); }
-    }).catch(function () { /* no saved songs available: defaults only */ });
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
-  window.DenMusic = { play: start, pause: stop, next: next };
-})();
-</script>
 <style id="den-booth-css">
 .join-btn{position:absolute;z-index:6;left:18.5%;top:69.5%;width:26.5%;height:7.4%;display:flex;align-items:center;justify-content:center;padding:0 2%;box-sizing:border-box;background:var(--paper);color:var(--ink);border:var(--line,2px) solid var(--ink);border-radius:var(--r-sketch-2,12px);box-shadow:2px 3px 0 var(--blue);font-family:var(--font-hand);font-weight:600;font-size:4.2cqw;line-height:1;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:background-color .2s ease,transform .2s ease}
 @media (hover:hover) and (pointer:fine){.join-btn:hover{background:var(--blue-soft);transform:rotate(-1.2deg) scale(1.03)}}
@@ -21161,7 +20936,7 @@ html.reduce-motion #toolbar .tool > svg.icon, html.reduce-motion #tipBtn .tip-sv
   var whim = function () { return root.getAttribute('data-look') === 'whimsical'; };
   window.__whRest = 0;                                                     // the booth's permanent, slightly side-turned rest angle (every look); drag / scroll / spin turns add to it
   var bOn = function () { var l = root.getAttribute('data-look'); return l === 'whimsical' || l === 'modern'; };
-  var live = function () { return whim() && prefOn() && !(window.DenSfx && window.DenSfx.enabled && !window.DenSfx.enabled()); };
+  var live = function () { return false; };
   function ctx() {
     if (!AC) { try { var C = window.AudioContext || window.webkitAudioContext; AC = new C(); master = AC.createGain(); master.gain.value = .55; master.connect(AC.destination); } catch (e) { AC = null; } }
     if (AC && AC.state === 'suspended') { try { AC.resume(); } catch (e) { /* ignore */ } }
@@ -24990,7 +24765,7 @@ html[data-look="whimsical"][data-circus] #screen-capture .note-eye, html[data-lo
   function say(t) { var p = document.getElementById('circusPill'); if (!p) return; p.textContent = t; p.classList.add('on'); clearTimeout(say.t); say.t = setTimeout(function () { p.classList.remove('on'); }, 2400); }
   /* ---- sound (tiny Web Audio synth, no files): a snare drumroll, a swoosh and a bright "ta-da". Respects the app's own sound switch. ---- */
   var AC = null;
-  function audio() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = null; } } if (AC && AC.state === 'suspended') { try { AC.resume(); } catch (e) { /* ignore */ } } return AC; }
+  function audio() { return null; if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = null; } } if (AC && AC.state === 'suspended') { try { AC.resume(); } catch (e) { /* ignore */ } } return AC; }
   function sfxOn() { try { return localStorage.getItem('den.whim.sfx') !== 'off'; } catch (e) { return true; } }
   function noise(c, sec) { var n = Math.max(1, c.sampleRate * sec | 0), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); for (var i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; return b; }
   function tone(c, out, f, t0, len, vol, type) { var o = c.createOscillator(), g = c.createGain(); o.type = type || 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t0 + len); o.connect(g); g.connect(out); o.start(t0); o.stop(t0 + len + 0.05); }
@@ -31695,7 +31470,7 @@ p.textContent='Quality check: your latest strip is kept privately for 7 days so 
   /* short jingle (first bars of Jingle Bells, public domain), synthesized with Web Audio: no files, no servers */
   function jingle() {
     try {
-      var AC = window.AudioContext || window.webkitAudioContext; if (!AC || off) return;
+      return; var AC = window.AudioContext || window.webkitAudioContext; if (!AC || off) return;
       ac = ac || new AC(); if (ac.state === 'suspended') ac.resume().catch(function () {});
       var N = { E: 659.25, G: 783.99, C: 523.25, D: 587.33 }, seq = [['E', 1], ['E', 1], ['E', 2], ['E', 1], ['E', 1], ['E', 2], ['E', 1], ['G', 1], ['C', 1.5], ['D', .5], ['E', 3]], t = ac.currentTime + .08, beat = .27, i;
       var master = ac.createGain(); master.gain.value = .16; master.connect(ac.destination);
@@ -32232,6 +32007,7 @@ html:root body #screen-edit .edit-left .preview-card::before,html:root body #scr
     var h = left.clientHeight, sib = 0, kids = left.children, i, cs;
     for (i = 0; i < kids.length; i++) { if (kids[i].classList.contains('preview-wrap')) continue; cs = getComputedStyle(kids[i]); if (cs.display !== 'none') sib += kids[i].offsetHeight + 4; }
     var ar = (cv && cv.width && cv.height) ? cv.width / cv.height : 1 / 3;
+    if (document.querySelector('#screen-edit .pv-stack.pv-tri')) ar *= 3;
     return (h - sib - 2) * ar;
   }
   function apply() {
@@ -33753,5 +33529,49 @@ html body.ev-live #acctPanel#acctPanel:not([hidden]){position:fixed!important;in
 <style id="den-v610-cardhl">
 #screen-setup #lcSel{display:none!important}
 html:root body #screen-setup#screen-setup#screen-setup#screen-setup #layoutChoices .choice .choice-card.lc-hl{border-color:#9CD0FF!important;outline:2px solid #9CD0FF!important;outline-offset:3px!important;box-shadow:0 0 0 1px rgba(156,208,255,.25),0 0 22px 4px rgba(120,190,255,.40)!important}
+</style>
+<style id="den-v612-edit">
+#screen-edit #textField#textField{display:none!important}
+</style>
+<script id="den-v613-audio">
+/* The only two sounds: countdown tick and shutter. The audio context exists only around the camera and is closed on the way out. */
+(function () {
+  var S = window.DenSfx, C = window.AudioContext || window.webkitAudioContext, ctx = null;
+  if (!S) return;
+  var scr = function () { return document.body.dataset.screen; };
+  function close() { var c = ctx; ctx = null; if (c && c.state !== 'closed') { try { c.close().catch(function () {}); } catch (e) {} } }
+  function open() {   // must come from a touch or key on iOS
+    if (!C || !S.enabled() || (scr() !== 'setup' && scr() !== 'capture')) return;
+    try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; if (!ctx) ctx = new C(); if (ctx.state !== 'running') ctx.resume().catch(function () {}); } catch (e) {}
+  }
+  function play(dur, make) {
+    if (!ctx || ctx.state !== 'running' || !S.enabled() || document.hidden) return;
+    var t = ctx.currentTime + 0.005, src = make(t), g = ctx.createGain();
+    src.out.connect(g); g.connect(ctx.destination);
+    g.gain.setValueAtTime(src.vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    src.out.onended = function () { try { src.out.disconnect(); g.disconnect(); } catch (e) {} };
+    src.out.start(t); src.out.stop(t + dur);
+  }
+  Object.keys(S).forEach(function (k) { if (typeof S[k] === 'function' && k !== 'enabled' && k !== 'setEnabled') S[k] = function () {}; });
+  S.setEnabled = function (on) { try { localStorage.setItem('den.sound', on ? 'on' : 'off'); } catch (e) {} if (!on) close(); };
+  S.enabled = function () { try { return localStorage.getItem('den.sound') !== 'off'; } catch (e) { return true; } };
+  S.countTick = function (last) { play(0.09, function () { var o = ctx.createOscillator(); o.frequency.value = last ? 1320 : 990; return { out: o, vol: 0.3 }; }); };
+  S.shutter = function () {
+    play(0.14, function () {
+      var n = Math.round(ctx.sampleRate * 0.14), b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0);
+      for (var i = 0; i < n; i++) { var ms = i / ctx.sampleRate * 1000; d[i] = (Math.random() * 2 - 1) * (Math.exp(-ms / 8) + (ms > 70 ? 0.7 * Math.exp(-(ms - 70) / 10) : 0)); }
+      var s = ctx.createBufferSource(); s.buffer = b; return { out: s, vol: 0.55 };
+    });
+  };
+  ['pointerdown', 'touchend', 'keydown', 'click'].forEach(function (ev) { window.addEventListener(ev, open, { capture: true, passive: true }); });
+  new MutationObserver(function () { if (scr() !== 'setup' && scr() !== 'capture') close(); }).observe(document.body, { attributes: true, attributeFilter: ['data-screen'] });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) close(); });
+  window.addEventListener('pagehide', close);
+})();
+</script>
+<style id="den-v613-instant">
+html body :is(#screen-capture,#screen-edit)#screen-capture,html body #screen-edit#screen-edit,
+html body #screen-capture#screen-capture > *,html body #screen-edit#screen-edit > *,
+html body #screen-edit#screen-edit .edit-grid > *{animation:none!important;transition:none!important}
 </style>
 </body></html>
