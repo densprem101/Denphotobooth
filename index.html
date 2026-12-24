@@ -5023,7 +5023,7 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
       </div>
     </div>
     <div class="lv-view" id="lvView" hidden aria-live="off"></div>
-    <button type="button" class="lv-swap" id="lvSwap" hidden aria-pressed="false" aria-haspopup="menu" aria-expanded="false" aria-label="Choose what to preview: Photos, GIF or Flipbook"><span class="lv-card lv-b"><img id="lvThumbB" alt="" draggable="false"></span><span class="lv-card lv-a"><img id="lvThumbA" alt="" draggable="false"></span><b class="lv-badge" id="lvBadge">Photos</b></button>
+    <button type="button" class="lv-swap" id="lvSwap" hidden aria-pressed="false" aria-haspopup="menu" aria-expanded="false" aria-label="Choose what to preview: Photos or GIF"><span class="lv-card lv-b"><img id="lvThumbB" alt="" draggable="false"></span><span class="lv-card lv-a"><img id="lvThumbA" alt="" draggable="false"></span><b class="lv-badge" id="lvBadge">Photos</b></button>
     <div id="lvMenu" role="menu" aria-label="Preview" hidden><button type="button" role="menuitemradio" data-m="photo" aria-checked="true">Photos</button><button type="button" role="menuitemradio" data-m="gif" aria-checked="false">GIF</button><button type="button" role="menuitemradio" data-m="flip" aria-checked="false">Flipbook<small></small></button></div>
   </section>
 </main>
@@ -6908,7 +6908,7 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
 
     // Live Photo: fixed and always on (there is deliberately no switch). Each shot buffers its last countdown second + afterMs;
     // export then builds ONE Live Photo Strip video (all shots animating inside the finished strip), played `loops` times.
-    live: { fps: 15, frameWidth: 480, afterMs: 800, dpi: 200, gifMs: 3500 },   // exported as one looping animated GIF, 3-4 s
+    live: { fps: 8, frameWidth: 400, afterMs: 800, keepMs: 4500, minMs: 4200, dpi: 200, gifMs: 4500 },   // exported as one looping animated GIF, 3-4 s
 
     // Export sheet: two identical strips side by side (2 x 6 in strips -> a print-ready 4 x 6 in sheet). The on-site preview stays one strip.
     // gapIn: blank paper between the strips (0 = touching, with a dashed cut guide); bg shows through any gap.
@@ -8118,10 +8118,21 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
       drawCover(c.getContext('2d'), ...camArgs(v), 0, 0, w2, h2, camMirror(), state.camZoom || 1);
       frames.push(c);
     };
-    grab();
-    const timer = setInterval(grab, 1000 / L.fps);
+    /* v629: rolling 4.5 s window on a requestAnimationFrame clock; a late tick is caught up so playback keeps real time */
+    const step = 1000 / L.fps, max = Math.round(L.keepMs / step); let last = performance.now(), acc = 0, raf = 0;
+    const trim = () => { if (frames.length > max) frames.splice(0, frames.length - max); };
+    const tick = (now) => {
+      acc += Math.min(500, Math.max(0, now - last)); last = now;
+      if (acc >= step && v.videoWidth) {
+        grab(); acc -= step;
+        while (acc >= step) { const p = frames[frames.length - 1], c = document.createElement('canvas'); c.width = p.width; c.height = p.height; c.getContext('2d').drawImage(p, 0, 0); frames.push(c); acc -= step; }
+        trim();
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    grab(); raf = requestAnimationFrame(tick);
     $('viewfinder').classList.add('is-rec');
-    return { stop() { clearInterval(timer); $('viewfinder').classList.remove('is-rec'); return frames; } };
+    return { stop() { cancelAnimationFrame(raf); $('viewfinder').classList.remove('is-rec'); return frames; } };
   }
 
   /** Classic photo-booth sheet: the same finished strip twice, side by side (export only, static and live). */
@@ -8268,7 +8279,8 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
       const g = geometry(currentLayout(), ldpi), bo = ldBdOn(currentLayout()) ? { W: g.W * LD_SX, H: g.H * LD_SY } : g, W = Math.round(bo.W / 2) * 2, H = Math.round(bo.H / 2) * 2;
       const steps = Math.max(...state.photos.map((p) => (p && p.frames ? p.frames.length : 1)));
       const work = document.createElement('canvas'), seq = [];
-      const poses = steps <= 5 ? Array.from({ length: steps }, (_, i) => i) : [0, 1, 2, 3, 4].map((j) => Math.round(j * (steps - 1) / 4));
+      const cap = (navigator.hardwareConcurrency || 4) <= 4 ? 24 : 36, nP = Math.min(steps, cap);   /* v627: enough poses for smooth motion */
+      const poses = Array.from({ length: nP }, (_, i) => Math.round(i * (steps - 1) / Math.max(1, nP - 1)));
       for (const k of poses) {                                  // pre-render each pose
         const photos = state.photos.map((p, i) => p && (p.frames
           ? { id: `live${i}-${k}${panOk(p.pan) ? '~' + panKey(p.pan) : ''}`, canvas: panCanvas(p.frames[Math.min(k, p.frames.length - 1)], p.pan) } : adjPhoto({ id: p.id, canvas: p.canvas, pan: p.pan })));
@@ -8290,8 +8302,8 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
         return sx.getImageData(0, 0, SW, FH).data;
       };
       // playback order: forward, then back (a boomerang), so one loop lasts 3-4 seconds
-      let order = seq.map((_, i) => i); for (let i = seq.length - 2; i >= 1; i--) order.push(i);
-      const delay = Math.round(50 / GIF_SPD[gifSpeedIdx()]);   // centiseconds per frame: Normal 500 ms, Slow 1000, Fast 330, Faster 250
+      let order = seq.map((_, i) => i);   /* v629: plays forward and loops */
+      const delay = Math.max(4, Math.round(steps * 100 / CONFIG.live.fps / nP / GIF_SPD[gifSpeedIdx()]));   /* v627: centiseconds; Normal = the real time the burst took */   // centiseconds per frame: Normal 500 ms, Slow 1000, Fast 330, Faster 250
       // one shared 255-colour palette for the whole animation
       const hist = new Uint32Array(32768), every = Math.max(1, Math.ceil(seq.length / 10));
       const dyn = new Uint8Array(N); let d0 = null;
@@ -8330,6 +8342,25 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
     } catch (e) { /* the static strip still exports on its own */ }
   }
   /** v618 FLIPBOOK: about 10 s of key photo frames from the whole session, in the same strip / template / filter as the sheet. Kept in memory only, like the live GIF. */
+  /** Standalone FLIPBOOK: 6x4 print of one frame, the burst photos and their GIF. */
+  async function flipDeliver(shots, clip) {
+    const f = getFilter(state.filterId), mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+    new Set(shots.concat(clip)).forEach((c) => applyFilter(c.getContext('2d', { willReadFrequently: true }), c.width, c.height, f));
+    const W = 480, H = 320, pix = (c) => { const g = mk(W, H).getContext('2d', { willReadFrequently: true }); g.drawImage(c, 0, 0, W, H); return g.getImageData(0, 0, W, H).data; };
+    const hist = new Uint32Array(32768); clip.filter((c, i) => i % 5 === 0).map(pix).forEach((d) => { for (let i = 0; i < d.length; i += 4) hist[((d[i] >> 3) << 10) | ((d[i + 1] >> 3) << 5) | (d[i + 2] >> 3)]++; });
+    const { pal, lut } = gifPalette(hist), gif = gifBuilder(W, H, pal);
+    for (let k = 0; k < clip.length; k++) {   // one frame in memory at a time, so phones don't choke
+      const idx = new Uint8Array(W * H); gifQuant(pix(clip[k]), W, H, lut, idx); gif.add(0, 0, W, H, idx, Math.max(4, Math.round(10 / GIF_SPD[gifSpeedIdx()])));
+      if (k % 5 === 4) await sleep(0);
+    }
+    const out = mk(1800, 1200), x = out.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 1800, 1200);
+    x.drawImage(shots[Math.floor(shots.length / 2)], 90, 60, 1620, 1080);
+    x.fillStyle = '#062B4D'; x.font = '600 34px sans-serif'; x.textAlign = 'center'; x.fillText('5 seconds of you', 900, 1180);
+    const blob = await new Promise((r) => out.toBlob(r, 'image/png'));
+    state.lockedTpl = null; tlSave(); state.photos = shots.map((c, i) => ({ id: 'fb' + Date.now() + i, canvas: c, wide: c, thumb: c.toDataURL('image/jpeg', 0.6), frames: null, raws: [] }));
+    state.sessionId = null;
+    await enterResult({ c: out, blob, dpi: 300, live: gif.finish() });
+  }
   async function buildFlipbook() {
     const token = ++state.flipToken, L = CONFIG.live, ldpi = Math.min(260, 780 / (currentLayout().widthIn || CONFIG.strip.widthIn), 1500 / (currentLayout().heightIn || CONFIG.strip.heightIn));   /* v565: higher GIF resolution so the template art stays crisp */
     state.flipBlob = null;
@@ -8890,11 +8921,12 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
         state.activeSlot = idx;
         renderSlots(); updateCaptureUI();
         live = null;
-        const ok = await countdown(state.delay, () => { live = startLive(idx); });   // clip starts 1s before the shutter
+        live = startLive(idx);                                       // buffer runs through the whole countdown
+        const ok = await countdown(state.delay, () => { if (!live) live = startLive(idx); });
         if (!ok) { if (live) live.stop(); break; }
         await fireFlash(idx);
         if (live) {
-          await sleep(CONFIG.live.afterMs);
+          await sleep(Math.max(CONFIG.live.afterMs, CONFIG.live.minMs - (state.delay || 0) * 1000));
           const frames = live.stop(); live = null;
           const p = state.photos[idx];
           if (p && frames.length && !p.online && !(p.frames && p.frames.__duo)) p.frames = frames;
@@ -11685,13 +11717,12 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
       lv.on = true; lv.mode = mode; v.hidden = false; sc.classList.add('lv-on'); lvPlaceView();
       if (lv.el && lv.el.play) { try { const pr = lv.el.play(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) { /* ignore */ } }
     }
-    b.setAttribute('aria-pressed', 'false'); b.setAttribute('aria-label', 'Choose what to preview: Photos, GIF or Flipbook'); $('lvBadge').textContent = LV_NAME[mode];
+    b.setAttribute('aria-pressed', 'false'); b.setAttribute('aria-label', 'Choose what to preview: Photos or GIF'); $('lvBadge').textContent = LV_NAME[mode];
     lvMenu(false);
   }
   function lvMenu(open) {
     const m = $('lvMenu'); if (!m) return; const want = open === undefined ? m.hidden : open;
-    if (want) { m.querySelector('[data-m="gif"]').disabled = !state.liveBlob; m.querySelector('[data-m="flip"]').disabled = !state.flipBlob;
-      m.querySelector('[data-m="flip"] small').textContent = state.flipBlob ? '' : (state.flipPromise ? ' (preparing…)' : ' (not available)');
+    if (want) { m.querySelector('[data-m="gif"]').disabled = !state.liveBlob;
       m.querySelectorAll('button').forEach((x) => x.setAttribute('aria-checked', String((lv.mode || 'photo') === x.dataset.m)));
       const sw = $('lvSwap').getBoundingClientRect(); m.style.left = Math.max(8, sw.left) + 'px'; m.style.bottom = Math.round(innerHeight - sw.top + 8) + 'px'; }
     m.hidden = !want; $('lvSwap').setAttribute('aria-expanded', String(want));
@@ -11735,14 +11766,14 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
       const R = pre && pre.c && pre.blob ? pre : await renderStripSafe(), c = R.c, blob = R.blob;
       if (state.finalUrl) URL.revokeObjectURL(state.finalUrl);
       state.finalBlob = blob;                          // single strip: preview + print only
-      let sheet = null; try { sheet = await makeSheetBlob(c, R.dpi); } catch (e) { sheet = null; }
+      let sheet = null; try { sheet = R.live ? null : await makeSheetBlob(c, R.dpi); } catch (e) { sheet = null; }
       try { state.sheetN = sheet ? sheetCount() : 1; } catch (e) { state.sheetN = 1; }   // v553: how many strips the saved / shared sheet holds; Print follows exactly this
       state.sheetBlob = sheet || blob;   // 2x6 strips: double-strip sheet; every other size: the single image. This is what Download / Share / Airdrop send
       state.finalUrl = URL.createObjectURL(blob);
       state.bundle = null; state.exportBase = stripFilename().replace(/\.png$/, '');
       state.assetsPromise = null; state.shareBufP = null; if (!state.sessionId) { const r8 = crypto.getRandomValues(new Uint8Array(12)); state.sessionId = 's' + [...r8].map((v) => v.toString(16).padStart(2, '0')).join(''); }
-      try { state.livePromise = Promise.resolve(buildLiveStrip()).catch(() => null); } catch (e) { state.livePromise = null; }
-      try { state.flipBlob = null; state.flipToken++; state.flipPromise = Promise.resolve(state.livePromise).then(() => buildFlipbook()).catch(() => null); } catch (e) { state.flipPromise = null; }   // one after the other, so the GIF is never slowed down   // hidden: never shown on this screen, only exported; can never block the result
+      try { state.livePromise = R.live ? Promise.resolve().then(() => { state.liveBlob = R.live; state.liveExt = 'gif'; return R.live; }) : Promise.resolve(buildLiveStrip()).catch(() => null); } catch (e) { state.livePromise = null; }
+      state.flipBlob = null; state.flipPromise = null;
       try { autoSavePhoto(); } catch (e) { /* a failed archive copy must never fail the strip */ }
 
       const img = $('stripImg');
@@ -16331,7 +16362,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
       try { const t = CONFIG.templates.find((q) => q.id === id); if (t && t.custom && t.img && templateFits(t, L)) { out.kind = 'custom'; out.slots = customSlots(t, L, g).slots.map((q, k) => ({ x: q.x, y: q.y, w: q.w, h: q.h, rot: (q.r || 0) * Math.PI / 180, rad: 0, p: q.p != null ? q.p : k })); } } catch (e) { /* fall back to the layout frames */ }
       out.bg = L.bg || null; return out;
     }, deliverStrip: async (c, n) => { const lid = n >= 4 ? 'oh4' : 'oh3', L = CONFIG.layouts.find((l) => l.id === lid); state.lockedTpl = null; tlSave(); state.layoutId = lid; state.photos = state.photos || []; const blob = await new Promise((r) => c.toBlob(r, 'image/png')); if (!blob) throw new Error('strip'); await enterResult({ c, blob, dpi: Math.max(48, Math.round(c.width / L.widthIn)) }); return state.screen === 'result'; }, state, show, toast, runSequence, enterEdit, swapPhoto, redo, schedulePreview, syncStickerUI, tplList, tplThumb, tplStart, tplGroups, layoutCount: (lid) => { const L = CONFIG.layouts.find((l) => l.id === lid); return L ? L.count : 0; }, tplSig, commList, commRefresh, evOptions, evLayoutOn };
-  Object.assign(window.__denApp, { enterCapture, enterResult, stopCamera, syncSetupForm, rvOpen, rvClose, renderSlots, updateCaptureUI });
+  Object.assign(window.__denApp, { enterCapture, enterResult, stopCamera, syncSetupForm, flipDeliver, rvOpen, rvClose, renderSlots, updateCaptureUI });
   setTimeout(() => { commRefresh(true); }, 1500); window.addEventListener('online', () => { commRefresh(true); });   // the only door between the booth and the online-booth module
 
   function initExtras() {
@@ -17347,7 +17378,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && !$('wsEd').hidden) render(); });
     { /* v574: host menu, shown only while an event is launched. Items reuse the existing menu handlers; the host PIN (if set) is asked first. */
       const hm = document.createElement('div'); hm.id = 'hostMenu';
-      const items = [['Camera &amp; Capture Settings', 'menuCamera'], ['Photo Archive', 'menuPhotos', 1], ['Event Name &amp; Details', 'menuEventName'], ['Welcome Screen', 'menuWelcome'], ['Print Settings', 'menuPrint'], ['Print Animation', 'menuPrintAnim', 2], ['Templates', 'menuTemplates', 1], ['Layouts', 'menuLayouts', 1], ['Owner Panel', 'menuOwner'], ['End Event', 'end']];
+      const items = [['Camera &amp; Capture Settings', 'menuCamera'], ['Photo Archive', 'menuPhotos', 1], ['Event Name &amp; Details', 'menuEventName'], ['Welcome Screen', 'menuWelcome'], ['Print Settings', 'menuPrint'], ['Print Animation', 'menuPrintAnim', 2], ['Templates', 'menuTemplates', 1], ['Layouts', 'menuLayouts', 1], ['Owner Panel', 'menuOwner'], ['Session Code Gate', 'menuSessionCode'], ['End Event', 'end']];
       hm.innerHTML = '<button type="button" class="hm-t" aria-haspopup="true" aria-expanded="false" aria-label="Host menu"><svg class="hm-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="hm-l" hidden>' + items.map((i) => '<button type="button" data-k="' + i[1] + '" data-m="' + (i[2] || 0) + '">' + i[0] + '</button>').join('') + '</div>';
       document.body.appendChild(hm);
       const t = hm.firstChild, l = hm.lastChild, end = l.lastChild;
@@ -17358,7 +17389,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
       t.addEventListener('click', (e) => { e.stopPropagation(); show(l.hidden); });
       l.addEventListener('click', (e) => {
         e.stopPropagation(); const b = e.target.closest('button'); if (!b || !ev.launched) return; const k = b.dataset.k;
-        if (k === 'end') { if (!PIN_OK(ev.pin) && !b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Tap again to end'; return; } show(false); gate(endEvent, 'Enter the host PIN to end the event.'); return; }
+        if (k === 'end') { show(false); gate(endEvent, 'Enter the host PIN to end the event.'); return; }
         show(false);
         gate(() => { if (b.dataset.m !== '0') menuOpen(); if (b.dataset.m !== '2') { const m = $(k); if (m) m.click(); const v = k === 'menuTemplates' ? $('templatesView') : k === 'menuLayouts' ? $('layoutsView') : null; if (v && v.hidden) toast('Sign in to open this. Your event is still running.'); } }, 'Enter the host PIN to open host settings.');
       });
@@ -23834,7 +23865,7 @@ html.reduce-motion .ln-evn { width: 20ch; } html.reduce-motion .ln-gif svg:first
       card('Stickers and hand-drawn flair', 'Doodle stars, blue swirls, ink sparkles and more. Place them anywhere on your strip.', 'stk') +
       card('Templates and frames', 'Start from a ready-made look. Free accounts keep 3 templates, Den+ keeps as many as you like.', 'tpl') +
       card('Live photo and GIF', 'Your shots turn into a looping GIF you can save and share, as well as the still strip.', 'gif') +
-      card('Flipbook (about 10 seconds)', 'Every standard photo session also makes a Flipbook: about 10 seconds of key photo frames from your whole shoot, in your template with your filter on. On the final page, tap the preview at the bottom left and choose Photos, GIF or Flipbook. It is saved with your downloads.', 'gif') +
+      card('FLIPBOOK (6x4, 1 frame)', '5 seconds of you. A separate template on Set up your layout and Templates / layouts: the camera records a 10-second burst with your filter (10 burst photos, one per second), then you get a 6x4 print, the burst photos and a GIF. There is no Editing page.', 'gif') +
       '</div><h4 class="ln-sub">Sharing and keeping</h4><div class="ln-grid">' +
       card('QR share and cloud sync', 'A Den+ exclusive. QR code generation and real-time cloud sync only work once you launch an event from the welcome screen, a core Den+ capability. Guests then scan the QR to open their photos on their own phone, and the event syncs to the cloud as it runs.', 'qr', null, 'Den+ Exclusive') +
       card('Download and print', 'Saving the strip is free. Print Setup, with advanced paper sizing, margins and alignment for your printer, is a Den+ feature.', 'print', null, 'Print Setup is Den+') +
@@ -34000,6 +34031,68 @@ html body #lvMenu#lvMenu button{-webkit-text-fill-color:#fff!important}
 html body #lvMenu#lvMenu button[aria-checked="true"]{-webkit-text-fill-color:#17191d!important}
 html body:is([data-screen="result"]) #screen-result#screen-result .lv-swap .lv-badge{background:#031221!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border:1.5px solid #fff!important;z-index:5}
 }</style>
+<style id="den-v625-event">
+html body #scBuild :is(button,input),html body #hostMenu button{touch-action:manipulation!important;pointer-events:auto;min-height:44px}
+html body #scBuild .sc-top{gap:10px;padding-top:max(12px,env(safe-area-inset-top,0px));padding-right:max(12px,env(safe-area-inset-right,0px))}
+html body #scBuild .sc-top b{flex:1;min-width:0;text-align:center}
+html body #scBuild #scGo[hidden]{display:none}
+html body #scBuild :is(#scT1,#scT2){display:block;width:100%;box-sizing:border-box;border:2px solid;border-radius:12px;padding:8px 12px;font:600 17px inherit}
+html body #hostMenu#hostMenu .hm-l button[data-k="end"]{background:#B00020!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border:2px solid #fff!important;outline:1px solid #B00020;font-weight:800;text-shadow:none!important;opacity:1!important}
+</style>
+<style id="den-v626-flip">
+.fb-card{display:flex;align-items:center;gap:12px;margin:8px auto;padding:8px 14px;min-height:56px;width:min(92%,420px);box-sizing:border-box;border:2px solid #6F9FD8;border-radius:14px;background:#0B0F17;color:#fff;font:700 15px/1.3 sans-serif;text-align:left;touch-action:manipulation;cursor:pointer;flex:none}
+.fb-card i{flex:none;width:60px;aspect-ratio:6/4;border:4px solid #fff;border-radius:4px;background:#6F9FD8}
+.fb-card span{color:#fff!important;-webkit-text-fill-color:#fff!important}
+#fb{position:fixed;left:0;top:0;width:100%;height:100dvh;box-sizing:border-box;z-index:9400;background:#05070B;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:max(12px,env(safe-area-inset-top,0px)) 12px max(12px,env(safe-area-inset-bottom,0px))}
+#fb[hidden]{display:none}
+#fb video{width:min(100%,calc((100dvh - 190px) * 1.5));aspect-ratio:6/4;object-fit:cover;transform:scaleX(-1);background:#000;border-radius:12px}
+#fb p{margin:0;color:#fff;font:600 16px sans-serif}
+#fb button{min-height:48px;padding:0 24px;border:2px solid #6F9FD8;border-radius:12px;background:#17202E;color:#fff;font:700 16px sans-serif;touch-action:manipulation}
+</style>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id); let stream = null, run = 0;
+  document.body.insertAdjacentHTML('beforeend', '<div id="fb" hidden role="dialog" aria-modal="true" aria-label="FLIPBOOK"><p id="fbMsg"></p><video autoplay muted playsinline></video><div><button type="button" id="fbGo">Start burst</button> <button type="button" id="fbX">Close</button></div></div>');
+  const v = $('fb').querySelector('video'), msg = $('fbMsg');
+  function close() { run++; if (stream) stream.getTracks().forEach((t) => t.stop()); stream = null; v.srcObject = null; $('fb').hidden = true; }
+  async function open() {
+    const my = ++run; $('fb').hidden = false; $('fbGo').disabled = true; msg.textContent = 'FLIPBOOK · 5 seconds of you';
+    try { const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1620 }, height: { ideal: 1080 } }, audio: false }); if (my !== run) return s.getTracks().forEach((t) => t.stop()); stream = s; v.srcObject = s; await v.play(); $('fbGo').disabled = false; }
+    catch (e) { msg.textContent = 'Camera unavailable. Allow camera access and try again.'; }
+  }
+  $('fbX').onclick = close;
+  $('fbGo').onclick = async () => {
+    const my = run, shots = [], clip = [], N = 100; $('fbGo').disabled = true;
+    const grab = (W, H) => {
+      const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d', { willReadFrequently: true });
+      const k = Math.max(W / v.videoWidth, H / v.videoHeight), w = v.videoWidth * k, h = v.videoHeight * k;
+      x.translate(W, 0); x.scale(-1, 1); x.drawImage(v, (W - w) / 2, (H - h) / 2, w, h); x.setTransform(1, 0, 0, 1, 0, 0); return c;
+    };
+    await new Promise((done) => {                       // rAF clock: a late frame is caught up, so 4.5 s stays 4.5 s
+      const t0 = performance.now();
+      const tick = (now) => {
+        if (my !== run || !v.videoWidth) return done();
+        const due = Math.min(N, Math.floor((now - t0) / 100) + 1);
+        if (due > clip.length) {
+          const small = grab(480, 320); while (clip.length < due) clip.push(small);
+          if (shots.length < 10 && clip.length > shots.length * 10) shots.push(grab(1620, 1080));
+          msg.textContent = 'Recording… ' + Math.ceil((N - clip.length) / 10) + ' s';
+        }
+        if (clip.length < N) requestAnimationFrame(tick); else done();
+      };
+      requestAnimationFrame(tick);
+    });
+    if (my !== run || clip.length < N) return;
+    msg.textContent = 'Making your flipbook…';
+    try { await window.__denApp.flipDeliver(shots, clip); close(); } catch (e) { msg.textContent = 'Could not make the flipbook. Close and try again.'; }
+  };
+  ['screen-setup', 'templatesView'].forEach((id) => {
+    const host = $(id); if (!host) return;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'fb-card'; b.innerHTML = '<i></i><span>FLIPBOOK · 6x4 · 1 frame<br>5 seconds of you</span>'; b.onclick = open;
+    const t = id === 'screen-setup' && $('layoutChoices'); if (t) t.closest('.lc') ? t.closest(".lc").after(b) : t.after(b); else host.prepend(b);
+  });
+})();
+</script>
 </body></html>
 
 <style id="den-session-css">
@@ -34045,17 +34138,20 @@ body:has(.sc:not([hidden])) #den-xmas,body:has(.sc:not([hidden])) #xmasPop{displ
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* kept in memory */ } };
   const pad = (n) => String(n).padStart(2, '0'), key = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
   const at = (k, end) => { const a = k.split('-').map(Number); return end ? new Date(a[0], a[1] - 1, a[2], 23, 59, 59, 999).getTime() : new Date(a[0], a[1] - 1, a[2]).getTime(); };
-  const nice = (t) => new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+  const nice = (t) => new Date(t).toLocaleString(undefined, { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+  const ts = (k, hm) => { const a = k.split('-').map(Number), t = String(hm).split(':').map(Number); return new Date(a[0], a[1] - 1, a[2], t[0], t[1]).getTime(); };
+  const hhmm = (t) => pad(new Date(t).getHours()) + ':' + pad(new Date(t).getMinutes());
+  const REPLACED = 'This code has been replaced by a newer event code.';
 
   document.body.insertAdjacentHTML('beforeend',
     '<div class="sc" id="scBuild" hidden role="dialog" aria-modal="true" aria-label="Session code builder">' +
-    '<div class="sc-top"><button type="button" id="scBack">&larr; Back</button><b>Session code and event QR</b><button type="button" id="scX" aria-label="Close">&times;</button></div>' +
+    '<div class="sc-top"><button type="button" id="scBack">&larr; Back</button><b>Session code and event QR</b><button type="button" class="pri" id="scGo" hidden>Launch gate code</button><button type="button" id="scX" aria-label="Close">&times;</button></div>' +
     '<div class="sc-cam"><video autoplay muted playsinline></video><button type="button" id="scMir">Mirror camera: off</button></div>' +
     '<div class="sc-side"><label>Event name / title<input id="scTitle" maxlength="60"></label>' +
-    '<button type="button" id="scStart"></button><button type="button" id="scEnd"></button>' +
+    '<button type="button" id="scStart"></button><label>Start Time<input type="time" id="scT1" value="00:00"></label><button type="button" id="scEnd"></button><label>End Time<input type="time" id="scT2" value="23:59"></label>' +
     '<button type="button" class="pri" id="scGen">Generate QR Code &amp; Session Code</button><p class="sc-msg" id="scBMsg" role="status"></p>' +
     '<canvas id="scQr" width="2048" height="2400" hidden></canvas><div class="sc-code" id="scCode"></div>' +
-    '<button type="button" id="scDl" hidden>Download High-Res QR</button><button type="button" class="pri" id="scGo" hidden>Launch code gate</button></div>' +
+    '<button type="button" id="scDl" hidden>Download High-Res QR</button></div>' +
     '<div id="scCal" hidden><div class="sc-nav"><b id="scCalH"></b><button type="button" id="scCalX">Done</button></div>' +
     '<div class="sc-nav"><button type="button" id="scPrev" aria-label="Previous month">&lsaquo;</button><span id="scMonth"></span><button type="button" id="scNext" aria-label="Next month">&rsaquo;</button></div><div id="scDays"></div></div></div>' +
     '<div class="sc" id="scGate" hidden role="region" aria-label="Enter session code">' +
@@ -34115,7 +34211,8 @@ body:has(.sc:not([hidden])) #den-xmas,body:has(.sc:not([hidden])) #xmasPop{displ
   /* ---- validation: server (D1) first, this device's records when unreachable ---- */
   async function check(code) {
     const rec = st.codes.find((r) => r.code === code);
-    if (!rec) return { status: 'invalid' };                       // only codes made on this booth open it
+    if (!rec) return { status: 'invalid' };
+    if (rec.revoked) return { status: 'replaced' };                       // only codes made on this booth open it
     const now = Date.now(), local = { status: now < rec.starts ? 'not_started' : now > rec.ends ? 'expired' : 'ok', starts: rec.starts, ends: rec.ends, title: rec.title };
     if (!rec.synced) return local;
     const c = new AbortController(), t = setTimeout(() => c.abort(), 4000);
@@ -34129,7 +34226,8 @@ body:has(.sc:not([hidden])) #den-xmas,body:has(.sc:not([hidden])) #xmasPop{displ
     try {
       const r = await check(code);
       if (!gateActive()) return;
-      if (r.status === 'not_started') msg.textContent = 'This code starts on ' + nice(r.starts) + '.';
+      if (r.status === 'replaced') msg.textContent = REPLACED;
+      else if (r.status === 'not_started') msg.textContent = 'This code starts on ' + nice(r.starts) + '.';
       else if (r.status === 'expired') msg.textContent = 'This code expired on ' + nice(r.ends) + '.';
       else if (r.status !== 'ok') msg.textContent = 'That code is not valid. Check it and try again.';
       else {
@@ -34190,19 +34288,23 @@ body:has(.sc:not([hidden])) #den-xmas,body:has(.sc:not([hidden])) #xmasPop{displ
   async function generate() {
     const title = $('scTitle').value.trim(), msg = $('scBMsg');
     if (!title) { msg.textContent = 'Enter an event name first.'; return; }
-    if (end < start || at(end, true) < Date.now()) { msg.textContent = 'Choose an End Date on or after the Start Date and today.'; return; }
+    const t1 = $('scT1').value, t2 = $('scT2').value;
+    if (!t1 || !t2) { msg.textContent = 'Choose a Start Time and an End Time.'; return; }
+    if (ts(end, t2) <= ts(start, t1)) { msg.textContent = 'The end date and time must be after the start date and time.'; return; }
+    if (ts(end, t2) <= Date.now()) { msg.textContent = 'The end date and time has already passed.'; return; }
     $('scGen').disabled = true; msg.textContent = 'Generating…';
-    const r = { title, starts: at(start), ends: at(end, true), synced: false }, c = new AbortController(), t = setTimeout(() => c.abort(), 6000);
+    const r = { title, starts: ts(start, t1), ends: ts(end, t2), synced: false }, c = new AbortController(), t = setTimeout(() => c.abort(), 6000);
     try { const res = await fetch('/api/session-code', { method: 'POST', credentials: 'same-origin', signal: c.signal, headers: { 'content-type': 'application/json', 'X-Den-Cloud': '1' }, body: JSON.stringify(r) }); const j = await res.json(); if (res.ok && /^[A-Z0-9]{6}$/.test(j.code)) { r.code = j.code; r.synced = true; } } catch (e) { /* local fallback */ }
     clearTimeout(t);
     while (!r.code) { const n = newCode(); if (!st.codes.some((x) => x.code === n)) r.code = n; }
+    st.codes.forEach((x) => { if (x.title.toLowerCase() === title.toLowerCase()) x.revoked = true; });
     st.codes = st.codes.filter((x) => x.ends >= Date.now()).concat(r).slice(-50); st.last = r; save(); draw(r);
     msg.textContent = r.synced ? 'Saved online. Valid through ' + nice(r.ends) + '.' : 'Saved on this device only (server unreachable). Works on this booth through ' + nice(r.ends) + '.';
     $('scGen').disabled = false;
   }
   function open() {
     stale(); const r = st.last;
-    if (r && r.ends >= Date.now()) { $('scTitle').value = r.title; start = key(new Date(r.starts)); end = key(new Date(r.ends)); draw(r); }
+    if (r && r.ends >= Date.now()) { $('scTitle').value = r.title; start = key(new Date(r.starts)); end = key(new Date(r.ends)); $('scT1').value = hhmm(r.starts); $('scT2').value = hhmm(r.ends); draw(r); }
     else { start = end = key(new Date()); }
     labels(); $('scMir').textContent = 'Mirror camera: ' + (st.mirror ? 'on' : 'off'); $('scCal').hidden = true; $('scBuild').hidden = false; light(); camera(); $('scBack').focus();
   }
@@ -34210,7 +34312,7 @@ body:has(.sc:not([hidden])) #den-xmas,body:has(.sc:not([hidden])) #xmasPop{displ
   $('scBack').onclick = $('scX').onclick = close;
   $('scBuild').onkeydown = (e) => { if (e.key === 'Escape') { if ($('scCal').hidden) close(); else $('scCal').hidden = true; } };
   $('scMir').onclick = () => { st.mirror = !st.mirror; save(); $('scMir').textContent = 'Mirror camera: ' + (st.mirror ? 'on' : 'off'); camera(); };
-  $('scTitle').oninput = stale;
+  $('scTitle').oninput = $('scT1').oninput = $('scT2').oninput = stale;
   ['start', 'end'].forEach((w) => { $(w === 'start' ? 'scStart' : 'scEnd').onclick = () => { pick = w; month = new Date(at(w === 'start' ? start : end)); month.setDate(1); $('scCal').hidden = false; calendar(); }; });
   $('scCalX').onclick = () => { $('scCal').hidden = true; };
   $('scPrev').onclick = () => { month.setMonth(month.getMonth() - 1); calendar(); };
@@ -34226,7 +34328,7 @@ body:has(.sc:not([hidden])) #den-xmas,body:has(.sc:not([hidden])) #xmasPop{displ
     const set = (q, bg, fg, line) => document.querySelectorAll(q).forEach((e) => { [['background', bg], ['color', fg], ['-webkit-text-fill-color', fg], ['border-color', line || 'transparent']].forEach((a) => e.style.setProperty(a[0], a[1], 'important')); });
     set('#scBuild, #scCal, #scBuild .sc-side', paper, ink, ink);
     set('#scBuild label, #scBuild .sc-top b, #scBuild .sc-code, #scBMsg, .sc-nav b, .sc-nav span, #scDays span', 'transparent', ink);
-    set('#scBuild button, #scTitle', paper, ink, ink);
+    set('#scBuild button, #scTitle, #scT1, #scT2', paper, ink, ink);
     set('#scGen, #scGo, #scDays button.on', '#1565c0', '#ffffff', ink);
     set('#scDays button.in', dark ? '#24557f' : '#cfe6ff', ink, ink);
     set('#scGate .sc-side', paper === '#ffffff' && !after ? '#eef2f6' : '#ffffff', after ? '#062B4D' : '#111');
