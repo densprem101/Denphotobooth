@@ -5120,7 +5120,7 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
       </form>
       <div class="acct-menu" id="acctMenu">
         <button class="acct-item" id="menuEventName" type="button" aria-haspopup="dialog"><span class="ico"><svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="7" width="22" height="19" rx="3"/><path d="M5 13h22M11 4v5M21 4v5"/></svg>Event name / title</span></button>
-        <button class="acct-item" id="menuSessionCode" type="button" aria-haspopup="dialog"><span class="ico"><svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 5h8v8H5zM19 5h8v8h-8zM5 19h8v8H5zM19 19h3v3h-3zM24 24h3v3h-3z"/></svg>Session code &amp; event QR</span></button>
+        <button class="acct-item" id="menuSessionCode" type="button" aria-haspopup="dialog"><span class="ico"><svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 5h8v8H5zM19 5h8v8h-8zM5 19h8v8H5zM19 19h3v3h-3zM24 24h3v3h-3z"/></svg>Session Code</span></button>
         <button class="acct-item" id="menuWelcome" type="button" aria-haspopup="dialog"><span class="ico"><svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="6" width="24" height="18" rx="2"/><path d="M12 28h8M16 24v4M10 15h12"/></svg>Welcome screen</span></button>
         <button class="acct-item" id="menuPhotos" type="button" aria-haspopup="true"><span class="ico"><svg class="icon" aria-hidden="true"><rect x="5" y="6" width="22" height="20" rx="3" /><circle cx="12" cy="13" r="2.4" /><path d="M5.5 23l6.5-6 5 4.5 3.5-3 6 5" /></svg>Photos</span><span class="acct-badge" id="acPhotoBadge">0/20</span><svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" /></svg></button>
         <div class="acct-split">
@@ -13558,7 +13558,7 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
     const on = isPlus(), info = plusInfo();
     try { const ob = $('menuOwner'); if (ob) ob.hidden = !ownerIs(); const pb = $('acPlusBadge'); if (pb && pb.lastChild && pb.lastChild.nodeType === 3) pb.lastChild.nodeValue = ownerIs() ? 'Den+ lifetime' : 'Den+ active'; } catch (e) { /* ignore */ }
     try { syncLogo(); } catch (e) { /* ignore */ }
-    ['menuEventName', 'menuEventNameGuest', 'menuWelcome', 'menuWelcomeGuest', 'menuPrint', 'menuPrintGuest'].forEach((id) => { const b = $(id); if (b) b.classList.toggle('is-locked', !on); });
+    ['menuEventName', 'menuEventNameGuest', 'menuWelcome', 'menuWelcomeGuest', 'menuSessionCode', 'menuPrint', 'menuPrintGuest'].forEach((id) => { const b = $(id); if (b) b.classList.toggle('is-locked', !on); });
     if ($('denCardTxt')) $('denCardTxt').textContent = on ? 'See Den+' : `Subscribe · ${pcPrice()}/month`;
     if ($('acPlusBadge')) $('acPlusBadge').hidden = !(on && acct.user);            // the Den+ pill shows only while a subscription is active
     if ($('dpFree')) { $('dpExp').textContent = on ? (ownerIs() ? 'never (lifetime)' : fmtWhen(info.exp)) : ''; dpShow(DP.mode); }
@@ -18566,7 +18566,7 @@ html[data-look="modern"] body #acctPanel.acct-panel { border-bottom-width: 1px; 
 #acctPanel #viewMain #nameEdit { order: 2; grid-column: 1 / -1; }
 #acctPanel #viewMain #denCard { order: 3; grid-column: span 1; min-height: 48px; font-size: 1.05rem; }
 #acctPanel #viewMain #menuFeedback { order: 4; }
-#acctPanel #viewMain #menuEventName { order: 10; } #acctPanel #viewMain #menuWelcome { order: 11; } #acctPanel #viewMain #menuPhotos { order: 12; }
+#acctPanel #viewMain #menuEventName { order: 10; } #acctPanel #viewMain #menuWelcome { order: 11; } #acctPanel #viewMain #menuSessionCode { order: 11; } #acctPanel #viewMain #menuPhotos { order: 12; }
 #acctPanel #viewMain #acctMenu > .acct-split:nth-of-type(1) { order: 13; } #acctPanel #viewMain #acctMenu > .acct-split:nth-of-type(2) { order: 14; }
 #acctPanel #viewMain #menuCamera { order: 15; } #acctPanel #viewMain #menuTheme { order: 16; } #acctPanel #viewMain #menuPrint { order: 17; }
 #acctPanel #viewMain #acBackup { order: 18; } #acctPanel #viewMain #acRestore { order: 19; } #acctPanel #viewMain #acRecover { order: 20; } #acctPanel #viewMain #acLogout { order: 21; }
@@ -20355,6 +20355,7 @@ html body.has-nav #screen-landing .wh-left{margin-top:0}
 }
 @media (hover:hover) and (pointer:fine){#acctPanel .acct-item:hover .ico > svg.icon{ transform: translateY(-1px); }}
 #menuEventName, #menuEventNameGuest { --ic: var(--ic-violet); }
+#menuSessionCode { --ic: var(--ic-violet); }
 #menuWelcome, #menuWelcomeGuest { --ic: var(--ic-amber); }
 #menuPhotos { --ic: var(--ic-rose); }
 #menuLayouts { --ic: var(--ic-blue); }
@@ -20756,7 +20757,7 @@ html[data-look="whimsical"] :is(#acctPanel, #acctGuest) .acct-item .ico > svg.ic
 @keyframes wh-bob { from { transform: translateY(0) rotate(-2deg); } to { transform: translateY(-2px) rotate(2deg); } }
 @keyframes wh-wiggle { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-12deg) scale(1.1); } 60% { transform: rotate(10deg) scale(1.1); } }
 html[data-look="whimsical"] #menuFeedback, html[data-look="whimsical"] #menuFeedbackGuest { --wi: var(--wi-chat); --wc: #a9c79a; --bd: -.2s; }
-html[data-look="whimsical"] #menuEventName, html[data-look="whimsical"] #menuEventNameGuest { --wi: var(--wi-event); --wc: #f0d28a; --bd: -.6s; }
+html[data-look="whimsical"] #menuEventName, html[data-look="whimsical"] #menuSessionCode, html[data-look="whimsical"] #menuEventNameGuest { --wi: var(--wi-event); --wc: #f0d28a; --bd: -.6s; }
 html[data-look="whimsical"] #menuWelcome, html[data-look="whimsical"] #menuWelcomeGuest { --wi: var(--wi-sun); --wc: #e9b88b; --bd: -1s; }
 html[data-look="whimsical"] #menuPhotos { --wi: var(--wi-photo); --wc: #a5c3cf; --bd: -1.4s; }
 html[data-look="whimsical"] #menuLayouts { --wi: var(--wi-grid); --wc: #9fc7b3; --bd: -1.8s; }
@@ -29621,7 +29622,7 @@ html body #screen-set #acctPanel#acctPanel #viewMain>.acct-name-edit{grid-column
 html body #screen-set #acctPanel #viewMain .acct-menu::before,html body #screen-set #acctPanel #viewMain .acct-foot::before{grid-column:1/-1;display:flex;align-items:center;gap:10px;margin:10px 2px 0;font:800 .72rem/1 var(--font-body,system-ui,sans-serif);letter-spacing:.18em;text-transform:uppercase;color:var(--dx-deep)}
 html body #screen-set #acctPanel #viewMain .acct-menu::before{content:"Studio & event controls \2726";order:9}
 html body #screen-set #acctPanel #viewMain .acct-foot::before{content:"Booth, account & cloud sync \2726";order:29}
-html body #screen-set #acctPanel #viewMain #menuTheme{order:10}html body #screen-set #acctPanel #viewMain #menuEventName{order:11}html body #screen-set #acctPanel #viewMain #menuWelcome{order:12}html body #screen-set #acctPanel #viewMain #menuPhotos{order:13}
+html body #screen-set #acctPanel #viewMain #menuTheme{order:10}html body #screen-set #acctPanel #viewMain #menuEventName{order:11}html body #screen-set #acctPanel #viewMain #menuWelcome{order:12}html body #screen-set #acctPanel #viewMain #menuSessionCode{order:12}html body #screen-set #acctPanel #viewMain #menuPhotos{order:13}
 html body #screen-set #acctPanel #viewMain .acct-split:has(#menuLayouts){order:14}html body #screen-set #acctPanel #viewMain .acct-split:has(#menuTemplates){order:15}
 html body #screen-set #acctPanel #viewMain #menuCamera{order:30}html body #screen-set #acctPanel #viewMain #menuPrint{order:31}
 html body #screen-set #acctPanel#acctPanel #viewMain #dmSlotUser{order:32;display:block!important;grid-column:1/-1!important}
@@ -29779,7 +29780,7 @@ html body #screen-set .sc-card :is(button,.acct-item,.acct-plus){min-height:44px
     var defs = [
       { n: '01', t: 'Account & Membership', d: 'Your profile, Den+ status and sign-in', nodes: [$('acctTop'), $('nameEdit'), $('acMsg2'), $('acRecover'), $('acLogout'), vm.querySelector('.pp-menu')] },
       { n: '02', t: 'Themes & Fonts', d: 'Look, colours, motion, sound and font style', nodes: [$('menuTheme')] },
-      { n: '03', t: 'Events & Calendar', d: 'Event name, calendar, event templates, PIN, sync and launch', nodes: [$('menuEventName'), $('menuWelcome')], hint: 'Open Event name / title to set the name, pick dates on the calendar, choose templates for the event, add a 4-digit PIN, sync with the dashboard and launch.' },
+      { n: '03', t: 'Events & Calendar', d: 'Event name, calendar, event templates, PIN, sync and launch', nodes: [$('menuEventName'), $('menuWelcome'), $('menuSessionCode')], hint: 'Open Event name / title to set the name, pick dates on the calendar, choose templates for the event, add a 4-digit PIN, sync with the dashboard and launch.' },
       { n: '04', t: 'Auto-Cutout & Booth Preferences', d: 'Camera, background cut-out, printing, print animation and music', nodes: [$('menuCamera'), $('menuPrint'), $('menuPrintAnim'), $('dmSlotUser')] },
       { n: '05', t: 'Photo Archive & Storage', d: 'Your photo strips, layouts and templates', wide: 1, nodes: [$('menuPhotos'), split('menuLayouts'), split('menuTemplates')] }
     ];
@@ -34146,6 +34147,7 @@ body:has(.sc:not([hidden])) #den-xmas,body:has(.sc:not([hidden])) #xmasPop{displ
     const on = !!st.gate && (document.body.dataset.screen || 'landing') === 'landing';
     const g = $('scGate'), was = !g.hidden; g.hidden = !on;
     ['evScreen', 'screen-landing'].forEach((id) => { if ($(id)) $(id).inert = on; });
+    if (on && !was) light();
     if (on !== was) { $('scIn').value = ''; $('scGMsg').textContent = ''; lastAt = Date.now(); }
     camera(); if (on && !was) scan();
   }
@@ -34169,6 +34171,7 @@ body:has(.sc:not([hidden])) #den-xmas,body:has(.sc:not([hidden])) #xmasPop{displ
       b.onclick = () => { if (pick === 'start') { start = k; if (end < k) end = k; } else end = k; stale(); labels(); $('scCal').hidden = true; };
       box.appendChild(b);
     }
+    light();
   }
   function stale() { made = null; $('scQr').hidden = $('scDl').hidden = $('scGo').hidden = true; $('scCode').textContent = $('scBMsg').textContent = ''; }
   function draw(r) {
@@ -34201,7 +34204,7 @@ body:has(.sc:not([hidden])) #den-xmas,body:has(.sc:not([hidden])) #xmasPop{displ
     stale(); const r = st.last;
     if (r && r.ends >= Date.now()) { $('scTitle').value = r.title; start = key(new Date(r.starts)); end = key(new Date(r.ends)); draw(r); }
     else { start = end = key(new Date()); }
-    labels(); $('scMir').textContent = 'Mirror camera: ' + (st.mirror ? 'on' : 'off'); $('scCal').hidden = true; $('scBuild').hidden = false; camera(); $('scBack').focus();
+    labels(); $('scMir').textContent = 'Mirror camera: ' + (st.mirror ? 'on' : 'off'); $('scCal').hidden = true; $('scBuild').hidden = false; light(); camera(); $('scBack').focus();
   }
   function close() { $('scBuild').hidden = true; camera(); scan(); }
   $('scBack').onclick = $('scX').onclick = close;
@@ -34216,10 +34219,19 @@ body:has(.sc:not([hidden])) #den-xmas,body:has(.sc:not([hidden])) #xmasPop{displ
   $('scDl').onclick = () => $('scQr').toBlob((b) => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'den-qr-' + made.code + '.png'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); });
   $('scGo').onclick = () => { st.gate = { title: made.title }; save(); window.__denEvGate.launch(made.title); $('scBuild').hidden = true; if ($('acctPanel') && !$('acctPanel').hidden) $('profileBtn').click(); window.__denApp.show('landing'); sync(); };
 
-  function light() {
+  function light() {                                    // follows the active theme; white + blue from 1 Jan 2027
+    const h = document.documentElement, after = !!(window.DenXmas && !window.DenXmas.live());
+    const dark = !after && (h.hasAttribute('data-navy') || h.hasAttribute('data-circus'));
+    const ink = dark ? '#ffffff' : '#062B4D', paper = dark ? '#062B4D' : '#ffffff';
     const set = (q, bg, fg, line) => document.querySelectorAll(q).forEach((e) => { [['background', bg], ['color', fg], ['-webkit-text-fill-color', fg], ['border-color', line || 'transparent']].forEach((a) => e.style.setProperty(a[0], a[1], 'important')); });
-    set('#scGate .sc-side', '#eef2f6', '#111'); set('#scIn', '#fff', '#111', '#8a97a6'); set('#scGate .sc-hint, #scGMsg', 'transparent', '#333');
-    set('#scPad button', '#d5dde6', '#111'); set('#scSubmit', '#111', '#fff');
+    set('#scBuild, #scCal, #scBuild .sc-side', paper, ink, ink);
+    set('#scBuild label, #scBuild .sc-top b, #scBuild .sc-code, #scBMsg, .sc-nav b, .sc-nav span, #scDays span', 'transparent', ink);
+    set('#scBuild button, #scTitle', paper, ink, ink);
+    set('#scGen, #scGo, #scDays button.on', '#1565c0', '#ffffff', ink);
+    set('#scDays button.in', dark ? '#24557f' : '#cfe6ff', ink, ink);
+    set('#scGate .sc-side', paper === '#ffffff' && !after ? '#eef2f6' : '#ffffff', after ? '#062B4D' : '#111');
+    set('#scIn', '#fff', after ? '#062B4D' : '#111', '#8a97a6'); set('#scGate .sc-hint, #scGMsg', 'transparent', after ? '#062B4D' : '#333');
+    set('#scPad button', '#d5dde6', after ? '#062B4D' : '#111'); set('#scSubmit', after ? '#062B4D' : '#111', '#fff');
   }
   function init() {
     light();
