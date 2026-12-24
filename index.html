@@ -5024,7 +5024,7 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
     </div>
     <div class="lv-view" id="lvView" hidden aria-live="off"></div>
     <button type="button" class="lv-swap" id="lvSwap" hidden aria-pressed="false" aria-haspopup="menu" aria-expanded="false" aria-label="Choose what to preview: Photos or GIF"><span class="lv-card lv-b"><img id="lvThumbB" alt="" draggable="false"></span><span class="lv-card lv-a"><img id="lvThumbA" alt="" draggable="false"></span><b class="lv-badge" id="lvBadge">Photos</b></button>
-    <div id="lvMenu" role="menu" aria-label="Preview" hidden><button type="button" role="menuitemradio" data-m="photo" aria-checked="true">Photos</button><button type="button" role="menuitemradio" data-m="gif" aria-checked="false">GIF</button><button type="button" role="menuitemradio" data-m="flip" aria-checked="false">Flipbook<small></small></button></div>
+    <div id="lvMenu" role="menu" aria-label="Preview" hidden><button type="button" role="menuitemradio" data-m="photo" aria-checked="true">Photos</button><button type="button" role="menuitemradio" data-m="gif" aria-checked="false">GIF</button></div>
   </section>
 </main>
 
@@ -6532,6 +6532,11 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
     if (!e.target || e.target.id !== 'setupForm') return;
     var c = document.querySelector('input[name="layout"]:checked'); if (!c || c.value !== 'idcard') return;
     e.preventDefault(); e.stopImmediatePropagation(); open(window.__denIdPick);
+  }, true);
+  document.addEventListener('submit', function (e) {
+    if (!e.target || e.target.id !== 'setupForm') return;
+    var c = document.querySelector('input[name="layout"]:checked'); if (!c || c.value !== 'flipbook') return;
+    e.preventDefault(); e.stopImmediatePropagation(); try { window.__denFlipOpen(); } catch (er) { /* camera screen unavailable */ }
   }, true);
   function presets() { return PRESETS.map(function (p, i) { return { i: i, name: p.name }; }); }
   function preview(i, sc) {                                                    // a picture of one design (no photos, nothing stored); sc = size (default small thumbnail)
@@ -8342,20 +8347,20 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
     } catch (e) { /* the static strip still exports on its own */ }
   }
   /** v618 FLIPBOOK: about 10 s of key photo frames from the whole session, in the same strip / template / filter as the sheet. Kept in memory only, like the live GIF. */
-  /** Standalone FLIPBOOK: 6x4 print of one frame, the burst photos and their GIF. */
+  /** Standalone FLIPBOOK: 6x3 print of one frame, the burst photos and their GIF. */
   async function flipDeliver(shots, clip) {
     const f = getFilter(state.filterId), mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
     new Set(shots.concat(clip)).forEach((c) => applyFilter(c.getContext('2d', { willReadFrequently: true }), c.width, c.height, f));
-    const W = 480, H = 320, pix = (c) => { const g = mk(W, H).getContext('2d', { willReadFrequently: true }); g.drawImage(c, 0, 0, W, H); return g.getImageData(0, 0, W, H).data; };
+    const W = 480, H = 240, pix = (c) => { const g = mk(W, H).getContext('2d', { willReadFrequently: true }); g.drawImage(c, 0, 0, W, H); return g.getImageData(0, 0, W, H).data; };
     const hist = new Uint32Array(32768); clip.filter((c, i) => i % 5 === 0).map(pix).forEach((d) => { for (let i = 0; i < d.length; i += 4) hist[((d[i] >> 3) << 10) | ((d[i + 1] >> 3) << 5) | (d[i + 2] >> 3)]++; });
     const { pal, lut } = gifPalette(hist), gif = gifBuilder(W, H, pal);
     for (let k = 0; k < clip.length; k++) {   // one frame in memory at a time, so phones don't choke
       const idx = new Uint8Array(W * H); gifQuant(pix(clip[k]), W, H, lut, idx); gif.add(0, 0, W, H, idx, Math.max(4, Math.round(10 / GIF_SPD[gifSpeedIdx()])));
       if (k % 5 === 4) await sleep(0);
     }
-    const out = mk(1800, 1200), x = out.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 1800, 1200);
-    x.drawImage(shots[Math.floor(shots.length / 2)], 90, 60, 1620, 1080);
-    x.fillStyle = '#062B4D'; x.font = '600 34px sans-serif'; x.textAlign = 'center'; x.fillText('5 seconds of you', 900, 1180);
+    const out = mk(1800, 900), x = out.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 1800, 900);
+    x.drawImage(shots[Math.floor(shots.length / 2)], 90, 40, 1620, 810);   // 6:3 frame, never stretched
+    x.fillStyle = '#062B4D'; x.font = '600 28px sans-serif'; x.textAlign = 'center'; x.fillText('5 seconds of you', 900, 884);
     const blob = await new Promise((r) => out.toBlob(r, 'image/png'));
     state.lockedTpl = null; tlSave(); state.photos = shots.map((c, i) => ({ id: 'fb' + Date.now() + i, canvas: c, wide: c, thumb: c.toDataURL('image/jpeg', 0.6), frames: null, raws: [] }));
     state.sessionId = null;
@@ -11729,7 +11734,7 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
   }
   function lvToggle(ev) {
     if (ev && ev.preventDefault) ev.preventDefault();
-    if (!state.liveBlob && !state.flipBlob) return;
+    if (!state.liveBlob) return;          // v631: the Final toggle is GIF / Photos only; FLIPBOOK is its own template
     lvMenu();
   }
   /** Called when the final page is shown. The thumbnail appears as soon as the live GIF is ready and the strip is out of the machine. */
@@ -15067,6 +15072,12 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
   const BD_TR = { ilm3: 1, luxleopard: 1, dny09: 1, dencal4: 1, dny07: 1, iphonegal: 1, denblack3x6: 1, dny10: 1 };
   window.__denBadge = (lid, tid) => /^xms/.test(tid) ? 'xm' : /^dbm0[19]$/.test(tid) ? 'sp' : BD_TR[tid] ? 'tr' : (/^lux/.test(tid) || /^xms/.test(tid) || tid === 'ilm5' || tid === 'ilm6') ? 'sp' : tid === 'dencoolkid' ? 'sp' : (lid === 'idcard' || lid === 'cal' || lid === 'cal4') ? 'nw' : tid === 'vintbooth' ? 'tr' : BD_NEW[tid] ? 'nw' : 'tpl';
   const lcNoSize = (t) => String(t || '').replace(/\s*[·\-–(]?\s*\b\d+(?:\.\d+)?\s*[x×]\s*\d+(?:\.\d+)?\b(?:\s*in\b)?\)?/gi, '').replace(/\s+/g, ' ').trim();
+  window.__denFlipThumb = function (c) {
+    c.width = 360; c.height = 180; const x = c.getContext('2d'); x.fillStyle = '#FFFFFF'; x.fillRect(0, 0, 360, 180);
+    const g = x.createLinearGradient(0, 14, 0, 166); g.addColorStop(0, '#6F9FD8'); g.addColorStop(1, '#062B4D'); x.fillStyle = g; x.fillRect(14, 14, 332, 152);
+    x.fillStyle = '#FFFFFF'; x.font = '800 74px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('5s', 180, 92);
+    x.fillStyle = '#E5384C'; x.beginPath(); x.arc(40, 40, 9, 0, 6.2832); x.fill();
+  };
   const lcBadge = (k) => '<span class="lc-bd ' + (k === 'xm' ? 'bd-xmas' : k === 'nw' ? 'bd-new' : k === 'tr' ? 'bd-trend' : k === 'sp' ? 'bd-special' : 'bd-tpl') + '" aria-hidden="true">' + LCB[k] + '</span>';
   let lcDrawTok = 0;
   /* the person's chosen card is remembered for this tab, so coming back from Capture lands on it again */
@@ -15080,7 +15091,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     if (/^oh[34]$/.test(keep || '')) { keep = 'four'; keepT = 'denblack3x6'; cur = null; }
     if (!LC.touched) { const pk = lcPicked(); keep = pk ? pk[0] : 'four'; keepT = pk ? pk[1] : 'denblack3x6'; cur = null; }   /* Part 107: until the user picks a card, Black Border · 4 Photos is the default */
     /* Part 114: the same set of cards is never torn down and rebuilt (that blanked every preview and re-centred the strip). Same cards = keep the DOM, only redraw if the sample people changed. */
-    let sig = ''; try { const idc0 = evLayoutOn('idcard') && window.DenIdCard && window.DenIdCard.card ? 'id|' : ''; sig = idc0 + CONFIG.layouts.filter((l) => evLayoutOn(l.id) && !(l.custom && l.tplOnly) && !/^oh[34]$/.test(l.id)).map((l) => l.id + (l.custom ? '#' + l.count + 'x' + (l.widthIn || '') + 'x' + (l.heightIn || '') : '') + ':' + tplList(l.id).map((t) => t.id).join(',')).join(';'); } catch (e) { sig = ''; }
+    let sig = ''; try { const idc0 = 'fb|' + (evLayoutOn('idcard') && window.DenIdCard && window.DenIdCard.card ? 'id|' : ''); sig = idc0 + CONFIG.layouts.filter((l) => evLayoutOn(l.id) && !(l.custom && l.tplOnly) && !/^oh[34]$/.test(l.id)).map((l) => l.id + (l.custom ? '#' + l.count + 'x' + (l.widthIn || '') + 'x' + (l.heightIn || '') : '') + ':' + tplList(l.id).map((t) => t.id).join(',')).join(';'); } catch (e) { sig = ''; }
     if (sig && sig === LC.sig && tr.children.length > 1) {
       const all0 = Array.from(tr.querySelectorAll('input')), r0 = all0.find((i) => i.value === keep && (i.getAttribute('data-t') || '') === keepT) || all0.find((i) => i.checked) || all0[0];
       if (r0 && !r0.checked && !LC.touched) { r0.checked = true; lcCenter(true); }
@@ -15102,6 +15113,10 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
         want.push(lab); jobs.push({ lab, c: lab.querySelector('canvas'), lid: l.id, tid: t.id });
       });
     });
+    try { let fbc = old.get('flipbook'); if (!fbc) {   // v630: FLIPBOOK is the last card of the carousel (6x3, 1 frame); Proceed opens its own camera screen
+      fbc = document.createElement('label'); fbc.className = 'choice choice--fb'; fbc.dataset.k = 'flipbook'; fbc.style.setProperty('--ar', '2');
+      fbc.innerHTML = '<input type="radio" name="layout" value="flipbook"><span class="choice-card"><span class="lc-pv">' + lcBadge('nw') + '<canvas aria-hidden="true"></canvas></span><span class="choice-name">FLIPBOOK<span class="cn-ct"> \u00b7 6x3 \u00b7 1 frame</span></span><span class="choice-cred fb-sub">5 seconds of you</span></span><svg class="tick icon" aria-hidden="true"><use href="#i-check"/></svg>';
+      try { window.__denFlipThumb(fbc.querySelector('canvas')); } catch (e) { /* plain card */ } } want.push(fbc); } catch (e) { /* optional */ }
     const keepSet = new Set(want); Array.from(tr.children).forEach((c) => { if (!keepSet.has(c)) { try { const cv0 = c.querySelector('canvas'); if (c.dataset.k && cv0 && cv0.getAttribute('data-ok') === '1') { LC.cache.set(c.dataset.k, { c: cv0, ver: LC.ver }); while (LC.cache.size > 40) LC.cache.delete(LC.cache.keys().next().value); } } catch (e) { /* ignore */ } c.remove(); } });
     want.forEach((c, i) => { if (tr.children[i] !== c) tr.insertBefore(c, tr.children[i] || null); if (i > 0) c.style.marginLeft = ''; if (i < want.length - 1) c.style.marginRight = ''; });
     const all = Array.from(tr.querySelectorAll('input')), r = all.find((i) => i.value === keep && (i.getAttribute('data-t') || '') === keepT) || all.find((i) => i.value === keep) || all[0]; if (r) r.checked = true;
@@ -20293,6 +20308,9 @@ html body.has-nav #screen-landing .wh-left{margin-top:0}
       }
       if (!grid.children.length) return; secNo++; total += grid.children.length; Array.prototype.forEach.call(grid.children, function (c, i) { c.style.setProperty('--k', Math.min(i, 9)); }); sec.appendChild(tpxHead(secNo, g.title, grid.children.length, g.note)); sec.appendChild(grid); sec.style.setProperty('--i', secNo); body.appendChild(sec);
     });
+    try { var fs = document.createElement('section'); fs.className = 'tpx-sec'; fs.setAttribute('aria-label', 'FLIPBOOK'); var fg = document.createElement('div'); fg.className = 'tp-grid tpx-grid'; var fcv = document.createElement('canvas');
+      fcv.setAttribute('aria-hidden', 'true'); window.__denFlipThumb(fcv); fcv.style.aspectRatio = '2 / 1'; var fcd = card('FLIPBOOK', 'flipbook', 'fb', 'FLIPBOOK \u00b7 6x3 \u00b7 1 frame', fcv, true); fcd.style.setProperty('--k', 0); fcd.style.setProperty('--ar', '2'); fcv.style.setProperty('--ar', '2'); fg.appendChild(fcd);
+      secNo++; total += 1; fs.appendChild(tpxHead(secNo, 'FLIPBOOK', 1, '5 seconds of you')); fs.appendChild(fg); fs.style.setProperty('--i', secNo); body.appendChild(fs); } catch (e) { /* optional */ }
     if (TQ.length && !tqT) tqT = setTimeout(tqRun, 30);
     if (X.orphans.length && !(window.denEvent && window.denEvent.pick)) {   /* saved templates whose layout was deleted or renamed: still listed, never lost */
       var os = document.createElement('section'); os.className = 'tpx-sec'; os.setAttribute('aria-label', 'Other layouts');
@@ -20318,6 +20336,7 @@ html body.has-nav #screen-landing .wh-left{margin-top:0}
     if (!sel || !A()) return;
     if (window.DenBooth && DenBooth.active && DenBooth.active()) { toast('Leave your online booth first to use the Templates page.'); return; }
     if (sel.layout === '__orphan') { toast("This template's layout was deleted. Add that layout again, or re-upload the template in Settings > Templates."); return; }
+    if (sel.layout === 'flipbook') { try { window.__denFlipOpen(); } catch (e) { toast('Could not open FLIPBOOK.'); } return; }
     if (sel.layout === 'idcard') { var i = parseInt(sel.tpl.slice(3), 10); try { DenIdCard.open(i); } catch (e) { toast('Could not open the ID card.'); } return; }
     var lid = sel.layout, tid = sel.tpl;
     tmrOpen(function (sec) {
@@ -23865,7 +23884,7 @@ html.reduce-motion .ln-evn { width: 20ch; } html.reduce-motion .ln-gif svg:first
       card('Stickers and hand-drawn flair', 'Doodle stars, blue swirls, ink sparkles and more. Place them anywhere on your strip.', 'stk') +
       card('Templates and frames', 'Start from a ready-made look. Free accounts keep 3 templates, Den+ keeps as many as you like.', 'tpl') +
       card('Live photo and GIF', 'Your shots turn into a looping GIF you can save and share, as well as the still strip.', 'gif') +
-      card('FLIPBOOK (6x4, 1 frame)', '5 seconds of you. A separate template on Set up your layout and Templates / layouts: the camera records a 10-second burst with your filter (10 burst photos, one per second), then you get a 6x4 print, the burst photos and a GIF. There is no Editing page.', 'gif') +
+      card('FLIPBOOK (6x3, 1 frame)', '5 seconds of you. A separate template on Set up your layout and Templates / layouts: the camera records a 10-second burst with your filter (10 burst photos, one per second), then you get a 6x3 print, the burst photos and a GIF. There is no Editing page.', 'gif') +
       '</div><h4 class="ln-sub">Sharing and keeping</h4><div class="ln-grid">' +
       card('QR share and cloud sync', 'A Den+ exclusive. QR code generation and real-time cloud sync only work once you launch an event from the welcome screen, a core Den+ capability. Guests then scan the QR to open their photos on their own phone, and the event syncs to the cloud as it runs.', 'qr', null, 'Den+ Exclusive') +
       card('Download and print', 'Saving the strip is free. Print Setup, with advanced paper sizing, margins and alignment for your printer, is a Den+ feature.', 'print', null, 'Print Setup is Den+') +
@@ -29862,7 +29881,7 @@ html body #screen-set .sc-card :is(button,.acct-item,.acct-plus){min-height:44px
   var btn = document.getElementById('surpriseBtn'), tr = document.getElementById('layoutChoices'); if (!btn || !tr) return;
   var last = 0, busy = 0;
   function pick() {
-    var all = Array.prototype.slice.call(tr.querySelectorAll('input[name="layout"]')); if (!all.length) return;
+    var all = Array.prototype.slice.call(tr.querySelectorAll('input[name="layout"]')).filter(function (i) { return i.value !== 'flipbook'; }); if (!all.length) return;
     var cur = all.findIndex(function (i) { return i.checked; }), n;
     if (all.length > 1) { do { n = Math.floor(Math.random() * all.length); } while (n === cur); } else n = 0;
     var r = all[n], card = r.closest('.choice'); r.checked = true;
@@ -34039,13 +34058,23 @@ html body #scBuild #scGo[hidden]{display:none}
 html body #scBuild :is(#scT1,#scT2){display:block;width:100%;box-sizing:border-box;border:2px solid;border-radius:12px;padding:8px 12px;font:600 17px inherit}
 html body #hostMenu#hostMenu .hm-l button[data-k="end"]{background:#B00020!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border:2px solid #fff!important;outline:1px solid #B00020;font-weight:800;text-shadow:none!important;opacity:1!important}
 </style>
+<style id="den-v630-fb">
+/* v630: FLIPBOOK is a normal carousel card; it can never push the Set up your layout shell */
+#screen-setup .fb-card{display:none!important}
+#layoutChoices>.choice{flex-shrink:0;min-width:0}
+#layoutChoices>.choice--fb .choice-card{min-width:0;max-width:100%}
+#layoutChoices>.choice--fb .choice-name,#layoutChoices>.choice--fb .fb-sub{display:block;max-width:100%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-sizing:border-box}
+#layoutChoices>.choice--fb .fb-sub{font-size:.8em;opacity:1;color:inherit}
+#layoutChoices>.choice--fb canvas{display:block;width:100%;height:100%;object-fit:contain}
+.tp-card[data-l="flipbook"] canvas{width:100%;height:auto;aspect-ratio:2/1}
+</style>
 <style id="den-v626-flip">
 .fb-card{display:flex;align-items:center;gap:12px;margin:8px auto;padding:8px 14px;min-height:56px;width:min(92%,420px);box-sizing:border-box;border:2px solid #6F9FD8;border-radius:14px;background:#0B0F17;color:#fff;font:700 15px/1.3 sans-serif;text-align:left;touch-action:manipulation;cursor:pointer;flex:none}
-.fb-card i{flex:none;width:60px;aspect-ratio:6/4;border:4px solid #fff;border-radius:4px;background:#6F9FD8}
+.fb-card i{flex:none;width:60px;aspect-ratio:6/3;border:4px solid #fff;border-radius:4px;background:#6F9FD8}
 .fb-card span{color:#fff!important;-webkit-text-fill-color:#fff!important}
 #fb{position:fixed;left:0;top:0;width:100%;height:100dvh;box-sizing:border-box;z-index:9400;background:#05070B;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:max(12px,env(safe-area-inset-top,0px)) 12px max(12px,env(safe-area-inset-bottom,0px))}
 #fb[hidden]{display:none}
-#fb video{width:min(100%,calc((100dvh - 190px) * 1.5));aspect-ratio:6/4;object-fit:cover;transform:scaleX(-1);background:#000;border-radius:12px}
+#fb video{width:min(100%,calc((100dvh - 190px) * 2));aspect-ratio:6/3;object-fit:cover;transform:scaleX(-1);background:#000;border-radius:12px}
 #fb p{margin:0;color:#fff;font:600 16px sans-serif}
 #fb button{min-height:48px;padding:0 24px;border:2px solid #6F9FD8;border-radius:12px;background:#17202E;color:#fff;font:700 16px sans-serif;touch-action:manipulation}
 </style>
@@ -34074,8 +34103,8 @@ html body #hostMenu#hostMenu .hm-l button[data-k="end"]{background:#B00020!impor
         if (my !== run || !v.videoWidth) return done();
         const due = Math.min(N, Math.floor((now - t0) / 100) + 1);
         if (due > clip.length) {
-          const small = grab(480, 320); while (clip.length < due) clip.push(small);
-          if (shots.length < 10 && clip.length > shots.length * 10) shots.push(grab(1620, 1080));
+          const small = grab(480, 240); while (clip.length < due) clip.push(small);
+          if (shots.length < 10 && clip.length > shots.length * 10) shots.push(grab(1620, 810));
           msg.textContent = 'Recording… ' + Math.ceil((N - clip.length) / 10) + ' s';
         }
         if (clip.length < N) requestAnimationFrame(tick); else done();
@@ -34086,11 +34115,7 @@ html body #hostMenu#hostMenu .hm-l button[data-k="end"]{background:#B00020!impor
     msg.textContent = 'Making your flipbook…';
     try { await window.__denApp.flipDeliver(shots, clip); close(); } catch (e) { msg.textContent = 'Could not make the flipbook. Close and try again.'; }
   };
-  ['screen-setup', 'templatesView'].forEach((id) => {
-    const host = $(id); if (!host) return;
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'fb-card'; b.innerHTML = '<i></i><span>FLIPBOOK · 6x4 · 1 frame<br>5 seconds of you</span>'; b.onclick = open;
-    const t = id === 'screen-setup' && $('layoutChoices'); if (t) t.closest('.lc') ? t.closest(".lc").after(b) : t.after(b); else host.prepend(b);
-  });
+  window.__denFlipOpen = open;                       // v630: the FLIPBOOK card lives inside the Set up your layout carousel and the Templates page, never as a loose block in the setup grid
 })();
 </script>
 </body></html>
@@ -34127,6 +34152,11 @@ body:has(.sc:not([hidden])) #den-xmas,body:has(.sc:not([hidden])) #xmasPop{displ
 #scGate .sc-cam{padding:0}
 #scGate .sc-cam video{position:absolute;inset:0;width:100%;height:100%}
 #scGate .sc-cam p{position:absolute;left:0;right:0;bottom:env(safe-area-inset-bottom,0px);background:transparent!important;border:0!important;text-shadow:0 1px 3px #000,0 0 12px rgba(0,0,0,.7)!important}
+#scSlots{display:flex;flex-direction:column;gap:8px}
+.sc-slot{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:10px;border:2px solid;border-radius:12px}
+.sc-slot b,.sc-slot .sc-sc,.sc-slot small{grid-column:1/-1;min-width:0;overflow-wrap:anywhere}
+.sc-slot .sc-sc{font-size:26px;font-weight:800;letter-spacing:.15em}
+.sc-slot button{min-height:44px!important;font-size:15px!important}
 </style>
 <script id="den-session">
 /* Optional Session Code / Event QR gate. Does nothing until a host launches it from Settings. */
@@ -34151,7 +34181,7 @@ body:has(.sc:not([hidden])) #den-xmas,body:has(.sc:not([hidden])) #xmasPop{displ
     '<button type="button" id="scStart"></button><label>Start Time<input type="time" id="scT1" value="00:00"></label><button type="button" id="scEnd"></button><label>End Time<input type="time" id="scT2" value="23:59"></label>' +
     '<button type="button" class="pri" id="scGen">Generate QR Code &amp; Session Code</button><p class="sc-msg" id="scBMsg" role="status"></p>' +
     '<canvas id="scQr" width="2048" height="2400" hidden></canvas><div class="sc-code" id="scCode"></div>' +
-    '<button type="button" id="scDl" hidden>Download High-Res QR</button></div>' +
+    '<button type="button" id="scDl" hidden>Download High-Res QR</button><div id="scSlots" aria-label="Active codes for this event"></div></div>' +
     '<div id="scCal" hidden><div class="sc-nav"><b id="scCalH"></b><button type="button" id="scCalX">Done</button></div>' +
     '<div class="sc-nav"><button type="button" id="scPrev" aria-label="Previous month">&lsaquo;</button><span id="scMonth"></span><button type="button" id="scNext" aria-label="Next month">&rsaquo;</button></div><div id="scDays"></div></div></div>' +
     '<div class="sc" id="scGate" hidden role="region" aria-label="Enter session code">' +
@@ -34232,7 +34262,7 @@ body:has(.sc:not([hidden])) #den-xmas,body:has(.sc:not([hidden])) #xmasPop{displ
       else if (r.status !== 'ok') msg.textContent = 'That code is not valid. Check it and try again.';
       else {
         msg.textContent = '';
-        window.__denEvGate.launch(r.title || st.gate.title);
+        window.__denEvGate.launch(String(r.title || st.gate.title).replace(/ \[B\]$/, ''));
         $('enterBtn').click();                                    // same path as the normal welcome screen
         if (document.body.dataset.screen !== 'setup') window.__denApp.show('setup');
         sync();
@@ -34271,14 +34301,35 @@ body:has(.sc:not([hidden])) #den-xmas,body:has(.sc:not([hidden])) #xmasPop{displ
     }
     light();
   }
-  function stale() { made = null; $('scQr').hidden = $('scDl').hidden = $('scGo').hidden = true; $('scCode').textContent = $('scBMsg').textContent = ''; }
-  function draw(r) {
-    const cv = $('scQr'), x = cv.getContext('2d'), q = window.qrcode(0, 'H'); q.addData('DENSC:' + r.code); q.make();
+  function stale() { made = null; try { slots(); } catch (e) { /* list follows the title */ } $('scQr').hidden = $('scDl').hidden = $('scGo').hidden = true; $('scCode').textContent = $('scBMsg').textContent = ''; }
+  function paint(cv, r) {
+    const x = cv.getContext('2d'), q = window.qrcode(0, 'H'); q.addData('DENSC:' + r.code); q.make();
     const n = q.getModuleCount(), s = Math.floor(2048 / (n + 8)), o = Math.floor((2048 - n * s) / 2);
     x.fillStyle = '#fff'; x.fillRect(0, 0, 2048, 2400); x.fillStyle = '#000';
     for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (q.isDark(i, j)) x.fillRect(o + j * s, o + i * s, s, s);
     x.textAlign = 'center'; x.font = '700 90px sans-serif'; x.fillText(r.title, 1024, 2080, 1900); x.font = '800 130px sans-serif'; x.fillText(r.code, 1024, 2220); x.font = '60px sans-serif'; x.fillText(nice(r.starts) + ' to ' + nice(r.ends), 1024, 2320);
-    made = r; cv.hidden = $('scDl').hidden = $('scGo').hidden = false; $('scCode').textContent = r.code;
+  }
+  function draw(r) {
+    const cv = $('scQr'); paint(cv, r);
+    made = r; cv.hidden = $('scDl').hidden = $('scGo').hidden = false; $('scCode').textContent = r.code; slots();
+  }
+  const SLOT_NAME = { 1: 'Slot 1 \u00b7 Primary', 2: 'Slot 2 \u00b7 Backup' };
+  const liveCodes = (title) => st.codes.filter((x) => !x.revoked && x.ends >= Date.now() && x.title.toLowerCase() === String(title || '').trim().toLowerCase()).map((x) => { x.slot = x.slot || 1; x.at = x.at || x.starts; return x; });
+  function slots() {                                    // up to 2 active codes per event, each with its own QR PNG
+    const box = $('scSlots'); if (!box) return; box.textContent = '';
+    liveCodes($('scTitle').value).sort((a, b) => a.slot - b.slot).forEach((r) => {
+      const row = document.createElement('div'); row.className = 'sc-slot';
+      row.innerHTML = '<b></b><span class="sc-sc"></span><small></small><button type="button" data-a="v">Show QR</button><button type="button" data-a="d">Download PNG</button>';
+      row.querySelector('b').textContent = SLOT_NAME[r.slot] || 'Slot ' + r.slot; row.querySelector('.sc-sc').textContent = r.code; row.querySelector('small').textContent = 'Valid ' + nice(r.starts) + ' to ' + nice(r.ends);
+      row.onclick = (e) => {
+        const a = e.target.closest('button'); if (!a) return;
+        if (a.dataset.a === 'v') { draw(r); return; }
+        const cv = document.createElement('canvas'); cv.width = 2048; cv.height = 2400; paint(cv, r);
+        cv.toBlob((b) => { const l = document.createElement('a'); l.href = URL.createObjectURL(b); l.download = 'den-qr-' + r.code + '.png'; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(l.href), 4000); });
+      };
+      box.appendChild(row);
+    });
+    light();
   }
   function newCode() {                                  // no 0/O or 1/I/L, always a mix of letters and numbers
     const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let c;
@@ -34293,13 +34344,14 @@ body:has(.sc:not([hidden])) #den-xmas,body:has(.sc:not([hidden])) #xmasPop{displ
     if (ts(end, t2) <= ts(start, t1)) { msg.textContent = 'The end date and time must be after the start date and time.'; return; }
     if (ts(end, t2) <= Date.now()) { msg.textContent = 'The end date and time has already passed.'; return; }
     $('scGen').disabled = true; msg.textContent = 'Generating…';
-    const r = { title, starts: ts(start, t1), ends: ts(end, t2), synced: false }, c = new AbortController(), t = setTimeout(() => c.abort(), 6000);
-    try { const res = await fetch('/api/session-code', { method: 'POST', credentials: 'same-origin', signal: c.signal, headers: { 'content-type': 'application/json', 'X-Den-Cloud': '1' }, body: JSON.stringify(r) }); const j = await res.json(); if (res.ok && /^[A-Z0-9]{6}$/.test(j.code)) { r.code = j.code; r.synced = true; } } catch (e) { /* local fallback */ }
+    const act = liveCodes(title), slot = act.length < 2 ? (act.some((x) => x.slot === 1) ? 2 : 1) : act.slice().sort((a, b) => a.at - b.at)[0].slot, replaced = act.length >= 2;
+    const r = { title, slot, at: Date.now(), starts: ts(start, t1), ends: ts(end, t2), synced: false }, c = new AbortController(), t = setTimeout(() => c.abort(), 6000);
+    try { const res = await fetch('/api/session-code', { method: 'POST', credentials: 'same-origin', signal: c.signal, headers: { 'content-type': 'application/json', 'X-Den-Cloud': '1' }, body: JSON.stringify({ title: slot === 2 ? title.slice(0, 54) + ' [B]' : title, starts: r.starts, ends: r.ends }) }); const j = await res.json(); if (res.ok && /^[A-Z0-9]{6}$/.test(j.code)) { r.code = j.code; r.synced = true; } } catch (e) { /* local fallback */ }
     clearTimeout(t);
     while (!r.code) { const n = newCode(); if (!st.codes.some((x) => x.code === n)) r.code = n; }
-    st.codes.forEach((x) => { if (x.title.toLowerCase() === title.toLowerCase()) x.revoked = true; });
+    st.codes.forEach((x) => { if (x.title.toLowerCase() === title.toLowerCase() && (x.slot || 1) === slot) x.revoked = true; });   // at most 2 live codes: a 3rd one replaces the oldest slot
     st.codes = st.codes.filter((x) => x.ends >= Date.now()).concat(r).slice(-50); st.last = r; save(); draw(r);
-    msg.textContent = r.synced ? 'Saved online. Valid through ' + nice(r.ends) + '.' : 'Saved on this device only (server unreachable). Works on this booth through ' + nice(r.ends) + '.';
+    msg.textContent = (replaced ? 'Replaced the oldest code (' + SLOT_NAME[slot] + '). ' : SLOT_NAME[slot] + ' ready. ') + (r.synced ? 'Saved online. Valid through ' + nice(r.ends) + '.' : 'Saved on this device only (server unreachable). Works on this booth through ' + nice(r.ends) + '.');
     $('scGen').disabled = false;
   }
   function open() {
@@ -34329,6 +34381,7 @@ body:has(.sc:not([hidden])) #den-xmas,body:has(.sc:not([hidden])) #xmasPop{displ
     set('#scBuild, #scCal, #scBuild .sc-side', paper, ink, ink);
     set('#scBuild label, #scBuild .sc-top b, #scBuild .sc-code, #scBMsg, .sc-nav b, .sc-nav span, #scDays span', 'transparent', ink);
     set('#scBuild button, #scTitle, #scT1, #scT2', paper, ink, ink);
+    set('#scSlots .sc-slot', 'transparent', ink, ink); set('#scSlots b, #scSlots span, #scSlots small', 'transparent', ink);
     set('#scGen, #scGo, #scDays button.on', '#1565c0', '#ffffff', ink);
     set('#scDays button.in', dark ? '#24557f' : '#cfe6ff', ink, ink);
     set('#scGate .sc-side', paper === '#ffffff' && !after ? '#eef2f6' : '#ffffff', after ? '#062B4D' : '#111');
