@@ -1533,6 +1533,7 @@ html[data-navy] .wh-slot{display:none !important}
     var key = m.kind + ':' + (m.i || 0); if (have[key]) return; have[key] = 1; nGot++;
     if (!fromCache) cput('f.' + m.kind + '.' + (m.i || 0), new Blob([m.data], { type: m.type }), { 'X-Name': m.name || '' });
     var blob = new Blob([m.data], { type: m.type }), url = URL.createObjectURL(blob); urls[key] = url; blobs[key] = blob; names[key] = m.name;
+    if (m.kind === 'live' && /^flipbook/.test(m.name || '')) { var fh = $('egLiveS').querySelector('h2'); if (fh) fh.textContent = 'Your flipbook GIF'; }
     if (m.kind === 'preview') { if (!have['strip-web:0'] && !have['strip:0']) setImg($('egStrip'), url, true); }
     else if (m.kind === 'strip-web') { setImg($('egStrip'), url, false); if (!have['strip:0']) dl($('egStripDl'), url, m.name, blob); }
     else if (m.kind === 'strip') { if (!have['strip-web:0']) setImg($('egStrip'), url, false); dl($('egStripDl'), url, m.name, blob); }
@@ -6993,7 +6994,7 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
     finalBlob: null,
     finalUrl: null,
     bundle: null,          // cached ZIP: static strip + live strip
-    liveBlob: null, liveExt: '', livePromise: null, liveToken: 0, flipBlob: null, flipPromise: null, flipToken: 0,
+    liveBlob: null, liveExt: '', livePromise: null, liveToken: 0, flipBlob: null, flipPromise: null, flipToken: 0, flip: null,
     sheetBlob: null,       // static double-strip sheet (export only)   // the single Live Photo Strip video
     exportBase: 'den-collective',
     previewQueued: false,
@@ -8348,6 +8349,37 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
   }
   /** v618 FLIPBOOK: about 10 s of key photo frames from the whole session, in the same strip / template / filter as the sheet. Kept in memory only, like the live GIF. */
   /** Standalone FLIPBOOK: 6x3 print of one frame, the burst photos and their GIF. */
+  /** v632: the Final page / archive Flipbook player: burst-frame scrubber, play / pause and the GIF itself. */
+  const flipOn = () => !!(state.flip && state.photos && state.photos[0] && state.photos[0].id === state.flip.pid);
+  function flipPlayer(host, frames, gif) {
+    clearInterval(host._t); host.textContent = '';
+    const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+    const stage = mk('img', 'fbp-stage'), note = mk('p', 'fbp-n'), rng = mk('input'), row = mk('div', 'fbp-row'), strip = mk('div', 'fbp-strip');
+    rng.type = 'range'; rng.min = 0; rng.max = Math.max(0, frames.length - 1); rng.value = 0; rng.setAttribute('aria-label', 'Scrub burst photos');
+    const btn = (text, fn) => { const b = mk('button', 'fbp-b', text); b.type = 'button'; b.addEventListener('click', fn); row.append(b); return b; };
+    let i = 0, play, gifB;
+    const stop = () => { clearInterval(host._t); host._t = 0; play.textContent = 'Play'; };
+    const at = (k) => { if (!frames.length) return; i = (k + frames.length) % frames.length; stage.src = frames[i]; stage.alt = 'Burst photo ' + (i + 1); rng.value = i; note.textContent = 'Burst photo ' + (i + 1) + ' of ' + frames.length; gifB.setAttribute('aria-pressed', 'false'); [...strip.children].forEach((x, n) => x.setAttribute('aria-current', String(n === i))); };
+    const start = () => { stop(); at(i); play.textContent = 'Pause'; host._t = setInterval(() => { if (!host.isConnected) return stop(); at(i + 1); }, 250); };
+    btn('\u2039 Prev', () => { stop(); at(i - 1); }); play = btn('Play', () => (host._t ? stop() : start())); btn('Next \u203a', () => { stop(); at(i + 1); });
+    gifB = btn('GIF', () => { if (!gif) return; stop(); stage.src = gif; stage.alt = 'Your flipbook GIF'; note.textContent = 'Flipbook GIF'; gifB.setAttribute('aria-pressed', 'true'); });
+    gifB.hidden = !gif;
+    rng.addEventListener('input', () => { stop(); at(+rng.value); });
+    frames.forEach((u, n) => { const b = mk('button'); b.type = 'button'; b.setAttribute('aria-label', 'Show burst photo ' + (n + 1)); const im = mk('img'); im.src = u; im.alt = ''; b.append(im); b.addEventListener('click', () => { stop(); at(n); }); strip.append(b); });
+    host.append(stage, note, rng, row, strip);
+    if (frames.length) start(); else if (gif) gifB.click();
+  }
+  let fvUrls = [];
+  function flipView() {
+    const sc = $('screen-result'), on = flipOn(); let host = $('flipView');
+    sc.classList.toggle('is-flip', on);
+    fvUrls.forEach((u) => URL.revokeObjectURL(u)); fvUrls = [];
+    if (host) { clearInterval(host._t); host._t = 0; host.textContent = ''; host.hidden = !on; }
+    if (!on) return;
+    if (!host) { host = document.createElement('div'); host.id = 'flipView'; host.className = 'fbp'; $('dispenserCol').insertBefore(host, $('toolbar')); }
+    const url = (b) => { const u = URL.createObjectURL(b); fvUrls.push(u); return u; };
+    flipPlayer(host, state.flip.frames.map(url), url(state.flip.gif));
+  }
   async function flipDeliver(shots, clip) {
     const f = getFilter(state.filterId), mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
     new Set(shots.concat(clip)).forEach((c) => applyFilter(c.getContext('2d', { willReadFrequently: true }), c.width, c.height, f));
@@ -8362,9 +8394,13 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
     x.drawImage(shots[Math.floor(shots.length / 2)], 90, 40, 1620, 810);   // 6:3 frame, never stretched
     x.fillStyle = '#062B4D'; x.font = '600 28px sans-serif'; x.textAlign = 'center'; x.fillText('5 seconds of you', 900, 884);
     const blob = await new Promise((r) => out.toBlob(r, 'image/png'));
-    state.lockedTpl = null; tlSave(); state.photos = shots.map((c, i) => ({ id: 'fb' + Date.now() + i, canvas: c, wide: c, thumb: c.toDataURL('image/jpeg', 0.6), frames: null, raws: [] }));
-    state.sessionId = null;
-    await enterResult({ c: out, blob, dpi: 300, live: gif.finish() });
+    const stills = []; for (const c of shots) { const b = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.92)); if (!b) throw new Error('frame'); stills.push(b); }
+    const t = Date.now();
+    state.lockedTpl = null; tlSave(); state.photos = shots.map((c, i) => ({ id: 'fb' + t + '-' + i, canvas: c, wide: c, thumb: c.toDataURL('image/jpeg', 0.6), frames: null, raws: [] }));
+    state.sessionId = null; state.liveToken++; state.galleryPromise = null; state.galleryUrl = ''; state.shareServer = false;
+    capStamp(true);   // event / 24 h tag belongs to THIS burst, never to the previous session
+    const g = gif.finish();
+    await enterResult({ c: out, blob, dpi: 300, live: g, flip: { pid: state.photos[0].id, print: blob, gif: g, frames: stills, capTag: state.capTag, sid: '' } });
   }
   async function buildFlipbook() {
     const token = ++state.flipToken, L = CONFIG.live, ldpi = Math.min(260, 780 / (currentLayout().widthIn || CONFIG.strip.widthIn), 1500 / (currentLayout().heightIn || CONFIG.strip.heightIn));   /* v565: higher GIF resolution so the template art stays crisp */
@@ -11740,6 +11776,7 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
   /** Called when the final page is shown. The thumbnail appears as soon as the live GIF is ready and the strip is out of the machine. */
   function lvArm() {
     lvReset(); const tok = lv.tok;
+    if (state.flip) return;   // Flipbook has its own player: no Photo / GIF toggle
     if (state.livePromise || state.liveBlob) {                                   // show the toggle right away, marked as preparing
       const first = state.photos.some(Boolean) ? fxThumb(state.photos.findIndex(Boolean)) : ''; $('lvThumbA').src = first; $('lvThumbB').src = first;
       $('lvBadge').textContent = 'Preparing…'; $('lvSwap').setAttribute('aria-disabled', 'true'); $('lvSwap').hidden = false; requestAnimationFrame(lvLayout);
@@ -11768,7 +11805,9 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
     try {
       { const lk = state.lockedTpl; if (lk && lk.tpl && !tlRes(lk)) { for (let i = 0; i < 40 && !tlRes(lk); i++) await sleep(100); } tlEnforce('result'); }   // v536: the Final page is drawn with the locked template (a saved one still loading is waited for, never replaced)
       await ensureFonts();
-      const R = pre && pre.c && pre.blob ? pre : await renderStripSafe(), c = R.c, blob = R.blob;
+      if (!pre && flipOn()) { const F = state.flip; pre = { c: null, blob: F.print, dpi: 300, live: F.gif, flip: F }; state.sessionId = F.sid || state.sessionId; state.capTag = F.capTag || state.capTag; }   // Back / Forward / reload stays a Flipbook
+      state.flip = (pre && pre.flip) || null;
+      const R = pre && pre.blob && (pre.c || pre.flip) ? pre : await renderStripSafe(), c = R.c, blob = R.blob;
       if (state.finalUrl) URL.revokeObjectURL(state.finalUrl);
       state.finalBlob = blob;                          // single strip: preview + print only
       let sheet = null; try { sheet = R.live ? null : await makeSheetBlob(c, R.dpi); } catch (e) { sheet = null; }
@@ -11779,6 +11818,7 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
       state.assetsPromise = null; state.shareBufP = null; if (!state.sessionId) { const r8 = crypto.getRandomValues(new Uint8Array(12)); state.sessionId = 's' + [...r8].map((v) => v.toString(16).padStart(2, '0')).join(''); }
       try { state.livePromise = R.live ? Promise.resolve().then(() => { state.liveBlob = R.live; state.liveExt = 'gif'; return R.live; }) : Promise.resolve(buildLiveStrip()).catch(() => null); } catch (e) { state.livePromise = null; }
       state.flipBlob = null; state.flipPromise = null;
+      if (state.flip) { state.flip.sid = state.sessionId; state.exportBase = state.exportBase.replace(/-6x3$/, '') + '-6x3'; }
       try { autoSavePhoto(); } catch (e) { /* a failed archive copy must never fail the strip */ }
 
       const img = $('stripImg');
@@ -11791,7 +11831,7 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
       };
       fitStrip(rar);
       $('screen-result').classList.add('is-large');       // large layouts: buttons stand in a column beside the preview
-      const paOff = !printAnimOn();
+      const paOff = !!state.flip || !printAnimOn();
       try { if (state.sheetUrl) { URL.revokeObjectURL(state.sheetUrl); state.sheetUrl = null; } } catch (e) { /* ignore */ }
       $('screen-result').classList.toggle('pa-off', paOff);
       if (paOff) { img.style.aspectRatio = ''; img.src = (state.sheetBlob && state.sheetBlob !== blob) ? (state.sheetUrl = URL.createObjectURL(state.sheetBlob)) : state.finalUrl; }   // OFF: the finished sheet (4x6 side by side for 2x6 strips) is shown right on the page
@@ -11803,6 +11843,8 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
         if (nw > 0 && nh > 0) { img.style.aspectRatio = `${nw} / ${nh}`; img.style.objectFit = 'contain'; fitStrip(nw / nh); }
       } catch (e) { /* the layout proportions stay */ }
       $('toolbar').classList.remove('is-ready');
+      try { flipView(); } catch (e) { try { console.error('flipView', e); } catch (e2) {} }
+      if (state.flip) dcol.style.width = 'min(100%, 580px)';
       show('result');
       try { ovLayout(); setTimeout(ovLayout, 350); } catch (e) { /* display only */ }
       try { startPrinting(); } catch (e) { try { console.warn('startPrinting', e); $('toolbar').classList.add('is-ready'); } catch (e2) {} }
@@ -11826,7 +11868,7 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
     $('actQr').hidden = !eventName(); if (eventName()) { const pr = qrPrepare(true); if (pr) pr.catch(() => {}); }   // QR only for a launched, named event; the gallery uploads while the photos print
     const tb = $('toolbar'), tip = $('tipCol'); let n = 0;
     tb.querySelectorAll('.tool').forEach((b) => { if (!b.hidden) b.style.setProperty('--i', n++); });
-    if (!printAnimOn()) {                                                       // Printing animation OFF: no machine, no wait; the sheet is already on screen, buttons are ready at once
+    if (state.flip || !printAnimOn()) {                                                       // Printing animation OFF: no machine, no wait; the sheet is already on screen, buttons are ready at once
       const d0 = $('dispenser'); d0.classList.remove('printing'); d0.classList.add('printed');
       tb.classList.remove('await-print', 'is-popping'); tip.classList.remove('await-print', 'is-popping'); tb.classList.add('is-ready');
       Promise.race([state.livePromise || 0, sleep(2500)]).then(() => $('toolbar').classList.add('is-ready'));
@@ -11850,7 +11892,7 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
   /* ---------- Live Photo export: exactly two assets, the static double-strip sheet and the live double-strip video, always travel together ---------- */
   /* Downloads are plain files (PNG / JPG / GIF / video): no ZIP, so nothing ever opens the Files app to be unpacked. */
   const sheetImage = () => state.sheetBlob || state.finalBlob;
-  const liveFiles = () => (state.liveBlob ? [{ name: `${state.exportBase}-live.${state.liveExt}`, blob: state.liveBlob }] : []).concat(state.flipBlob ? [{ name: `${state.exportBase}-flipbook.gif`, blob: state.flipBlob }] : []);
+  const liveFiles = () => (state.liveBlob ? [{ name: `${state.exportBase}-${state.flip ? 'flipbook' : 'live'}.${state.liveExt}`, blob: state.liveBlob }] : []).concat(state.flip ? state.flip.frames.map((b, i) => ({ name: `${state.exportBase}-burst-${String(i + 1).padStart(2, '0')}.jpg`, blob: b })) : [], state.flipBlob ? [{ name: `${state.exportBase}-flipbook.gif`, blob: state.flipBlob }] : []);
 
   /** Save through the host's download capability when present, else a normal download link. */
   async function saveBlob(blob, name, quiet) {
@@ -11899,7 +11941,7 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
   async function nativeShare(title) {
     const png = new File([sheetImage()], `${state.exportBase}.png`, { type: 'image/png' });
     const clips = liveFiles().map((f) => new File([f.blob], f.name, { type: mimeOf(f) }));
-    const sets = [[png, ...clips]]; if (clips.length) sets.push([png]);
+    const sets = [[png, ...clips]]; if (state.flip && clips.length) sets.push([png, clips[0]]); if (clips.length) sets.push([png]);
     for (const files of sets) {
       try {
         if (navigator.canShare && navigator.canShare({ files })) { await navigator.share({ files, title }); return true; }
@@ -11951,6 +11993,7 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
   /* v553: the number of strips on the Save / Share sheet (2 = side by side, 3 = triple, 1 = single). Print always prints exactly that sheet, whatever paper preset the print dialog / Print Setup names. */
   const prSheetN = () => (state.sheetBlob && state.finalBlob && state.sheetBlob !== state.finalBlob ? (state.sheetN || 1) : 1);
   const lp = (key, L) => {
+    if (state.flip && state.screen === 'result') return Object.assign(prDef(L), { paper: 'custom', wpx: 1800, hpx: 900, two: false, secondary: false });
     const p = Object.assign(prDef(L), PR.perLayout[key] || {});
     if (prSheetN() === 2 && !isTripleLayout()) {                           // two strips side by side, same as Save / Share: never a single-strip page
       p.two = true;
@@ -12313,7 +12356,7 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
     stopCamera(); warmDrop();
     if (state.finalUrl) URL.revokeObjectURL(state.finalUrl);
     state.finalUrl = null; state.finalBlob = null; state.sheetBlob = null; state.bundle = null; state.bundleApplied = null; state.galleryPromise = null; state.galleryUrl = ''; state.assetsPromise = null; state.shareBufP = null; state.sessionId = ''; state.capTag = null; if (state.peer) { try { state.peer.destroy(); } catch (e) { /* ignore */ } state.peer = null; }
-    state.liveBlob = null; state.liveExt = ''; state.livePromise = null; state.liveToken++; state.flipBlob = null; state.flipPromise = null; state.flipToken++; try { lvReset(); } catch (e) { /* ignore */ }
+    state.liveBlob = null; state.liveExt = ''; state.livePromise = null; state.liveToken++; state.flipBlob = null; state.flipPromise = null; state.flipToken++; state.flip = null; try { flipView(); } catch (e) { /* ignore */ } try { lvReset(); } catch (e) { /* ignore */ }
     state.layoutId = CONFIG.defaults.layout; state.delay = CONFIG.defaults.delay; state.tplFlow = null; state.lockedTpl = null; tlSave(); window.__denPick = null;
     state.hQuotes = null; state.photos = []; state.photoSeq = 0; state.activeSlot = -1; state.retakeSlot = -1; state.previewing = false; state.previewIdx = -1; if (typeof closePhotoPreview === 'function') closePhotoPreview(); state.running = false;
     state.filterId = CONFIG.defaults.filter; state.filterAuto = false; state.lensId = null; applyCamFilter(); state.tplTints = {}; state.stripColor = (CONFIG.templates.find((t) => t.id === CONFIG.defaults.template) || {}).bg || CONFIG.strip.defaultColor;
@@ -12397,7 +12440,7 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
   }
   async function sendBundle(conn) {
     try {
-      const b = await shareBuffers(), liveExpected = !!state.livePromise && state.photos.some((p) => p && p.frames && p.frames.length > 1);
+      const b = await shareBuffers(), liveExpected = !!state.livePromise && (!!state.flip || state.photos.some((p) => p && p.frames && p.frames.length > 1));
       const send = (kind, name, type, data, i) => conn.send({ t: 'file', kind, name, type, data, i: i || 0 });
       conn.send({ t: 'meta', event: eventName(), photos: b.photos.length, live: liveExpected, ar: b.ar, pars: b.pars,
         files: (b.preview ? 1 : 0) + (b.web ? 1 : 0) + (b.full ? 1 : 0) + b.photos.length + (liveExpected ? 1 : 0) });
@@ -12407,13 +12450,13 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
       const sendLive = async () => {
         if (liveSent) return; liveSent = true; const l = await livePr; if (!l) return;
         if (state.liveBufFor !== l.blob) { state.liveBuf = await blobBuf(l.blob); state.liveBufFor = l.blob; }
-        send('live', `live.${l.ext}`, MIME[l.ext] || 'image/gif', state.liveBuf);
+        send('live', `${state.flip ? 'flipbook' : 'live'}.${l.ext}`, MIME[l.ext] || 'image/gif', state.liveBuf);
       };
       if (liveExpected) await Promise.race([livePr, sleep(1500)]);                                  // 2. the animated GIF goes out before anything heavy
       if (settled) await sendLive();
       if (b.web) send('strip-web', 'photo-strip.jpg', 'image/jpeg', b.web);                         // 3. sharp but light strip
       if (settled) await sendLive();
-      for (let i = 0; i < b.photos.length; i++) { send('photo', `photo-${i + 1}.jpg`, 'image/jpeg', b.photos[i], i); if (settled) await sendLive(); }
+      for (let i = 0; i < b.photos.length; i++) { send('photo', `${state.flip ? 'flipbook-' : 'photo-'}${i + 1}.jpg`, 'image/jpeg', b.photos[i], i); if (settled) await sendLive(); }
       await sendLive();                                                                             // (a GIF that finished late still arrives before the big file)
       if (b.full) send('strip', 'photo-strip.png', 'image/png', b.full);                            // 4. print-quality PNG last: the Download button switches to it when it lands
       conn.send({ t: 'done' });
@@ -12438,12 +12481,12 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
     for (const ph of state.photos) np += ((ph && ph.raws) || []).length;
     state.photos.filter((p) => p && p.canvas).forEach((p) => pars.push(+(p.canvas.width / p.canvas.height).toFixed(4)));
     const photoN = Math.min(40, np), ar = await cheapStripAr(), hasStrip = !!(state.sheetBlob || state.finalBlob);
-    const liveExpected = !!state.livePromise && state.photos.some((p) => p && p.frames && p.frames.length > 1);
+    const liveExpected = !!state.livePromise && (!!state.flip || state.photos.some((p) => p && p.frames && p.frames.length > 1));
     const meta = { photos: photoN, live: liveExpected, ar, pars, files: (hasStrip ? 3 : 0) + photoN + (liveExpected ? 1 : 0) };
     const ac = typeof AbortController === 'function' ? new AbortController() : null, to = setTimeout(() => { try { ac && ac.abort(); } catch (e) { /* ignore */ } }, 8000);
     let r; try { r = await shareFetch('/create', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ event: (state.capTag && state.capTag.name) || eventName(), capturedAt: (state.capTag && state.capTag.at) || undefined, meta }), signal: ac ? ac.signal : undefined }); } finally { clearTimeout(to); }
     const c = await r.json().catch(() => ({})); if (!r.ok || !c.ok || !c.token) throw new Error('share_create_' + r.status);
-    state.shareExp = c.expires_at;
+    state.shareExp = c.expires_at; const fb = !!state.flip;
     const put = async (kind, i, name, type, buf) => {
       for (let k = 0; k < 4; k++) {
         try { const x = await shareFetch(`/${c.token}/f/${kind}/${i}`, { method: 'PUT', headers: { 'X-Share-Key': c.key, 'X-Share-Name': name, 'Content-Type': type }, body: buf }); if (x.ok) return true; if ([403, 410, 413, 415].includes(x.status)) return false; } catch (e) { /* retry */ }
@@ -12454,12 +12497,12 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
     (async () => {                                                                                     // runs on its own: leaving the final page does not stop it
       await sessionAssets(); const b = await shareBuffers(), photos = b.photos.slice(0, 40), livePr = liveExpected ? sessionLive() : Promise.resolve(null);
       let settled = false, liveSent = !liveExpected; livePr.then(() => { settled = true; });
-      const sendLive = async () => { if (liveSent) return; liveSent = true; const l = await livePr; if (l && l.blob) await put('live', 0, `live.${l.ext}`, MIME[l.ext] || 'image/gif', await blobBuf(l.blob)); };
+      const sendLive = async () => { if (liveSent) return; liveSent = true; const l = await livePr; if (l && l.blob) await put('live', 0, `${fb ? 'flipbook' : 'live'}.${l.ext}`, MIME[l.ext] || 'image/gif', await blobBuf(l.blob)); };
       if (b.preview) await put('preview', 0, 'strip-preview.jpg', 'image/jpeg', b.preview);           // same order as before: preview, GIF, light strip, photos, print-quality strip
       if (liveExpected) await Promise.race([livePr, sleep(1500)]);
       if (settled) await sendLive();
       if (b.web) await put('strip-web', 0, 'photo-strip.jpg', 'image/jpeg', b.web);
-      for (let i = 0; i < photos.length; i++) { await put('photo', i, `photo-${i + 1}.jpg`, 'image/jpeg', photos[i]); if (settled) await sendLive(); }
+      for (let i = 0; i < photos.length; i++) { await put('photo', i, `${fb ? 'flipbook-' : 'photo-'}${i + 1}.jpg`, 'image/jpeg', photos[i]); if (settled) await sendLive(); }
       await sendLive();
       if (b.full) await put('strip', 0, 'photo-strip.png', 'image/png', b.full);
       for (let k = 0; k < 4; k++) { try { const x = await shareFetch(`/${c.token}/done`, { method: 'POST', headers: { 'X-Share-Key': c.key } }); if (x.ok || [403, 410].includes(x.status)) break; } catch (e) { /* retry */ } await sleep(800 * (k + 1)); }
@@ -12494,7 +12537,7 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
   function showQrUrl(url) {
     drawQr(url); $('qrStatus').hidden = true; $('qrUrl').textContent = url; $('qrCopy').hidden = false;
     const nt = $('qrNote'); if (state.shareServer && state.shareExp) { try { nt.textContent = 'Active for 24 hours, until ' + new Date(state.shareExp).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) + '. Guests can still scan it after this screen is reset.'; } catch (e) { nt.textContent = 'Active for 24 hours.'; } nt.hidden = false; } else nt.hidden = true;
-    $('qrHelp').textContent = state.shareServer ? 'Scan to open your Photo Archive: your final strip, every single photo and your live GIF video. Your photos are saved online for 24 hours, so you can scan any time before then.' : 'Scan to open your Photo Archive: your final strip, every single photo and your live GIF video. Keep this screen open until your files finish loading on your phone.';
+    $('qrHelp').textContent = state.flip ? 'Scan to open your Flipbook: the 6x3 print, the burst photos and the GIF.' : state.shareServer ? 'Scan to open your Photo Archive: your final strip, every single photo and your live GIF video. Your photos are saved online for 24 hours, so you can scan any time before then.' : 'Scan to open your Photo Archive: your final strip, every single photo and your live GIF video. Keep this screen open until your files finish loading on your phone.';
   }
   async function openQr(force) {
     if (!eventName()) return;
@@ -12706,9 +12749,10 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
     const strip = smaller(await shrinkBlob(a.strip, 2400, 0.9), a.strip);
     const thumb = (await shrinkBlob(a.strip, 520, 0.78)) || null;
     const photos = []; for (const b of (a.photos || [])) { photos.push(smaller(await shrinkBlob(b, 1600, 0.86), b)); }
-    const keepLive = live ? live.blob : (prev && prev.live) || null, keepExt = live ? live.ext : (prev && prev.liveExt) || '';
+    const fl = state.flip ? { blob: state.flip.gif, ext: 'gif' } : live, mode = state.flip ? 'flipbook' : (prev && prev.mode) || '';
+    const keepLive = fl ? fl.blob : (prev && prev.live) || null, keepExt = fl ? fl.ext : (prev && prev.liveExt) || '';
     const tg = archTag(prev, ev);
-    return archWrite(owner, Object.assign({ id, owner, name: `${base}.${extOf(strip)}`, blob: strip, thumb, photos, live: keepLive, liveExt: keepExt, event: tg.event, size: 0, draft: !!draft, ts: prev ? prev.ts : Date.now() }, tg.f));
+    return archWrite(owner, Object.assign({ id, owner, name: `${base}.${extOf(strip)}`, blob: strip, thumb, photos, live: keepLive, liveExt: keepExt, event: tg.event, size: 0, draft: !!draft, ts: prev ? prev.ts : Date.now() }, mode ? { mode, aspectRatio: '6:3' } : {}, tg.f));
   }
   async function savePhotoFor(owner, blob, name) { return saveSessionFor(owner, { strip: blob, photos: [] }, null); }
   /** Adds the live GIF / video to a session that is already saved. */
@@ -12745,8 +12789,8 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
       const c = await r.json().catch(() => ({})); if (!r.ok || !c.ok || !c.token) throw new Error('share_create_' + r.status);
       const put = async (kind, i, name, type, blob) => { const buf = await blobBuf(blob); for (let k = 0; k < 3; k++) { try { const x = await shareFetch(`/${c.token}/f/${kind}/${i}`, { method: 'PUT', headers: { 'X-Share-Key': c.key, 'X-Share-Name': name, 'Content-Type': type }, body: buf }); if (x.ok) return true; if ([403, 410, 413, 415].includes(x.status)) return false; } catch (e) { /* retry */ } await sleep(700 * (k + 1)); } return false; };
       const st = rec.blob.type === 'image/png' ? 'png' : 'jpg'; if (!(await put(st === 'png' ? 'strip' : 'strip-web', 0, 'photo-strip.' + st, st === 'png' ? 'image/png' : 'image/jpeg', rec.blob))) throw new Error('share_put');
-      for (let i = 0; i < Math.min(40, ph.length); i++) await put('photo', i, `photo-${i + 1}.jpg`, 'image/jpeg', ph[i]);
-      if (rec.live) await put('live', 0, `live.${rec.liveExt || 'gif'}`, MIME[rec.liveExt || 'gif'] || 'image/gif', rec.live);
+      for (let i = 0; i < Math.min(40, ph.length); i++) await put('photo', i, `${rec.mode === 'flipbook' ? 'flipbook-' : 'photo-'}${i + 1}.jpg`, 'image/jpeg', ph[i]);
+      if (rec.live) await put('live', 0, `${rec.mode === 'flipbook' ? 'flipbook' : 'live'}.${rec.liveExt || 'gif'}`, MIME[rec.liveExt || 'gif'] || 'image/gif', rec.live);
       for (let k = 0; k < 3; k++) { try { const x = await shareFetch(`/${c.token}/done`, { method: 'POST', headers: { 'X-Share-Key': c.key } }); if (x.ok || [403, 410].includes(x.status)) break; } catch (e) { /* retry */ } await sleep(600 * (k + 1)); }
       const url = `${location.origin}/?archive=${c.token}`; await archAttachShare(rec.id, url); rec.qrUrl = url; return url;
     })().finally(() => ARCH_SHARING.delete(rec.id));
@@ -12924,8 +12968,9 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
   /* ---------- session bundle view: final strip, single photos, live GIF (used by the archive and by the guest QR page) ---------- */
   const recToData = (rec) => {
     const urls = [], u = (b) => { const x = URL.createObjectURL(b); urls.push(x); return x; };
-    return { event: rec.event || '', strip: { url: u(rec.blob), name: rec.name || 'photo-strip.png' }, photos: (rec.photos || []).map((b, i) => ({ url: u(b), name: `photo-${i + 1}.jpg` })),
-      live: rec.live ? { url: u(rec.live), name: `live.${rec.liveExt || 'gif'}`, gif: (rec.liveExt || 'gif') === 'gif' } : null, urls };
+    const fb = rec.mode === 'flipbook';
+    return { flip: fb, event: rec.event || '', strip: { url: u(rec.blob), name: rec.name || 'photo-strip.png' }, photos: (rec.photos || []).map((b, i) => ({ url: u(b), name: `${fb ? 'flipbook-' : 'photo-'}${i + 1}.jpg` })),
+      live: rec.live ? { url: u(rec.live), name: `${fb ? 'flipbook' : 'live'}.${rec.liveExt || 'gif'}`, gif: (rec.liveExt || 'gif') === 'gif' } : null, urls };
   };
   const manifestToData = (m) => {
     const f = (m && m.files) || [], of = (k) => f.filter((x) => x.kind === k), st = of('strip')[0], lv = of('live')[0];
@@ -12936,10 +12981,13 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
     const dl = (it) => { const a = document.createElement('a'); a.className = 'btn bd-dl'; a.href = it.url; a.download = it.name; a.rel = 'noopener'; a.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#i-download" /></svg><span>Download</span>'; return a; };
     const sec = (title) => { const w = document.createElement('section'); w.className = 'bd-sec'; const h = document.createElement('h3'); h.textContent = title; w.append(h); host.append(w); return w; };
     const img = (it, alt) => { const i = document.createElement('img'); i.src = it.url; i.alt = alt; i.loading = 'lazy'; return i; };
-    if (d.strip) { const w = sec('Final strip'); const f = document.createElement('figure'); f.className = 'bd-fig'; f.append(img(d.strip, 'Your final photo strip'), dl(d.strip)); w.append(f); }
-    if (d.photos.length) { const w = sec(`Your photos (${d.photos.length})`); const g = document.createElement('div'); g.className = 'bd-grid'; d.photos.forEach((p, i) => { const f = document.createElement('figure'); f.className = 'bd-fig'; f.append(img(p, `Photo ${i + 1}`), dl(p)); g.append(f); }); w.append(g); }
+    const fb = d.flip || d.photos.some((p) => /^flipbook/.test(p.name)) || !!(d.live && /^flipbook/.test(d.live.name));
+    clearInterval(host._fbp && host._fbp._t);
+    if (fb) { const w = sec('Flipbook'), pl = document.createElement('div'); pl.className = 'fbp'; w.append(pl); host._fbp = pl; flipPlayer(pl, d.photos.map((p) => p.url), d.live ? d.live.url : ''); }
+    if (d.strip) { const w = sec(fb ? '6x3 print' : 'Final strip'); const f = document.createElement('figure'); f.className = 'bd-fig'; f.append(img(d.strip, 'Your final photo strip'), dl(d.strip)); w.append(f); }
+    if (d.photos.length) { const w = sec(`${fb ? 'Burst photos' : 'Your photos'} (${d.photos.length})`); const g = document.createElement('div'); g.className = 'bd-grid'; d.photos.forEach((p, i) => { const f = document.createElement('figure'); f.className = 'bd-fig'; f.append(img(p, `Photo ${i + 1}`), dl(p)); g.append(f); }); w.append(g); }
     if (d.live) {
-      const w = sec('Live GIF video (before the photos)'); const f = document.createElement('figure'); f.className = 'bd-fig';
+      const w = sec(fb ? 'Flipbook GIF' : 'Live GIF video (before the photos)'); const f = document.createElement('figure'); f.className = 'bd-fig';
       if (d.live.gif) f.append(img(d.live, 'Your animated live GIF'));
       else { const v = document.createElement('video'); v.src = d.live.url; v.autoplay = v.loop = v.muted = v.playsInline = v.controls = true; f.append(v); }
       f.append(dl(d.live)); w.append(f);
@@ -12953,7 +13001,7 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
     renderBundle($('bdBody'), bdCur.d); try { const qs = archQrSection(rec); if (qs) { $('bdBody').prepend(qs); bdCur.qrSec = qs; } } catch (e) { /* the files still show */ }
     $('bdModal').hidden = false; $('bdClose').focus();
   }
-  function closeBundle() { $('bdModal').hidden = true; if (bdCur) { try { if (bdCur.qrSec) clearTimeout(bdCur.qrSec._t); } catch (e) { /* ignore */ } bdCur.d.urls.forEach((u) => URL.revokeObjectURL(u)); if (bdCur.opener && bdCur.opener.focus) bdCur.opener.focus(); } bdCur = null; $('bdBody').textContent = ''; }
+  function closeBundle() { $('bdModal').hidden = true; if ($('bdBody')._fbp) clearInterval($('bdBody')._fbp._t); if (bdCur) { try { if (bdCur.qrSec) clearTimeout(bdCur.qrSec._t); } catch (e) { /* ignore */ } bdCur.d.urls.forEach((u) => URL.revokeObjectURL(u)); if (bdCur.opener && bdCur.opener.focus) bdCur.opener.focus(); } bdCur = null; $('bdBody').textContent = ''; }
 
   async function renderGallery() {
     acct.urls.forEach((u) => URL.revokeObjectURL(u)); acct.urls = [];
@@ -15595,7 +15643,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     }
     ED.frames.forEach((fr, i) => { const el = $('edStage').querySelector(`.ed-fr[data-i="${i}"] .ed-sz`); if (el) el.textContent = `${edU(fr.w)} × ${edU(fr.h)} ${u}`; });
     const lay = edLayout(), ok = n >= 1;
-    $('ldSave').disabled = !ok;
+    $('ldSave').disabled = !ok || !!ED.busy;
     if (ok) {
       const dpi = outDpi(lay), g = geometry(lay, dpi);
       $('ldReadout').textContent = `Export: ${g.W} × ${g.H} px at ${dpi} dpi. ` + (n <= 6 ? g.frames.map((fr, i) => `Slot ${i + 1} (photo ${(fr.p != null ? fr.p : i) + 1}): ${fr.w} × ${fr.h} px`).join(' · ') : `${n} slots · ${lay.count} photos`);
@@ -16024,8 +16072,12 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
       edTplRebuild(); if (ED.tpl.off) { edTplMatch(); edTplRebuild(); }
       edSetPos(hasAlpha($('edTplCv')) ? ED.frames.length : 0); edTplUI(); edRender();
       if (ans === 'analyze') {
-        msgEl('ldMsg', 'Detecting photo areas…'); await new Promise((r) => setTimeout(r, 30));
-        const det = AI.detect($('edTplCv'), { max: ED_MAX });
+        const mine = ED.tpl, dlg = $('layoutDlg'), save = $('ldSave');
+        ED.busy = true; if (save) save.disabled = true;                  // never save half-analyzed frames
+        const det = await AI.progress($('ldMsg'), $('edTplCv'), () => ED.tpl === mine && !dlg.hidden);
+        ED.busy = false; if (save) save.disabled = false;
+        if (!det) return;
+        det.boxes = det.boxes.slice(0, ED_MAX);
         ED.frames = det.boxes.map((b, i) => ({ x: r3(b.x * ED.W), y: r3(b.y * ED.H), w: r3(b.w * ED.W), h: r3(b.h * ED.H), r: 0, p: i + 1 }));
         ED.sel = -1; edSetPos(det.method === 'alpha' ? ED.frames.length : 0); edTplUI(); edRender();
         const nn = ED.frames.length;
@@ -27912,7 +27964,7 @@ html[data-navy] .fbp-gcard svg rect{fill:rgba(247,251,255,.14)}
   }
   function fit(){var st=$('fbStage'); if(!st||!built) return; var pad=(window.matchMedia&&matchMedia('(orientation:landscape)').matches)?24:28, aw=st.clientWidth-pad, ah=st.clientHeight-pad; if(aw<40||ah<40) return; scale=Math.max(.03,Math.min(aw/S.W,ah/S.H)); var f=$('fbFrame'); f.style.width=Math.round(S.W*scale)+'px'; f.style.height=Math.round(S.H*scale)+'px'; render();}
   function render(){
-    if(!built) return; normP(); var f=$('fbFrame'); f.style.width=Math.round(S.W*scale)+'px'; f.style.height=Math.round(S.H*scale)+'px'; f.classList.toggle('has-tpl',!!S.tpl); f.style.background=S.tpl?'':cssPaper(); f.textContent='';
+    if(!built) return; normP(); if(S.tpl) S.items.forEach(function(it){ if(it.type==='slot'&&it.over===undefined) it.over=covered(it); }); var f=$('fbFrame'); f.style.width=Math.round(S.W*scale)+'px'; f.style.height=Math.round(S.H*scale)+'px'; f.classList.toggle('has-tpl',!!S.tpl); f.style.background=S.tpl?'':cssPaper(); f.textContent='';
     if(S.tpl&&IM[S.tpl]&&IM[S.tpl].url){var ti=document.createElement('img'); ti.className='fb-tpl'; ti.alt=''; ti.draggable=false; ti.src=IM[S.tpl].url; f.appendChild(ti);}
     var rad=S.tpl?4:S.radius, bw=S.tpl?0:S.border;
     S.items.forEach(function(it){
@@ -27933,6 +27985,9 @@ html[data-navy] .fbp-gcard svg rect{fill:rgba(247,251,255,.14)}
     if(S.tex&&S.tex!=='none'&&S.str>0){ var tc=document.createElement('canvas'); tc.className='fb-tex'; tc.width=Math.max(2,Math.round(S.W*scale)); tc.height=Math.max(2,Math.round(S.H*scale)); var tx=tc.getContext('2d'); tx.drawImage(texture(S.tex,S.W,S.H),0,0,tc.width,tc.height); tc.style.opacity=Math.min(1,S.str/100); f.appendChild(tc); }
     toneRender(f);
     placeEditor(); var c=counts(); $('fbCount').textContent=c.u+'/'+S.count+' photos'+(c.s!==c.u?' · '+c.s+' slots':'')+' · '+c.x+(c.x===1?' extra':' extras');
+    if(S.tpl){ var ti2=f.querySelector('.fb-tpl'); if(ti2){ ti2.style.pointerEvents='none';
+        S.items.forEach(function(it){ var el=f.querySelector('.fb-it[data-id="'+it.id+'"]'); if(el&&it.type==='slot'&&!it.over) f.insertBefore(el,ti2); });
+        S.items.forEach(function(it){ var el=f.querySelector('.fb-it[data-id="'+it.id+'"]'); if(el&&!(it.type==='slot'&&!it.over)) f.appendChild(el); if(el&&it.id===S.sel&&it.type==='slot'&&!it.over){ el.style.zIndex=4; el.style.opacity=.8; } }); } }
     $('fbUndo').disabled=hist.length<2; $('fbRedo').disabled=!fut.length; $('fbClear').disabled=!S.items.length&&!S.tpl; syncPanel();
   }
   function undo(){ if(hist.length<2) return; fut.push(hist.pop()); load(hist[hist.length-1]); S.sel=null; save(); fit(); }
@@ -28034,9 +28089,18 @@ html[data-navy] .fbp-gcard svg rect{fill:rgba(247,251,255,.14)}
   function dupItem(id){normP(); var it=byId(id); if(!it||it.lock) return; if(it.type==='slot'&&counts().s>=SLOT_CAP){toast('That is plenty of photo slots. Remove one first.');return;} if(S.items.length>=200){toast('That is a lot of layers. Delete a few first.');return;}
     var c=JSON.parse(JSON.stringify(it)); c.id=++S.seq; c.x=Math.min(S.W,it.x+36); c.y=Math.min(S.H,it.y+36); delete c.deco; delete c.fromTpl; c.hide=0; if(c.type==='slot'){ var di=0; S.items.forEach(function(q,k){if(q.type==='slot') di=k+1;}); S.items.splice(di,0,c); } else S.items.push(c); S.sel=c.id; commit(); }
   function delItem(id){var it=byId(id); if(!it||it.lock) return; S.items=S.items.filter(function(i){return i.id!==id;}); if(S.sel===id) S.sel=null; commit();}
-  function zMove(id,dir){var n=S.items.length,i=-1,j; S.items.forEach(function(x,k){if(x.id===id) i=k;}); if(i<0) return; var g=S.items[i].type==='slot'; j=i+dir;
+  /* v634: the uploaded template is a layer. A slot with over=1 sits above it (its shape is cut out of the template); over=0 sits behind it, so template art stays on top of the photo. */
+  function covered(it){ var m=S.tpl&&IM[S.tpl]; if(!m||!m.cv) return 0; try{ var c=document.createElement('canvas'); c.width=c.height=12; var x=c.getContext('2d'), kx=m.cv.width/S.W, ky=m.cv.height/S.H;
+    x.drawImage(m.cv,(it.x-it.w*.3)*kx,(it.y-it.h*.3)*ky,it.w*.6*kx,it.h*.6*ky,0,0,12,12); var d=x.getImageData(0,0,12,12).data,n=0,i; for(i=3;i<d.length;i+=4) if(d[i]>200) n++; return n>72?1:0; }catch(e){ return 0; } }
+  function slotsBy(o){ return S.items.filter(function(i){return i.type==='slot'&&(i.over?1:0)===o;}); }
+  function setOver(it,o){ S.items.splice(S.items.indexOf(it),1); var g=slotsBy(o), at=g.length?S.items.indexOf(o?g[0]:g[g.length-1])+(o?0:1):(o?S.items.length:0); it.over=o; S.items.splice(at,0,it); }
+  function zMove(id,dir){
+    if(id==='tpl'){ var g=slotsBy(dir>0?1:0), t0=dir>0?g[0]:g[g.length-1]; if(!t0) return; setOver(t0,dir>0?0:1); commit(); return; }
+    var me=byId(id); if(S.tpl&&me&&me.type==='slot'){ var grp=slotsBy(me.over?1:0), at=grp.indexOf(me), nx=grp[at+dir];
+      if(nx){ var a=S.items.indexOf(me), b=S.items.indexOf(nx); S.items[a]=nx; S.items[b]=me; } else if(dir>0&&!me.over) setOver(me,1); else if(dir<0&&me.over) setOver(me,0); else return; commit(); return; }
+    var n=S.items.length,i=-1,j; S.items.forEach(function(x,k){if(x.id===id) i=k;}); if(i<0) return; var g=S.items[i].type==='slot'; j=i+dir;
     while(j>=0&&j<n&&((S.items[j].type==='slot')!==g)) j+=dir; if(j<0||j>=n) return; var t=S.items[i]; S.items[i]=S.items[j]; S.items[j]=t; commit();}
-  function canMove(i,dir){var n=S.items.length,g=S.items[i].type==='slot',j=i+dir; while(j>=0&&j<n&&((S.items[j].type==='slot')!==g)) j+=dir; return j>=0&&j<n;}
+  function canMove(i,dir){var me=S.items[i]; if(S.tpl&&me.type==='slot'){ var o=me.over?1:0, grp=slotsBy(o); return !!grp[grp.indexOf(me)+dir]||(dir>0?!o:!!o); } var n=S.items.length,g=S.items[i].type==='slot',j=i+dir; while(j>=0&&j<n&&((S.items[j].type==='slot')!==g)) j+=dir; return j>=0&&j<n;}
   function buildStickers(p){
     var s=document.createElement('div'); s.className='fbp'; s.dataset.p='stickers'; s.hidden=true;
     s.innerHTML='<div class="fbsk-bar"><button type="button" class="fbp-chip" id="fbSkDup" disabled>Duplicate</button><button type="button" class="fbp-chip fbsk-del" id="fbSkDel" disabled>Delete</button></div><p class="fbp-note">Tap a sticker to add it. Drag to move, pull a corner (or pinch) to resize, and use the round handle on top to rotate.</p><div class="fbp-bgrow fbsk-cats" id="fbSkCats" role="group" aria-label="Sticker categories"></div><div id="fbSkList"></div>';
@@ -28062,21 +28126,26 @@ html[data-navy] .fbp-gcard svg rect{fill:rgba(247,251,255,.14)}
     return t; }
   function lyBtn(a,label,dis,on){ var b=document.createElement('button'); b.type='button'; b.className='fbl-b'+(on?' is-on':'')+(a==='del'?' fbl-bdel':''); b.dataset.a=a; b.textContent=label; if(dis) b.disabled=true; return b; }
   function paintLayers(force){
-    var L=$('fbLList'); if(!L) return; var sig=S.sel+'|'+S.items.map(function(i){return [i.id,i.type,i.lock?1:0,i.hide?1:0,i.sk||'',i.k||'',i.type==='text'?i.text:'',i.color||''].join(':');}).join(',');
+    var L=$('fbLList'); if(!L) return; var sig=S.sel+'|'+S.tpl+'|'+S.items.map(function(i){return [i.over?1:0,i.id,i.type,i.lock?1:0,i.hide?1:0,i.sk||'',i.k||'',i.type==='text'?i.text:'',i.color||''].join(':');}).join(',');
     if(!force&&sig===lySig) return; lySig=sig; var pn=$('fbPanel'),st=pn.scrollTop; L.textContent='';
-    $('fbLN').textContent=S.items.length?('· '+S.items.length):'';
-    if(!S.items.length){ var e=document.createElement('li'); e.className='fbl-empty'; e.textContent='No layers yet. Add photo slots in Layout, or stickers, text and overlays from the other tabs.'; L.appendChild(e); return; }
+    $('fbLN').textContent=(S.items.length||S.tpl)?('· '+(S.items.length+(S.tpl?1:0))):'';
+    if(!S.items.length&&!S.tpl){ var e=document.createElement('li'); e.className='fbl-empty'; e.textContent='No layers yet. Add photo slots in Layout, or stickers, text and overlays from the other tabs.'; L.appendChild(e); return; }
     var sn=0; S.items.forEach(function(it){ if(it.type==='slot') it._n=it.p>=1?it.p:++sn; });
-    for(var i=S.items.length-1;i>=0;i--){ var it=S.items[i], li=document.createElement('li'); li.className='fbl-row'+(it.id===S.sel?' is-sel':'')+(it.hide?' is-off':'')+(it.lock?' is-lock':''); li.dataset.id=it.id;
+    var order=[],idx=function(fn){ for(var k=S.items.length-1;k>=0;k--) if(fn(S.items[k])) order.push(k); };
+    if(S.tpl){ idx(function(x){return x.type!=='slot';}); idx(function(x){return x.type==='slot'&&x.over;}); order.push(-1); idx(function(x){return x.type==='slot'&&!x.over;}); } else idx(function(){return true;});
+    for(var q=0;q<order.length;q++){ var i=order[q];
+      if(i<0){ var tr=document.createElement('li'); tr.className='fbl-row'; tr.dataset.id='tpl'; var tm=document.createElement('div'); tm.className='fbl-main'; var th=document.createElement('span'); th.className='fbl-th fbl-th-img'; if(IM[S.tpl]&&IM[S.tpl].url){ var ig=document.createElement('img'); ig.alt=''; ig.src=IM[S.tpl].url; th.appendChild(ig); } var tt=document.createElement('span'); tt.className='fbl-tx'; tt.innerHTML='<b>Uploaded template</b><small>Photos below it show through see-through areas</small>'; tm.appendChild(th); tm.appendChild(tt); tr.appendChild(tm);
+        var ta=document.createElement('div'); ta.className='fbl-acts'; ta.appendChild(lyBtn('up','▲ Bring forward',!slotsBy(1).length)); ta.appendChild(lyBtn('down','▼ Send backward',!slotsBy(0).length)); tr.appendChild(ta); L.appendChild(tr); continue; }
+      var it=S.items[i], li=document.createElement('li'); li.className='fbl-row'+(it.id===S.sel?' is-sel':'')+(it.hide?' is-off':'')+(it.lock?' is-lock':''); li.dataset.id=it.id;
       var main=document.createElement('button'); main.type='button'; main.className='fbl-main'; main.dataset.a='sel'; main.setAttribute('aria-label','Select layer: '+lyName(it,it._n));
       main.appendChild(lyThumb(it,it._n)); var tx=document.createElement('span'); tx.className='fbl-tx'; var a=document.createElement('b'); a.textContent=lyName(it,it._n); var s2=document.createElement('small'); s2.textContent=lyKind(it)+(it.lock?' · locked':'')+(it.hide?' · hidden':''); tx.appendChild(a); tx.appendChild(s2); main.appendChild(tx); li.appendChild(main);
       var ac=document.createElement('div'); ac.className='fbl-acts'; ac.appendChild(lyBtn('up','▲ Up',!canMove(i,1))); ac.appendChild(lyBtn('down','▼ Down',!canMove(i,-1))); ac.appendChild(lyBtn('lock',it.lock?'Unlock':'Lock',false,it.lock)); ac.appendChild(lyBtn('hide',it.hide?'Show':'Hide',false,it.hide)); ac.appendChild(lyBtn('del','Delete',!!it.lock)); li.appendChild(ac); L.appendChild(li); }
     S.items.forEach(function(it){ delete it._n; }); pn.scrollTop=st; }
   function buildLayers(p){
     var s=document.createElement('div'); s.className='fbp'; s.dataset.p='layers'; s.hidden=true;
-    s.innerHTML='<div class="fbp-h">Layer stack <b class="fbl-n" id="fbLN"></b></div><p class="fbp-note">Top of the list is the front of your frame. Photo slots always stay behind stickers, text and overlays. Locked layers can’t be dragged by accident.</p><ol class="fbl-list" id="fbLList"></ol>';
+    s.innerHTML='<div class="fbp-h">Layer stack <b class="fbl-n" id="fbLN"></b></div><p class="fbp-note">Top of the list is the front of your frame. Photo slots can sit above or below an uploaded template, and always stay behind stickers, text and overlays. Locked layers can’t be dragged by accident.</p><ol class="fbl-list" id="fbLList"></ol>';
     p.appendChild(s);
-    $('fbLList').addEventListener('click',function(e){ var b=e.target.closest('button[data-a]'); if(!b) return; var li=b.closest('li[data-id]'); if(!li) return; var id=+li.dataset.id, it=byId(id); if(!it) return; var a=b.dataset.a;
+    $('fbLList').addEventListener('click',function(e){ var b=e.target.closest('button[data-a]'); if(!b) return; var li=b.closest('li[data-id]'); if(!li) return; var a=b.dataset.a; if(li.dataset.id==='tpl'){ zMove('tpl',a==='up'?1:-1); return; } var id=+li.dataset.id, it=byId(id); if(!it) return;
       if(a==='sel'){ S.sel=(S.sel===id)?null:id; render(); }
       else if(a==='up') zMove(id,1); else if(a==='down') zMove(id,-1);
       else if(a==='lock'){ it.lock=it.lock?0:1; commit(); }
@@ -28121,7 +28190,7 @@ html[data-navy] .fbp-gcard svg rect{fill:rgba(247,251,255,.14)}
     $('fbTplIn').addEventListener('change',function(e){var fs=[].slice.call(e.target.files||[]); e.target.value=''; var q=Promise.resolve(); fs.forEach(function(f,k){ q=q.then(function(){return importTemplate(f,{k:k+1,n:fs.length});}); });});   /* v615: several files, one after another */
     $('fbOvIn').addEventListener('change',function(e){var fs=[].slice.call(e.target.files||[]); e.target.value=''; importOverlays(fs);});
     $('fbTplRm').addEventListener('click',function(){S.tpl=null; S.items=S.items.filter(function(i){return !i.fromTpl;}); S.sel=null; $('fbTplMsg').textContent='Template removed.'; commit();});
-    $('fbTplRe').addEventListener('click',function(){ if(!S.tpl) return; var sl=detect(IM[S.tpl].cv); S.items=S.items.filter(function(i){return i.type!=='slot';}); placeDetected(sl,false); commit(); });
+    $('fbTplRe').addEventListener('click',function(){ if(!S.tpl) return; var id=S.tpl, b=$('fbTplRe'); b.disabled=true; analyzing(IM[id].cv).then(function(go){ b.disabled=false; if(!go||S.tpl!==id) return; var sl=detect(IM[id].cv); S.items=S.items.filter(function(i){return i.type!=='slot';}); placeDetected(sl,false); commit(); }); });
   }
 
   /* ---- Paper tab: solid / image / gradient backgrounds + film textures ---- */
@@ -28417,6 +28486,19 @@ html[data-navy] .fbp-gcard svg rect{fill:rgba(247,251,255,.14)}
     else { var n=3, h=S.H*.24; for(var i=0;i<n;i++){var it=mk('slot',{x:S.W/2,y:S.H*(.2+.3*i),w:S.W*.7,h:h,rot:0}); it.fromTpl=1; S.items.unshift(it);} S.count=n; msg.textContent='No see-through holes found, so we added 3 slots. Drag and resize them onto the photo areas of your frame.'; }
     S.sel=null;
   }
+  /* v634: visible ~10 s analysis. The measuring itself is quick; the passes are paced so each result can be read. */
+  var anRun=0;
+  function analyzing(cv){
+    var run=++anRun, msg=$('fbTplMsg'), bar=$('fbAnBar');
+    if(!bar){ bar=document.createElement('progress'); bar.id='fbAnBar'; bar.max=100; bar.style.cssText='width:100%;height:14px;accent-color:#1B5EA8'; msg.parentNode.insertBefore(bar,msg); }
+    var holes=detect(cv), deco=0;
+    try{ var k=cv.width/S.W, c=document.createElement('canvas'); c.width=c.height=24; var x=c.getContext('2d');
+      holes.forEach(function(h){ x.clearRect(0,0,24,24); x.drawImage(cv,(h.x-h.w/2)*k,(h.y-h.h/2)*k,h.w*k,h.h*k,0,0,24,24); var d=x.getImageData(0,0,24,24).data,n=0,i; for(i=3;i<d.length;i+=4) if(d[i]>200) n++; if(n>20) deco++; }); }catch(e){}
+    var shapes=holes.map(function(h){var r=h.w/h.h; return r>1.15?'wide':r<.87?'tall':'square';});
+    var steps=['Inspecting transparent cutouts… '+holes.length+' found','Mapping frame edges…','Checking frame shapes…'+(shapes.length?' '+shapes.join(', '):''),'Preserving depth stickers… '+deco+' cutout'+(deco===1?'':'s')+' with art over '+(deco===1?'it':'them'),'Numbering photo slots…'];
+    bar.hidden=false;
+    return new Promise(function(done){ var t0=Date.now(); (function tick(){ if(run!==anRun) return done(false); var p=Math.min(1,(Date.now()-t0)/10000); bar.value=p*100; msg.textContent=steps[Math.min(4,Math.floor(p*5))]; if(p<1) setTimeout(tick,200); else { bar.hidden=true; done(true); } })(); });
+  }
   function importTemplate(file,qi){
     var msg=$('fbTplMsg'), AI=window.DenAIDetect;
     return loadCanvas(file,2400).then(function(cv){
@@ -28426,7 +28508,10 @@ html[data-navy] .fbp-gcard svg rect{fill:rgba(247,251,255,.14)}
         msg.textContent = ans==='analyze' ? 'Detecting photo areas…' : 'Placing your template…';
         return new Promise(function(r){setTimeout(r,30);}).then(function(){
           var k=1800/Math.max(cv.width,cv.height), W=Math.round(cv.width*k), H=Math.round(cv.height*k);
-          S.items=[]; S.W=W; S.H=H; S.layout={id:'custom',o:{}}; S.radius=0; S.border=0;
+          var work=document.createElement('canvas'); work.width=W; work.height=H; work.getContext('2d').drawImage(cv,0,0,W,H);
+          S.W=W; S.H=H;
+          return (ans==='skip'?Promise.resolve(true):analyzing(work)).then(function(go){ if(!go) return;
+          S.items=[]; S.tpl=null; S.layout={id:'custom',o:{}}; S.radius=0; S.border=0;
           if(ans==='skip'){ S.tpl=reg(cv); fit(); S.sel=null; commit(); fit(); msg.textContent='Template placed with no photo slots. Add or draw your own slots on it.'; return; }
           var holes=detect(cv), cl=null, kind='alpha';
           if(!holes.length){ try{ cl=clearPlaceholders(cv); }catch(_){ cl=null; } if(cl) cv=cl.cv; }   // no holes of its own: punch out placeholder art (sky/clouds/grass) inside the photo frames
@@ -28436,6 +28521,7 @@ html[data-navy] .fbp-gcard svg rect{fill:rgba(247,251,255,.14)}
           S.tpl=reg(cv); fit();
           placeDetected(sl,!!cl,kind); commit(); fit();
           if(qi&&qi.n>1) msg.textContent='Template '+qi.k+' of '+qi.n+': '+msg.textContent;
+          });
         });
       });
     }).catch(function(e){ msg.textContent=e.message||'Could not read that file.'; });
@@ -28598,11 +28684,13 @@ html[data-navy] .fbp-gcard svg rect{fill:rgba(247,251,255,.14)}
     if(jpeg){c.fillStyle='#fff';c.fillRect(0,0,W,H);}
     if(!tpl){ paintPaper(c,st,W,H);
       if(st.border>0) st.items.forEach(function(it){ if(it.type!=='slot'||it.hide) return; c.save(); c.translate(it.x,it.y); c.rotate((it.rot||0)*Math.PI/180); var sp=slotPath(c,it,st.radius); c.strokeStyle=st.bc; c.lineWidth=st.border*2; c.lineJoin='round'; if(sp) c.stroke(sp); else c.stroke(); c.restore(); }); }
-    st.items.forEach(function(it){ if(it.type!=='slot'||it.hide) return; c.save(); c.translate(it.x,it.y); c.rotate((it.rot||0)*Math.PI/180);
+    var slot=function(it){ c.save(); c.translate(it.x,it.y); c.rotate((it.rot||0)*Math.PI/180);
       if(jpeg){ var sj=slotPath(c,it,tpl?4:st.radius); c.fillStyle=pCol(it.p); if(sj) c.fill(sj); else c.fill(); if(!tpl||W>400){ var fz=Math.max(14,Math.min(it.w,it.h)*.42); c.fillStyle='#fffaf0'; c.font='800 '+fz+'px system-ui,sans-serif'; c.textAlign='center'; c.textBaseline='middle'; c.shadowColor='rgba(0,0,0,.35)'; c.shadowBlur=fz/14; c.fillText(String(it.p||''),0,fz*.04); c.shadowBlur=0; } }
       else if(!tpl){ c.globalCompositeOperation='destination-out'; var sc=slotPath(c,it,st.radius); c.fillStyle='#000'; if(sc) c.fill(sc); else c.fill(); }
-      c.restore(); });
-    if(tpl){ c.drawImage(tpl.cv,0,0,W,H); }
+      c.restore(); };
+    st.items.forEach(function(it){ if(it.type==='slot'&&!it.hide&&!(tpl&&it.over)) slot(it); });
+    if(tpl){ c.drawImage(tpl.cv,0,0,W,H);
+      st.items.forEach(function(it){ if(it.type!=='slot'||it.hide||!it.over) return; if(jpeg){ slot(it); return; } c.save(); c.translate(it.x,it.y); c.rotate((it.rot||0)*Math.PI/180); c.globalCompositeOperation='destination-out'; var op=slotPath(c,it,4); c.fillStyle='#000'; if(op) c.fill(op); else c.fill(); c.restore(); }); }
     st.items.forEach(function(it){ if(it.type==='slot'||it.hide) return; c.save(); c.translate(it.x,it.y); c.rotate((it.rot||0)*Math.PI/180);
       if(it.type==='sticker'&&it.sk&&SKM[it.sk]){ var sm=skImg(it.sk); if(sm.complete&&sm.naturalWidth) c.drawImage(sm,-it.w/2,-it.h/2,it.w,it.h); }
       else if(it.type==='sticker'){ c.scale(it.w/it.h,1); c.font=(it.h*.8)+'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; c.textAlign='center'; c.textBaseline='middle'; c.fillText(it.emoji||'⭐',0,it.h*.04); }
@@ -30006,7 +30094,7 @@ html body #screen-set .sc-card :is(button,.acct-item,.acct-plus){min-height:44px
   'use strict';
   var ROUTES = { landing: '/', ldr: '/long-distance', tpl: '/templates', spot: '/spotlight', set: '/settings', setup: '/setup', capture: '/capture', edit: '/editing', result: '/final' }, REV = {};
   Object.keys(ROUTES).forEach(function (k) { REV[ROUTES[k]] = k; });
-  var SESS = { setup: 1, capture: 1, edit: 1, result: 1 }, A = null, booted = false, silent = 0, DB = null, savedIds = {}, lastSig = '', saving = false, TTL = 24 * 3600e3;
+  var SESS = { setup: 1, capture: 1, edit: 1, result: 1 }, savedFlip = '', A = null, booted = false, silent = 0, DB = null, savedIds = {}, lastSig = '', saving = false, TTL = 24 * 3600e3;
   var norm = function (p) { p = String(p || '/').replace(/\/+$/, ''); return p || '/'; };
   var ssGet = function (k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } };
   window.__denRoute = function (name) {                                  // called by the app's show(): keep the address bar in step with the page
@@ -30025,7 +30113,7 @@ html body #screen-set .sc-card :is(button,.acct-item,.acct-plus){min-height:44px
   /* ---- save ---- */
   function online() { return document.body.classList.contains('db-on') || !!ssGet('den.booth.sess') || !!ssGet('den.group.sess'); }
   function metaOf() {
-    var s = A.state, m = { v: 1, screen: s.screen, layoutId: s.layoutId, templateId: s.templateId, lockedTpl: s.lockedTpl || null, delay: s.delay, filterId: s.filterId, lensId: s.lensId, stripColor: s.stripColor, frameColor: s.frameColor, tplText: s.tplText, customText: s.customText, showDate: s.showDate, tplTints: s.tplTints, stickers: s.stickers, stickerSeq: s.stickerSeq, strokes: s.strokes, photoSeq: s.photoSeq, uploadMode: !!s.uploadMode, photoIds: (s.photos || []).map(function (p) { return p ? p.id : 0; }) };
+    var s = A.state, m = { v: 1, screen: s.screen, layoutId: s.layoutId, templateId: s.templateId, lockedTpl: s.lockedTpl || null, delay: s.delay, filterId: s.filterId, lensId: s.lensId, stripColor: s.stripColor, frameColor: s.frameColor, tplText: s.tplText, customText: s.customText, showDate: s.showDate, tplTints: s.tplTints, stickers: s.stickers, stickerSeq: s.stickerSeq, strokes: s.strokes, photoSeq: s.photoSeq, uploadMode: !!s.uploadMode, flip: (s.flip && s.flip.pid) || '', photoIds: (s.photos || []).map(function (p) { return p ? p.id : 0; }) };
     return m;
   }
   function blobOf(c) { return new Promise(function (res) { try { c.toBlob(function (b) { res(b); }, 'image/jpeg', 0.92); } catch (e) { res(null); } }); }
@@ -30036,6 +30124,7 @@ html body #screen-set .sc-card :is(button,.acct-item,.acct-plus){min-height:44px
     if (!force && sig === lastSig && !need.length) return; saving = true;
     try {
       for (var i = 0; i < need.length; i++) { var p = need[i], b = await blobOf(p.canvas), w = p.wide ? await blobOf(p.wide) : null; if (b) { await kvPut('ph-' + p.id, { b: b, w: w, cw: p.canvas.width }); savedIds[p.id + ':' + p.canvas.width] = 1; } }
+      if (s.flip && savedFlip !== s.flip.pid + s.flip.sid) { await kvPut('flip', s.flip); savedFlip = s.flip.pid + s.flip.sid; }
       meta.t = Date.now(); await kvPut('meta', meta); lastSig = sig;
     } catch (e) { /* storage full or blocked: the booth keeps working, it just will not survive a refresh */ } finally { saving = false; }
   }
@@ -30075,8 +30164,9 @@ html body #screen-set .sc-card :is(button,.acct-item,.acct-plus){min-height:44px
       else if (name === 'setup') { var m0 = boot ? await loadMeta() : null; if (m0) applyMeta(m0, null); A.show('setup'); }
       else {                                                           // capture / editing / final need the booth in progress
         var m = null; if (!hasPhotos() || boot) { m = await loadMeta(); }
-        if (m && (boot || !hasPhotos())) { var ph = await loadPhotos(m); applyMeta(m, ph); }
+        if (m && (boot || !hasPhotos())) { var ph = await loadPhotos(m); applyMeta(m, ph); s.flip = m.flip ? await kvGet('flip').catch(function () { return null; }) : null; }
         var have = hasPhotos();
+        if (name === 'edit' && s.flip && s.photos[0] && s.photos[0].id === s.flip.pid) { name = ended = 'result'; }   // Flipbook has no Editing page
         if (name === 'capture') { if (m || s.layoutId) { A.enterCapture(); } else { A.show('setup'); ended = 'setup'; } }
         else if (name === 'edit') { if (have) A.enterEdit(); else if (m) { A.enterCapture(); ended = 'capture'; } else { A.show('setup'); ended = 'setup'; } }
         else if (name === 'result') { if (have) { if (boot) A.show('result'); window.__denRestoring = true; setTimeout(function () { window.__denRestoring = false; }, 6000); await A.enterResult(); if (A.state.screen !== 'result') ended = A.state.screen; } else if (m) { A.enterCapture(); ended = 'capture'; } else { A.show('setup'); ended = 'setup'; } }
@@ -33904,7 +33994,19 @@ html body .aid-ov .aid-c .aid-s{color:#9CD0FF!important;-webkit-text-fill-color:
     var w = src.width || src.naturalWidth || 1, h = src.height || src.naturalHeight || 1, bw = 0.7, bh = Math.min(0.8, 0.7 * w / h);   // never stuck: one centred slot
     return { boxes: [{ x: (1 - bw) / 2, y: (1 - bh) / 2, w: bw, h: bh }], method: 'single' };
   }
-  window.DenAIDetect = { ask: ask, detect: detect };
+  /* v635: visible ~10 s analysis for the Layout Creator. The measuring is quick; the passes are paced so each result can be read. alive() false = the person moved on. */
+  function progress(msg, src, alive) {
+    var det = detect(src, { max: 16 }), n = det.method === 'single' ? 0 : det.boxes.length, deco = 0;
+    try { var c = document.createElement('canvas'); c.width = c.height = 24; var x = c.getContext('2d');
+      if (det.method === 'alpha') det.boxes.forEach(function (b) { x.clearRect(0, 0, 24, 24); x.drawImage(src, b.x * src.width, b.y * src.height, b.w * src.width, b.h * src.height, 0, 0, 24, 24); var d = x.getImageData(0, 0, 24, 24).data, k = 0, i; for (i = 3; i < d.length; i += 4) if (d[i] > 200) k++; if (k > 20) deco++; }); } catch (e) { /* the count is only informative */ }
+    var cut = det.method === 'alpha' ? n : 0, steps = ['Inspecting transparent cutouts… ' + cut + ' found', 'Mapping frame edges…', 'Checking interior regions… ' + n + ' photo area' + (n === 1 ? '' : 's'), 'Preserving depth stickers and borders… ' + deco + ' cutout' + (deco === 1 ? '' : 's') + ' with art over ' + (deco === 1 ? 'it' : 'them'), 'Numbering photo slots…'];
+    var bar = document.createElement('progress'); bar.max = 100; bar.style.cssText = 'display:block;width:100%;height:14px;accent-color:#1B5EA8'; msg.parentNode.insertBefore(bar, msg);
+    return new Promise(function (done) { var t0 = Date.now(); (function tick() {
+      var p = Math.min(1, (Date.now() - t0) / 10000); if (!alive()) { bar.remove(); return done(null); }
+      bar.value = p * 100; msg.classList.remove('err'); msg.textContent = steps[Math.min(4, Math.floor(p * 5))];
+      if (p < 1) setTimeout(tick, 200); else { bar.remove(); done(det); } })(); try { msg.scrollIntoView({ block: 'nearest' }); } catch (e) { /* optional */ } });
+  }
+  window.DenAIDetect = { ask: ask, detect: detect, progress: progress };
 })();
 </script>
 <style id="den-p616-anim">
@@ -34068,6 +34170,22 @@ html body #hostMenu#hostMenu .hm-l button[data-k="end"]{background:#B00020!impor
 #layoutChoices>.choice--fb canvas{display:block;width:100%;height:100%;object-fit:contain}
 .tp-card[data-l="flipbook"] canvas{width:100%;height:auto;aspect-ratio:2/1}
 </style>
+<style id="den-v632-flipview">
+html body #screen-result#screen-result.is-flip :is(#dispenser#dispenser,#lvSwap,#lvView){display:none!important}
+.fbp{display:flex;flex-direction:column;gap:8px;width:100%;min-width:0;box-sizing:border-box}
+.fbp[hidden]{display:none}
+.fbp-stage{display:block;width:100%;max-width:min(100%,calc((100dvh - 330px) * 2));min-width:min(100%,280px);margin:0 auto;aspect-ratio:2/1;object-fit:cover;background:#000;border-radius:12px}
+.fbp .fbp-n{margin:0;text-align:center;font-weight:600}
+.fbp input[type=range]{width:100%;min-height:44px;margin:0;touch-action:none}
+.fbp-row{display:flex;gap:8px;justify-content:center}
+html body .fbp .fbp-b{flex:1;min-width:0;min-height:48px;border:2px solid #6F9FD8!important;border-radius:12px;background:#17202E!important;color:#fff!important;-webkit-text-fill-color:#fff!important;font-weight:700;touch-action:manipulation;cursor:pointer}
+html body .fbp .fbp-b[aria-pressed="true"]{background:#1565c0!important}
+.fbp .fbp-b[hidden]{display:none}
+.fbp-strip{display:flex;gap:6px;overflow-x:auto;padding:2px}
+.fbp-strip button{flex:none;width:72px;padding:0;border:2px solid transparent;border-radius:8px;background:none;touch-action:manipulation;cursor:pointer}
+.fbp-strip button[aria-current="true"]{border-color:#6F9FD8}
+.fbp-strip img{display:block;width:100%;aspect-ratio:2/1;object-fit:cover;border-radius:5px}
+</style>
 <style id="den-v626-flip">
 .fb-card{display:flex;align-items:center;gap:12px;margin:8px auto;padding:8px 14px;min-height:56px;width:min(92%,420px);box-sizing:border-box;border:2px solid #6F9FD8;border-radius:14px;background:#0B0F17;color:#fff;font:700 15px/1.3 sans-serif;text-align:left;touch-action:manipulation;cursor:pointer;flex:none}
 .fb-card i{flex:none;width:60px;aspect-ratio:6/3;border:4px solid #fff;border-radius:4px;background:#6F9FD8}
@@ -34153,6 +34271,12 @@ body:has(.sc:not([hidden])) #den-xmas,body:has(.sc:not([hidden])) #xmasPop{displ
 #scGate .sc-cam video{position:absolute;inset:0;width:100%;height:100%}
 #scGate .sc-cam p{position:absolute;left:0;right:0;bottom:env(safe-area-inset-bottom,0px);background:transparent!important;border:0!important;text-shadow:0 1px 3px #000,0 0 12px rgba(0,0,0,.7)!important}
 #scSlots{display:flex;flex-direction:column;gap:8px}
+/* v633: camera status ring. An overlay inside the preview, so nothing moves and nothing is clipped */
+.sc-ring{position:absolute;inset:0;box-sizing:border-box;border:0 solid transparent;pointer-events:none}
+.sc-ring.bad{border:8px solid #FF2A2A;box-shadow:inset 0 0 0 2px #fff,inset 0 0 44px 10px rgba(255,42,42,.95);animation:scNo .5s ease-in-out}
+.sc-ring.ok{border:8px solid #16FF6A;box-shadow:inset 0 0 0 2px #062B4D,inset 0 0 44px 10px rgba(22,255,106,.95)}
+@keyframes scNo{0%,100%{transform:translateX(0);opacity:1}20%{transform:translateX(-8px)}40%{transform:translateX(8px);opacity:.55}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+@media (prefers-reduced-motion:reduce){.sc-ring.bad{animation:none}}
 .sc-slot{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:10px;border:2px solid;border-radius:12px}
 .sc-slot b,.sc-slot .sc-sc,.sc-slot small{grid-column:1/-1;min-width:0;overflow-wrap:anywhere}
 .sc-slot .sc-sc{font-size:26px;font-weight:800;letter-spacing:.15em}
@@ -34180,12 +34304,12 @@ body:has(.sc:not([hidden])) #den-xmas,body:has(.sc:not([hidden])) #xmasPop{displ
     '<div class="sc-side"><label>Event name / title<input id="scTitle" maxlength="60"></label>' +
     '<button type="button" id="scStart"></button><label>Start Time<input type="time" id="scT1" value="00:00"></label><button type="button" id="scEnd"></button><label>End Time<input type="time" id="scT2" value="23:59"></label>' +
     '<button type="button" class="pri" id="scGen">Generate QR Code &amp; Session Code</button><p class="sc-msg" id="scBMsg" role="status"></p>' +
-    '<canvas id="scQr" width="2048" height="2400" hidden></canvas><div class="sc-code" id="scCode"></div>' +
+    '<canvas id="scQr" width="2048" height="2300" hidden></canvas><div class="sc-code" id="scCode"></div>' +
     '<button type="button" id="scDl" hidden>Download High-Res QR</button><div id="scSlots" aria-label="Active codes for this event"></div></div>' +
     '<div id="scCal" hidden><div class="sc-nav"><b id="scCalH"></b><button type="button" id="scCalX">Done</button></div>' +
     '<div class="sc-nav"><button type="button" id="scPrev" aria-label="Previous month">&lsaquo;</button><span id="scMonth"></span><button type="button" id="scNext" aria-label="Next month">&rsaquo;</button></div><div id="scDays"></div></div></div>' +
     '<div class="sc" id="scGate" hidden role="region" aria-label="Enter session code">' +
-    '<div class="sc-cam"><video autoplay muted playsinline></video><i class="sc-frame"></i><p>Show your QR here</p></div>' +
+    '<div class="sc-cam"><video autoplay muted playsinline></video><i class="sc-frame"></i><div class="sc-ring" id="scRing" aria-hidden="true"></div><p>Show your QR here</p></div>' +
     '<div class="sc-side"><input id="scIn" inputmode="none" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="6" placeholder="Enter session code" aria-label="Enter session code">' +
     '<p class="sc-hint">Or type the code from your counter slip</p><p class="sc-msg" id="scGMsg" role="status" aria-live="polite"></p><div class="sc-pad" id="scPad">' +
     ['1234567890', 'QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'].map((row, n) => '<div class="sc-row">' + [...row].map((k) => '<button type="button">' + k + '</button>').join('') + (n === 3 ? '<button type="button" class="wide" aria-label="Delete">&#9003;</button><button type="button" class="wide">Clear</button>' : '') + '</div>').join('') +
@@ -34221,6 +34345,8 @@ body:has(.sc:not([hidden])) #den-xmas,body:has(.sc:not([hidden])) #xmasPop{displ
     return (detector = async (v) => { const w = 640, h = Math.round(w * v.videoHeight / v.videoWidth); c.width = w; c.height = h; x.drawImage(v, 0, 0, w, h); const r = window.jsQR(x.getImageData(0, 0, w, h).data, w, h); return r && r.data; });
   }
   let busy = false, lastRaw = '', lastAt = 0;
+  const BEAT = 450;                                        // green confirmation before Set up your layout
+  function glow(kind) { const g = $('scRing'); g.className = 'sc-ring'; if (kind) { void g.offsetWidth; g.classList.add(kind); } }
   async function scan() {
     clearTimeout(scanT); if (!gateActive()) return;
     const v = $('scGate').querySelector('video');
@@ -34231,7 +34357,7 @@ body:has(.sc:not([hidden])) #den-xmas,body:has(.sc:not([hidden])) #xmasPop{displ
         const raw = await read(v), m = /^DENSC:([A-Z0-9]{6})$/.exec(raw || '');
         if (raw && gateActive() && !(raw === lastRaw && Date.now() - lastAt < 3000)) {      // one QR, one trigger
           lastRaw = raw; lastAt = Date.now();
-          if (m) await submit(m[1]); else $('scGMsg').textContent = 'That QR code is not a session code.';
+          if (m) await submit(m[1]); else { $('scGMsg').textContent = 'That QR code is not a session code.'; glow('bad'); }
         } else if (raw === lastRaw && raw) lastAt = Date.now();
       }
     } catch (e) { /* one bad frame: try the next */ }
@@ -34251,16 +34377,20 @@ body:has(.sc:not([hidden])) #den-xmas,body:has(.sc:not([hidden])) #xmasPop{displ
   }
   async function submit(code) {
     if (busy) return; const msg = $('scGMsg');
-    if (!/^[A-Z0-9]{6}$/.test(code)) { msg.textContent = 'Enter the 6-character session code.'; return; }
-    busy = true; msg.textContent = 'Checking the code…';
+    if (!/^[A-Z0-9]{6}$/.test(code)) { msg.textContent = 'Enter the 6-character session code.'; glow('bad'); return; }
+    busy = true; glow(''); msg.textContent = 'Checking the code…';
     try {
       const r = await check(code);
       if (!gateActive()) return;
+      if (r.status !== 'ok') glow('bad');
       if (r.status === 'replaced') msg.textContent = REPLACED;
       else if (r.status === 'not_started') msg.textContent = 'This code starts on ' + nice(r.starts) + '.';
       else if (r.status === 'expired') msg.textContent = 'This code expired on ' + nice(r.ends) + '.';
       else if (r.status !== 'ok') msg.textContent = 'That code is not valid. Check it and try again.';
       else {
+        glow('ok'); msg.textContent = 'Code accepted.';
+        await new Promise((ok) => setTimeout(ok, BEAT));      // busy stays true, so a second scan or tap does nothing
+        if (!gateActive()) return;
         msg.textContent = '';
         window.__denEvGate.launch(String(r.title || st.gate.title).replace(/ \[B\]$/, ''));
         $('enterBtn').click();                                    // same path as the normal welcome screen
@@ -34276,11 +34406,11 @@ body:has(.sc:not([hidden])) #den-xmas,body:has(.sc:not([hidden])) #xmasPop{displ
     const g = $('scGate'), was = !g.hidden; g.hidden = !on;
     ['evScreen', 'screen-landing'].forEach((id) => { if ($(id)) $(id).inert = on; });
     if (on && !was) light();
-    if (on !== was) { $('scIn').value = ''; $('scGMsg').textContent = ''; lastAt = Date.now(); }
+    if (on !== was) { $('scIn').value = ''; $('scGMsg').textContent = ''; glow(''); lastAt = Date.now(); }
     camera(); if (on && !was) scan();
   }
-  $('scPad').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; const i = $('scIn'), k = b.textContent; i.value = k === 'Clear' ? '' : k === '\u232b' ? i.value.slice(0, -1) : (i.value + k).slice(0, 6); $('scGMsg').textContent = ''; };
-  $('scIn').oninput = () => { $('scIn').value = $('scIn').value.toUpperCase().replace(/[^A-Z0-9]/g, ''); };
+  $('scPad').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; const i = $('scIn'), k = b.textContent; if (!busy) glow(''); i.value = k === 'Clear' ? '' : k === '\u232b' ? i.value.slice(0, -1) : (i.value + k).slice(0, 6); $('scGMsg').textContent = ''; };
+  $('scIn').oninput = () => { if (!busy) glow(''); $('scIn').value = $('scIn').value.toUpperCase().replace(/[^A-Z0-9]/g, ''); };
   $('scIn').onkeydown = (e) => { if (e.key === 'Enter') submit($('scIn').value); };
   $('scSubmit').onclick = () => submit($('scIn').value);
 
@@ -34307,7 +34437,7 @@ body:has(.sc:not([hidden])) #den-xmas,body:has(.sc:not([hidden])) #xmasPop{displ
     const n = q.getModuleCount(), s = Math.floor(2048 / (n + 8)), o = Math.floor((2048 - n * s) / 2);
     x.fillStyle = '#fff'; x.fillRect(0, 0, 2048, 2400); x.fillStyle = '#000';
     for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (q.isDark(i, j)) x.fillRect(o + j * s, o + i * s, s, s);
-    x.textAlign = 'center'; x.font = '700 90px sans-serif'; x.fillText(r.title, 1024, 2080, 1900); x.font = '800 130px sans-serif'; x.fillText(r.code, 1024, 2220); x.font = '60px sans-serif'; x.fillText(nice(r.starts) + ' to ' + nice(r.ends), 1024, 2320);
+    x.textAlign = 'center'; x.font = '700 90px sans-serif'; x.fillText(r.title, 1024, 2080, 1900); x.font = '800 130px sans-serif'; x.fillText(r.code, 1024, 2220);
   }
   function draw(r) {
     const cv = $('scQr'); paint(cv, r);
@@ -34324,7 +34454,7 @@ body:has(.sc:not([hidden])) #den-xmas,body:has(.sc:not([hidden])) #xmasPop{displ
       row.onclick = (e) => {
         const a = e.target.closest('button'); if (!a) return;
         if (a.dataset.a === 'v') { draw(r); return; }
-        const cv = document.createElement('canvas'); cv.width = 2048; cv.height = 2400; paint(cv, r);
+        const cv = document.createElement('canvas'); cv.width = 2048; cv.height = 2300; paint(cv, r);
         cv.toBlob((b) => { const l = document.createElement('a'); l.href = URL.createObjectURL(b); l.download = 'den-qr-' + r.code + '.png'; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(l.href), 4000); });
       };
       box.appendChild(row);
