@@ -8374,9 +8374,12 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
     const sc = $('screen-result'), on = flipOn(); let host = $('flipView');
     sc.classList.toggle('is-flip', on);
     fvUrls.forEach((u) => URL.revokeObjectURL(u)); fvUrls = [];
+    let shell = $('flipShell');
     if (host) { clearInterval(host._t); host._t = 0; host.textContent = ''; host.hidden = !on; }
-    if (!on) return;
-    if (!host) { host = document.createElement('div'); host.id = 'flipView'; host.className = 'fbp'; $('dispenserCol').insertBefore(host, $('toolbar')); }
+    if (!on) { if (shell) { $('dispenserCol').append($('toolbar')); shell.remove(); } return; }   // the action buttons go back to the normal Final page
+    if (!shell) { shell = document.createElement('div'); shell.id = 'flipShell'; sc.append(shell); }
+    if (!host) { host = document.createElement('div'); host.id = 'flipView'; host.className = 'fbp'; }
+    shell.append(host, $('toolbar'));
     const url = (b) => { const u = URL.createObjectURL(b); fvUrls.push(u); return u; };
     flipPlayer(host, state.flip.frames.map(url), url(state.flip.gif));
   }
@@ -34185,6 +34188,36 @@ html body .fbp .fbp-b[aria-pressed="true"]{background:#1565c0!important}
 .fbp-strip button{flex:none;width:72px;padding:0;border:2px solid transparent;border-radius:8px;background:none;touch-action:manipulation;cursor:pointer}
 .fbp-strip button[aria-current="true"]{border-color:#6F9FD8}
 .fbp-strip img{display:block;width:100%;aspect-ratio:2/1;object-fit:cover;border-radius:5px}
+</style>
+<style id="den-v636-flipshell">
+/* Flipbook Final page: one 100dvh shell, three lanes in landscape, stacked in portrait. Nothing overlaps: every lane has its own track. */
+#flipShell{position:fixed;left:0;right:0;top:0;height:100vh;height:100dvh;z-index:20;box-sizing:border-box;overflow:hidden;display:flex;flex-direction:column;gap:10px;background:#05070B;color:#fff;
+  padding:max(12px,env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) max(12px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
+body.ev-live #flipShell{padding-top:calc(env(safe-area-inset-top,0px) + 62px)}
+#flipShell .fbp-n{color:#fff!important;-webkit-text-fill-color:#fff!important}
+#flipShell #flipView{flex:1;min-height:0;min-width:0;gap:8px}
+#flipShell .fbp-stage{flex:1 1 0;min-height:0;min-width:0;width:100%;max-width:100%;height:auto;aspect-ratio:auto;object-fit:contain;background:transparent}
+#flipShell .fbp .fbp-b,#flipShell .fbp-b{white-space:nowrap;min-height:44px!important;padding:0 6px}
+#flipShell .fbp-strip{flex:none;min-width:0}
+html body #flipShell #toolbar#toolbar{position:static;transform:none;inset:auto;margin:0;width:100%;max-width:none;flex:none;display:flex;flex-direction:row;flex-wrap:nowrap;justify-content:center;align-items:flex-start;gap:10px;min-width:0}
+html body #flipShell #toolbar#toolbar .tool[hidden]{display:none}
+@media (orientation:landscape){
+  #flipShell{flex-direction:row;gap:14px}
+  #flipShell #flipView{display:grid;grid-template-columns:clamp(150px,19vw,230px) minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr);column-gap:14px;row-gap:10px;height:100%}
+  #flipShell #flipView[hidden]{display:none}
+  #flipShell .fbp-n{grid-area:1/1}
+  #flipShell .fbp input[type=range]{grid-area:2/1;min-height:32px}
+  #flipShell .fbp-row{grid-area:3/1;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  #flipShell .fbp-strip{grid-area:4/1;display:grid;grid-template-columns:1fr 1fr;align-content:start;gap:8px;min-height:0;overflow-x:hidden;overflow-y:auto}
+  #flipShell .fbp-strip button{width:100%;min-width:0;height:max-content}
+  #flipShell .fbp-stage{grid-area:1/2/-1/3;height:100%}
+  html body #flipShell #toolbar#toolbar{width:96px;height:100%;flex-direction:column;align-items:center;justify-content:safe center;overflow-y:auto}
+}
+@media (orientation:landscape) and (max-height:500px){
+  #flipShell #flipView{row-gap:6px}
+  html body #flipShell #toolbar#toolbar{width:76px;gap:4px}
+  html body #flipShell #toolbar#toolbar .tool{zoom:.78;margin:0}
+}
 </style>
 <style id="den-v626-flip">
 .fb-card{display:flex;align-items:center;gap:12px;margin:8px auto;padding:8px 14px;min-height:56px;width:min(92%,420px);box-sizing:border-box;border:2px solid #6F9FD8;border-radius:14px;background:#0B0F17;color:#fff;font:700 15px/1.3 sans-serif;text-align:left;touch-action:manipulation;cursor:pointer;flex:none}
