@@ -5023,7 +5023,8 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
       </div>
     </div>
     <div class="lv-view" id="lvView" hidden aria-live="off"></div>
-    <button type="button" class="lv-swap" id="lvSwap" hidden aria-pressed="false" aria-label="Preview your live GIF"><span class="lv-card lv-b"><img id="lvThumbB" alt="" draggable="false"></span><span class="lv-card lv-a"><img id="lvThumbA" alt="" draggable="false"></span><b class="lv-badge" id="lvBadge">GIF</b></button>
+    <button type="button" class="lv-swap" id="lvSwap" hidden aria-pressed="false" aria-haspopup="menu" aria-expanded="false" aria-label="Choose what to preview: Photos, GIF or Flipbook"><span class="lv-card lv-b"><img id="lvThumbB" alt="" draggable="false"></span><span class="lv-card lv-a"><img id="lvThumbA" alt="" draggable="false"></span><b class="lv-badge" id="lvBadge">Photos</b></button>
+    <div id="lvMenu" role="menu" aria-label="Preview" hidden><button type="button" role="menuitemradio" data-m="photo" aria-checked="true">Photos</button><button type="button" role="menuitemradio" data-m="gif" aria-checked="false">GIF</button><button type="button" role="menuitemradio" data-m="flip" aria-checked="false">Flipbook<small></small></button></div>
   </section>
 </main>
 
@@ -5119,6 +5120,7 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
       </form>
       <div class="acct-menu" id="acctMenu">
         <button class="acct-item" id="menuEventName" type="button" aria-haspopup="dialog"><span class="ico"><svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="7" width="22" height="19" rx="3"/><path d="M5 13h22M11 4v5M21 4v5"/></svg>Event name / title</span></button>
+        <button class="acct-item" id="menuSessionCode" type="button" aria-haspopup="dialog"><span class="ico"><svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 5h8v8H5zM19 5h8v8h-8zM5 19h8v8H5zM19 19h3v3h-3zM24 24h3v3h-3z"/></svg>Session code &amp; event QR</span></button>
         <button class="acct-item" id="menuWelcome" type="button" aria-haspopup="dialog"><span class="ico"><svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="6" width="24" height="18" rx="2"/><path d="M12 28h8M16 24v4M10 15h12"/></svg>Welcome screen</span></button>
         <button class="acct-item" id="menuPhotos" type="button" aria-haspopup="true"><span class="ico"><svg class="icon" aria-hidden="true"><rect x="5" y="6" width="22" height="20" rx="3" /><circle cx="12" cy="13" r="2.4" /><path d="M5.5 23l6.5-6 5 4.5 3.5-3 6 5" /></svg>Photos</span><span class="acct-badge" id="acPhotoBadge">0/20</span><svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" /></svg></button>
         <div class="acct-split">
@@ -5374,7 +5376,7 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
             <button class="btn" type="button" id="edTplUp"><svg class="icon" aria-hidden="true"><use href="#i-image" /></svg><span>Upload template</span></button>
             <button class="btn" type="button" id="edTplRm" disabled><span>Remove</span></button>
           </div>
-          <input type="file" id="edTplFile" accept="image/*" hidden />
+          <input type="file" id="edTplFile" accept="image/png,image/webp,image/jpeg,image/*" multiple hidden />
           <div class="ed-layer" id="edLayer" role="group" aria-label="Template layer" hidden>
             <button class="btn" type="button" id="edUp" aria-pressed="false"><span>Bring Up (1 level)</span></button>
             <button class="btn" type="button" id="edDown" aria-pressed="false"><span>Bring Down (1 level)</span></button>
@@ -6986,7 +6988,7 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
     finalBlob: null,
     finalUrl: null,
     bundle: null,          // cached ZIP: static strip + live strip
-    liveBlob: null, liveExt: '', livePromise: null, liveToken: 0,
+    liveBlob: null, liveExt: '', livePromise: null, liveToken: 0, flipBlob: null, flipPromise: null, flipToken: 0,
     sheetBlob: null,       // static double-strip sheet (export only)   // the single Live Photo Strip video
     exportBase: 'den-collective',
     previewQueued: false,
@@ -8325,6 +8327,77 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
         await sleep(0); if (token !== state.liveToken) return;
       }
       if (token === state.liveToken) { state.liveBlob = gif.finish(); state.liveExt = 'gif'; }
+    } catch (e) { /* the static strip still exports on its own */ }
+  }
+  /** v618 FLIPBOOK: about 10 s of key photo frames from the whole session, in the same strip / template / filter as the sheet. Kept in memory only, like the live GIF. */
+  async function buildFlipbook() {
+    const token = ++state.flipToken, L = CONFIG.live, ldpi = Math.min(260, 780 / (currentLayout().widthIn || CONFIG.strip.widthIn), 1500 / (currentLayout().heightIn || CONFIG.strip.heightIn));   /* v565: higher GIF resolution so the template art stays crisp */
+    state.flipBlob = null;
+    if (!state.photos.some((p) => p && p.frames && p.frames.length > 1)) return;   // e.g. uploaded photos: static only
+    try {
+      await ensureFonts();
+      const g = geometry(currentLayout(), ldpi), bo = ldBdOn(currentLayout()) ? { W: g.W * LD_SX, H: g.H * LD_SY } : g, W = Math.round(bo.W / 2) * 2, H = Math.round(bo.H / 2) * 2;
+      const steps = Math.max(...state.photos.map((p) => (p && p.frames ? p.frames.length : 1)));
+      const work = document.createElement('canvas'), seq = [];
+      const nKey = Math.min(steps, 20), poses = Array.from({ length: nKey }, (_, i) => nKey < 2 ? 0 : Math.round(i * (steps - 1) / (nKey - 1)));   /* key frames, evenly spread over the whole session (max 20) */
+      for (const k of poses) {                                  // pre-render each pose
+        const photos = state.photos.map((p, i) => p && (p.frames
+          ? { id: `live${i}-${k}${panOk(p.pan) ? '~' + panKey(p.pan) : ''}`, canvas: panCanvas(p.frames[Math.min(k, p.frames.length - 1)], p.pan) } : adjPhoto({ id: p.id, canvas: p.canvas, pan: p.pan })));
+        renderStrip(work, ldpi, { photos });
+        const f = document.createElement('canvas'); f.width = W; f.height = H;
+        const fx = f.getContext('2d'); fx.imageSmoothingQuality = 'high';
+        if (Math.abs(work.width - W) <= 1 && Math.abs(work.height - H) <= 1) { fx.fillStyle = CONFIG.sheet.bg; fx.fillRect(0, 0, W, H); fx.drawImage(work, 0, 0); }   /* v565: 1:1, never a sub-pixel resample of the template */
+        else fx.drawImage(work, 0, 0, W, H);
+        seq.push(f);
+        await sleep(0);
+        if (token !== state.flipToken) return;
+      }
+      const nSh = sheetCount(), turn = nSh > 1 && isLand2x6(), FW = turn ? H : W, FH = turn ? W : H, pair = nSh > 1, gap = nSh === 2 ? 2 * Math.round(CONFIG.sheet.gapIn * ldpi / 2) : 0, SW = nSh * FW + (nSh - 1) * gap, N = SW * FH;
+      const sc = document.createElement('canvas'); sc.width = SW; sc.height = FH;
+      const sx = sc.getContext('2d', { willReadFrequently: true });
+      const frameData = (i) => {
+        if (pair) drawSheet(sx, turn ? (seq[i]._r || (seq[i]._r = rot90(seq[i]))) : seq[i], FW, FH, gap, nSh);
+        else { sx.fillStyle = CONFIG.sheet.bg; sx.fillRect(0, 0, SW, FH); sx.drawImage(seq[i], 0, 0, FW, FH); }   // one animated copy, 1-to-1
+        return sx.getImageData(0, 0, SW, FH).data;
+      };
+      // playback order: forward, then back (a boomerang), so one loop lasts 3-4 seconds
+      let order = seq.map((_, i) => i);   /* flipbook: pages turn forward, then it starts over */
+      const delay = Math.max(20, Math.round(1000 / seq.length));   /* centiseconds per page: the whole flipbook lasts about 10 s */   // centiseconds per frame: Normal 500 ms, Slow 1000, Fast 330, Faster 250
+      // one shared 255-colour palette for the whole animation
+      const hist = new Uint32Array(32768), every = Math.max(1, Math.ceil(seq.length / 10));
+      const dyn = new Uint8Array(N); let d0 = null;
+      for (let i = 0; i < seq.length; i += every) {
+        const d = frameData(i);
+        if (!d0) d0 = new Uint8ClampedArray(d);
+        else for (let p = 0; p < N; p++) { const o = p * 4; if (Math.abs(d[o] - d0[o]) + Math.abs(d[o + 1] - d0[o + 1]) + Math.abs(d[o + 2] - d0[o + 2]) > 3) dyn[p] = 1; }
+        await sleep(0); if (token !== state.flipToken) return;
+      }
+      for (let i = 0; i < seq.length; i += every) {
+        const d = frameData(i);
+        for (let p = 0; p < N; p += 5) hist[((d[p * 4] >> 3) << 10) | ((d[p * 4 + 1] >> 3) << 5) | (d[p * 4 + 2] >> 3)]++;
+        await sleep(0); if (token !== state.flipToken) return;
+      }
+      if (d0) for (let p = 0; p < N; p += 2) if (!dyn[p]) hist[((d0[p * 4] >> 3) << 10) | ((d0[p * 4 + 1] >> 3) << 5) | (d0[p * 4 + 2] >> 3)] += 3;   // template colours get palette priority
+      const { pal, lut } = gifPalette(hist), gif = gifBuilder(SW, FH, pal), cache = new Map();
+      let prev = null;
+      for (const i of order) {
+        let idx = cache.get(i);
+        if (!idx) { idx = new Uint8Array(N); gifQuant(frameData(i), SW, FH, lut, idx, dyn); cache.set(i, idx); }
+        if (!prev) gif.add(0, 0, SW, FH, idx, delay);
+        else {                                                  // only the changed rectangle is stored; unchanged pixels are transparent
+          let x0 = SW, y0 = FH, x1 = -1, y1 = -1;
+          for (let y = 0; y < FH; y++) for (let x = 0, o = y * SW; x < SW; x++) if (idx[o + x] !== prev[o + x]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+          if (x1 < 0) gif.add(0, 0, 1, 1, new Uint8Array([255]), delay);
+          else {
+            const w = x1 - x0 + 1, h = y1 - y0 + 1, sub = new Uint8Array(w * h);
+            for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const o = (y + y0) * SW + x + x0; sub[y * w + x] = idx[o] === prev[o] ? 255 : idx[o]; }
+            gif.add(x0, y0, w, h, sub, delay);
+          }
+        }
+        prev = idx;
+        await sleep(0); if (token !== state.flipToken) return;
+      }
+      if (token === state.flipToken) { state.flipBlob = gif.finish(); }
     } catch (e) { /* the static strip still exports on its own */ }
   }
 
@@ -11503,9 +11576,9 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
   function printAnimOn() { try { if (document.documentElement.getAttribute('data-auth') !== 'in') return true; return localStorage.getItem('den_print_anim') !== '0'; } catch (e) { return true; } }   /* v548: the Print Animation setting belongs to signed-in users; guests always get the default (ON) */
   /* ---------- Final page: bottom-left stacked thumbnail. Tap = live GIF / pre-capture video, tap again = back to the still sheet (any number of times).
        Pure display: it only reads state.liveBlob / state.photos, never sends anything anywhere, and never touches login, cookies or storage. ---------- */
-  var lv = { tok: 0, on: false, url: null, blob: null, el: null, thumbs: null, own: [] };
+  var lv = { tok: 0, on: false, mode: 'photo', url: null, blob: null, el: null, thumbs: null, own: [] };
   function lvReset() {
-    lv.tok++; lv.on = false;
+    lv.tok++; lv.on = false; lv.mode = 'photo'; try { lvMenu(false); } catch (e) { /* menu not built yet */ }
     try { const v = $('lvView'), b = $('lvSwap'), sc = $('screen-result'); if (v) { v.hidden = true; v.textContent = ''; } if (b) { b.hidden = true; b.setAttribute('aria-pressed', 'false'); b.setAttribute('aria-label', 'Preview your live GIF'); $('lvBadge').textContent = 'GIF'; b.style.removeProperty('--lv-b'); } if (sc) sc.classList.remove('lv-on'); } catch (e) { /* ignore */ }
     if (lv.url) { try { URL.revokeObjectURL(lv.url); } catch (e) { /* ignore */ } }
     lv.own.forEach((u) => { try { URL.revokeObjectURL(u); } catch (e) { /* ignore */ } });
@@ -11593,44 +11666,62 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
     if (lift) b.style.setProperty('--lv-b', lift + 'px');
   }
   function lvLayout() { try { lvPlaceView(); lvPlaceBtn(); } catch (e) { /* ignore */ } }
-  function lvToggle(ev) {
-    if (ev && ev.preventDefault) ev.preventDefault();
-    if (!state.liveBlob) return;
+  const LV_NAME = { photo: 'Photos', gif: 'GIF', flip: 'Flipbook' };
+  function lvSet(mode) {
     const v = $('lvView'), sc = $('screen-result'), b = $('lvSwap');
-    if (!lv.on) {
-      if (!lv.url || lv.blob !== state.liveBlob) {
+    const blob = mode === 'gif' ? state.liveBlob : mode === 'flip' ? state.flipBlob : null;
+    if (mode !== 'photo' && !blob) return;
+    if (lv.el && lv.el.pause) { try { lv.el.pause(); } catch (e) { /* ignore */ } }
+    if (mode === 'photo') { lv.on = false; lv.mode = 'photo'; v.hidden = true; sc.classList.remove('lv-on'); }
+    else {
+      if (!lv.url || lv.blob !== blob) {
         if (lv.url) { try { URL.revokeObjectURL(lv.url); } catch (e) { /* ignore */ } }
-        lv.url = URL.createObjectURL(state.liveBlob); lv.blob = state.liveBlob; v.textContent = '';
-        let el; if (!state.liveExt || state.liveExt === 'gif') { el = new Image(); el.alt = 'Your live GIF'; el.decoding = 'async'; }
+        lv.url = URL.createObjectURL(blob); lv.blob = blob; v.textContent = '';
+        let el; if (mode === 'flip' || !state.liveExt || state.liveExt === 'gif') { el = new Image(); el.alt = mode === 'flip' ? 'Your flipbook' : 'Your live GIF'; el.decoding = 'async'; }
         else { el = document.createElement('video'); el.loop = el.muted = el.playsInline = el.autoplay = true; el.setAttribute('playsinline', ''); }
         el.draggable = false; el.src = lv.url; v.append(el); lv.el = el;
         el.addEventListener(el.tagName === 'IMG' ? 'load' : 'loadedmetadata', lvPlaceView);
-      } else if (lv.el && lv.el.tagName === 'IMG') { lv.el.src = lv.url; }          // a GIF starts again from its first frame
-      lv.on = true; v.hidden = false; sc.classList.add('lv-on'); lvPlaceView();
+      } else if (lv.el && lv.el.tagName === 'IMG') { lv.el.src = lv.url; }          // starts again from the first frame
+      lv.on = true; lv.mode = mode; v.hidden = false; sc.classList.add('lv-on'); lvPlaceView();
       if (lv.el && lv.el.play) { try { const pr = lv.el.play(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) { /* ignore */ } }
-    } else {
-      lv.on = false; v.hidden = true; sc.classList.remove('lv-on');
-      if (lv.el && lv.el.pause) { try { lv.el.pause(); } catch (e) { /* ignore */ } }
     }
-    b.setAttribute('aria-pressed', String(lv.on)); b.setAttribute('aria-label', lv.on ? 'Back to your photo' : 'Preview your live GIF'); $('lvBadge').textContent = lv.on ? 'PHOTO' : 'GIF';
+    b.setAttribute('aria-pressed', 'false'); b.setAttribute('aria-label', 'Choose what to preview: Photos, GIF or Flipbook'); $('lvBadge').textContent = LV_NAME[mode];
+    lvMenu(false);
+  }
+  function lvMenu(open) {
+    const m = $('lvMenu'); if (!m) return; const want = open === undefined ? m.hidden : open;
+    if (want) { m.querySelector('[data-m="gif"]').disabled = !state.liveBlob; m.querySelector('[data-m="flip"]').disabled = !state.flipBlob;
+      m.querySelector('[data-m="flip"] small').textContent = state.flipBlob ? '' : (state.flipPromise ? ' (preparing…)' : ' (not available)');
+      m.querySelectorAll('button').forEach((x) => x.setAttribute('aria-checked', String((lv.mode || 'photo') === x.dataset.m)));
+      const sw = $('lvSwap').getBoundingClientRect(); m.style.left = Math.max(8, sw.left) + 'px'; m.style.bottom = Math.round(innerHeight - sw.top + 8) + 'px'; }
+    m.hidden = !want; $('lvSwap').setAttribute('aria-expanded', String(want));
+  }
+  function lvToggle(ev) {
+    if (ev && ev.preventDefault) ev.preventDefault();
+    if (!state.liveBlob && !state.flipBlob) return;
+    lvMenu();
   }
   /** Called when the final page is shown. The thumbnail appears as soon as the live GIF is ready and the strip is out of the machine. */
   function lvArm() {
     lvReset(); const tok = lv.tok;
     if (state.livePromise || state.liveBlob) {                                   // show the toggle right away, marked as preparing
       const first = state.photos.some(Boolean) ? fxThumb(state.photos.findIndex(Boolean)) : ''; $('lvThumbA').src = first; $('lvThumbB').src = first;
-      $('lvBadge').textContent = 'Preparing GIF...'; $('lvSwap').setAttribute('aria-disabled', 'true'); $('lvSwap').hidden = false; requestAnimationFrame(lvLayout);
+      $('lvBadge').textContent = 'Preparing…'; $('lvSwap').setAttribute('aria-disabled', 'true'); $('lvSwap').hidden = false; requestAnimationFrame(lvLayout);
     }
     Promise.resolve(state.livePromise).then(async () => {
       if (tok !== lv.tok) return;
       if (!state.liveBlob) { $('lvSwap').hidden = true; return; }               // no live clip (e.g. uploaded photos): nothing to toggle
-      $('lvBadge').textContent = 'GIF'; $('lvSwap').removeAttribute('aria-disabled');
+      $('lvBadge').textContent = 'Photos'; $('lvSwap').removeAttribute('aria-disabled');
       await lvBuildThumbs(tok); if (tok !== lv.tok) return;
       $('lvSwap').hidden = false; lvLayout(); setTimeout(lvLayout, 350);
     }).catch(() => {});
   }
   function lvInit() {
     $('lvSwap').addEventListener('click', lvToggle);
+    document.body.appendChild($('lvMenu'));   // outside the page sections, so no section colour rule can touch it
+    $('lvMenu').addEventListener('click', (e) => { const x = e.target.closest('button[data-m]'); if (x && !x.disabled) lvSet(x.dataset.m); });
+    document.addEventListener('pointerdown', (e) => { const m = $('lvMenu'); if (m && !m.hidden && !e.target.closest('#lvMenu,#lvSwap')) lvMenu(false); }, true);
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') lvMenu(false); });
     window.addEventListener('resize', () => requestAnimationFrame(ovLayout));
     window.addEventListener('orientationchange', () => { setTimeout(ovLayout, 120); setTimeout(ovLayout, 450); });
   }
@@ -11650,7 +11741,8 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
       state.finalUrl = URL.createObjectURL(blob);
       state.bundle = null; state.exportBase = stripFilename().replace(/\.png$/, '');
       state.assetsPromise = null; state.shareBufP = null; if (!state.sessionId) { const r8 = crypto.getRandomValues(new Uint8Array(12)); state.sessionId = 's' + [...r8].map((v) => v.toString(16).padStart(2, '0')).join(''); }
-      try { state.livePromise = Promise.resolve(buildLiveStrip()).catch(() => null); } catch (e) { state.livePromise = null; }   // hidden: never shown on this screen, only exported; can never block the result
+      try { state.livePromise = Promise.resolve(buildLiveStrip()).catch(() => null); } catch (e) { state.livePromise = null; }
+      try { state.flipBlob = null; state.flipToken++; state.flipPromise = Promise.resolve(state.livePromise).then(() => buildFlipbook()).catch(() => null); } catch (e) { state.flipPromise = null; }   // one after the other, so the GIF is never slowed down   // hidden: never shown on this screen, only exported; can never block the result
       try { autoSavePhoto(); } catch (e) { /* a failed archive copy must never fail the strip */ }
 
       const img = $('stripImg');
@@ -11722,7 +11814,7 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
   /* ---------- Live Photo export: exactly two assets, the static double-strip sheet and the live double-strip video, always travel together ---------- */
   /* Downloads are plain files (PNG / JPG / GIF / video): no ZIP, so nothing ever opens the Files app to be unpacked. */
   const sheetImage = () => state.sheetBlob || state.finalBlob;
-  const liveFiles = () => (state.liveBlob ? [{ name: `${state.exportBase}-live.${state.liveExt}`, blob: state.liveBlob }] : []);
+  const liveFiles = () => (state.liveBlob ? [{ name: `${state.exportBase}-live.${state.liveExt}`, blob: state.liveBlob }] : []).concat(state.flipBlob ? [{ name: `${state.exportBase}-flipbook.gif`, blob: state.flipBlob }] : []);
 
   /** Save through the host's download capability when present, else a normal download link. */
   async function saveBlob(blob, name, quiet) {
@@ -12185,7 +12277,7 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
     stopCamera(); warmDrop();
     if (state.finalUrl) URL.revokeObjectURL(state.finalUrl);
     state.finalUrl = null; state.finalBlob = null; state.sheetBlob = null; state.bundle = null; state.bundleApplied = null; state.galleryPromise = null; state.galleryUrl = ''; state.assetsPromise = null; state.shareBufP = null; state.sessionId = ''; state.capTag = null; if (state.peer) { try { state.peer.destroy(); } catch (e) { /* ignore */ } state.peer = null; }
-    state.liveBlob = null; state.liveExt = ''; state.livePromise = null; state.liveToken++; try { lvReset(); } catch (e) { /* ignore */ }
+    state.liveBlob = null; state.liveExt = ''; state.livePromise = null; state.liveToken++; state.flipBlob = null; state.flipPromise = null; state.flipToken++; try { lvReset(); } catch (e) { /* ignore */ }
     state.layoutId = CONFIG.defaults.layout; state.delay = CONFIG.defaults.delay; state.tplFlow = null; state.lockedTpl = null; tlSave(); window.__denPick = null;
     state.hQuotes = null; state.photos = []; state.photoSeq = 0; state.activeSlot = -1; state.retakeSlot = -1; state.previewing = false; state.previewIdx = -1; if (typeof closePhotoPreview === 'function') closePhotoPreview(); state.running = false;
     state.filterId = CONFIG.defaults.filter; state.filterAuto = false; state.lensId = null; applyCamFilter(); state.tplTints = {}; state.stripColor = (CONFIG.templates.find((t) => t.id === CONFIG.defaults.template) || {}).bg || CONFIG.strip.defaultColor;
@@ -14082,7 +14174,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     if (!acct.user) { toast('Log in or create an account first, then get Den+.'); setAcctOpen(true); return false; }
     openDenPlus({ feature }); return false;
   }
-  const PLUS_GATED = { menuEventName: 'Event naming and launched events', menuEventNameGuest: 'Event naming and launched events', menuWelcome: 'Welcome screen customization', menuWelcomeGuest: 'Welcome screen customization', menuPrint: 'Print Setup', menuPrintGuest: 'Print Setup' };
+  const PLUS_GATED = { menuSessionCode: 'Event naming and launched events', menuEventName: 'Event naming and launched events', menuEventNameGuest: 'Event naming and launched events', menuWelcome: 'Welcome screen customization', menuWelcomeGuest: 'Welcome screen customization', menuPrint: 'Print Setup', menuPrintGuest: 'Print Setup' };
   function dpGuide(n) { DP.step = Math.max(0, Math.min(DP_STEPS.length - 1, n)); $('dpGn').textContent = `Step ${DP.step + 1} of ${DP_STEPS.length}`; $('dpGt').textContent = DP_STEPS[DP.step]; $('dpGPrev').disabled = DP.step === 0; $('dpGNext').querySelector('span').textContent = DP.step === DP_STEPS.length - 1 ? 'Done' : 'Next'; }
   function plusInit() {
     $('acctPanel').addEventListener('click', (e) => {          // capture phase: runs before the menu item's own handler
@@ -15682,7 +15774,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     $('edMenuDel').addEventListener('click', () => edDelete(+$('edMenu').dataset.i));
     const tcv = document.createElement('canvas'); tcv.id = 'edTplCv'; tcv.className = 'ed-tplcv'; tcv.hidden = true; tcv.setAttribute('aria-hidden', 'true'); st.insertBefore(tcv, st.firstChild);
     $('edTplUp').addEventListener('click', () => $('edTplFile').click());
-    $('edTplFile').addEventListener('change', (e) => { const f = e.target.files && e.target.files[0]; if (f) edSetTemplate(f); });
+    $('edTplFile').addEventListener('change', async (e) => { const fs = [].slice.call(e.target.files || []); e.target.value = ''; for (let k = 0; k < fs.length; k++) await edSetTemplate(fs[k], { k: k + 1, n: fs.length }); });   // v615: several files are handled one after another, each with its own prompt
     $('edTplRm').addEventListener('click', edTplRemove); $('edTplWin').addEventListener('click', edTplFromWindows); $('edTplMatch').addEventListener('click', edTplMatch);
     $('edOpRange').addEventListener('input', (e) => { ED.tplOp = Math.max(0.05, Math.min(1, Number(e.target.value) / 100)); edTplApply(); });
     edSections(); edBuildTplMode();
@@ -15827,7 +15919,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
       ED.design = { file }; ED.W = r3(wIn); ED.H = r3(hIn); $('ldName').value = file.name.replace(/\.[^.]+$/, '').slice(0, 24);
       if (wins.length) ED.frames = wins.map((f) => ({ x: r3(f.x * ED.W), y: r3(f.y * ED.H), w: r3(f.w * ED.W), h: r3(f.h * ED.H) }));
       ED.sel = -1; edSyncCanvasInputs(); edRender();
-      if ($('ldUseTpl').checked) await edSetTemplate(file);              // the measured design becomes the layout's template
+      if ($('ldUseTpl').checked) await edSetTemplate(file, { noAsk: true });              // the measured design becomes the layout's template
       msgEl('ldMsg', `Measured ${bmp.width} × ${bmp.height} px at ${dpi} dpi${auto ? ' (read from the file, else 300)' : ''}${scaled ? ', scaled into the allowed range' : ''}. ${wins.length ? `${wins.length} transparent photo window${wins.length > 1 ? 's' : ''} became frames. Move or resize them if you like.` : 'No transparent windows found: draw your frames on the canvas.'}`);
     } catch (e) { msgEl('ldMsg', 'Could not read that file. Try exporting it as a PNG.', true); }
   }
@@ -15873,16 +15965,26 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     drawCover(x, t.src, t.src.width, t.src.height, 0, 0, cv.width, cv.height, false);
     t.wins = detectWindows(cv); t.off = Math.abs((t.src.width / t.src.height) / (ED.W / ED.H) - 1) > 0.03; edTplUI();
   }
-  async function edSetTemplate(file) {
+  async function edSetTemplate(file, qi) {   // qi: { k, n } when several files were picked, or { noAsk: true } from the design measurer
     if (teLocked()) return;
     if (!/^image\//.test(file.type) && !/\.(png|webp|jpe?g)$/i.test(file.name)) return msgEl('ldMsg', 'Please choose an image or design file (PNG works best).', true);
     if (file.size > 15 * 1024 * 1024) return msgEl('ldMsg', 'That file is over 15 MB. Please choose a smaller one.', true);
     try {
       const bmp = await createImageBitmap(file);
       if (bmp.width < 200 || bmp.height < 200) return msgEl('ldMsg', 'That image is too small. Use at least 200 px.', true);
+      const AI = window.DenAIDetect, ans = (!AI || (qi && qi.noAsk) || ED.tplEdit) ? 'skip' : await AI.ask({ name: file.name, k: qi && qi.k, n: qi && qi.n });   // v615: AI Photo Detection prompt
+      if (ans === 'cancel') return msgEl('ldMsg', 'Template upload cancelled.');
       edPush(); ED.tpl = { src: bmp, file, ox: 0, oy: 0, name: file.name.replace(/\.[^.]+$/, '').trim().slice(0, 12) || 'Template', changed: true };
       edTplRebuild(); if (ED.tpl.off) { edTplMatch(); edTplRebuild(); }
       edSetPos(hasAlpha($('edTplCv')) ? ED.frames.length : 0); edTplUI(); edRender();
+      if (ans === 'analyze') {
+        msgEl('ldMsg', 'Detecting photo areas…'); await new Promise((r) => setTimeout(r, 30));
+        const det = AI.detect($('edTplCv'), { max: ED_MAX });
+        ED.frames = det.boxes.map((b, i) => ({ x: r3(b.x * ED.W), y: r3(b.y * ED.H), w: r3(b.w * ED.W), h: r3(b.h * ED.H), r: 0, p: i + 1 }));
+        ED.sel = -1; edSetPos(det.method === 'alpha' ? ED.frames.length : 0); edTplUI(); edRender();
+        const nn = ED.frames.length;
+        return msgEl('ldMsg', (qi && qi.n > 1 ? `Template ${qi.k} of ${qi.n}: ` : '') + (det.method === 'alpha' ? `AI found ${nn} transparent photo area${nn > 1 ? 's' : ''} and numbered ${nn > 1 ? 'them' : 'it'} 1${nn > 1 ? '–' + nn : ''}. Drag, resize or delete them as you like.` : det.method === 'frames' ? `AI found ${nn} photo box${nn > 1 ? 'es' : ''} in your design and numbered ${nn > 1 ? 'them' : 'it'}. Adjust them freely.` : 'No photo areas were found, so one centered slot was added. Drag and resize it where your photo goes.'));
+      }
       const w = ED.tpl.wins.length;
       msgEl('ldMsg', (ED.tpl.off ? 'Canvas matched to your template so nothing is cropped or stretched. ' : 'Your template fits the canvas exactly and is kept as uploaded. ') +
         (w ? `${w} transparent window${w > 1 ? 's' : ''} found: place your frames over them, or press "Make frames from windows".` : 'No transparent windows: it works as a background. Press Bring Up to lay it over your frames.'));
@@ -16461,6 +16563,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
             <label>Color<input type="color" id="wsCol"></label>
             <label>Style<select class="ws-in" id="wsBold"><option value="0">Regular</option><option value="1">Bold</option></select></label>
             <label class="full">Align<select class="ws-in" id="wsAl"><option value="center">Center</option><option value="left">Left</option><option value="right">Right</option></select></label>
+            <label class="full">Text Animation<select class="ws-in" id="wsAnim"><option value="none">None</option><option value="float">Floating</option><option value="typing">Typing</option><option value="pulse">Pulse</option><option value="bounce">Bounce</option><option value="wave">Wave</option><option value="fade">Fade In</option><option value="slide">Slide Up</option><option value="glow">Shimmer / Glow</option><option value="pop">Pop In</option><option value="drift">Drift / Tilt</option></select></label>
           </div>
           <p class="ws-note" id="wsTxtNote">Select a text layer on the screen to edit it.</p>
         </div>
@@ -16482,7 +16585,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
         </div>
         <div class="ws-pane" data-p="live">
           <button class="ev-b pri" id="wsLiveAdd" type="button">Use live camera as background</button>
-          <div class="ws-ctl"><label class="ev-sw full" style="flex-direction:row"><span>Camera preview</span><input type="checkbox" id="wsLiveOn" role="switch" checked></label></div>
+          <div class="ws-ctl"><label class="ev-sw full" style="flex-direction:row"><span>Camera preview</span><input type="checkbox" id="wsLiveOn" role="switch" checked></label><label class="ev-sw full" style="flex-direction:row"><span>Mirror camera</span><input type="checkbox" id="wsLiveMir" role="switch"></label></div>
           <button class="ev-b" id="wsFs2" type="button">Fullscreen preview</button>
           <p class="ws-note" id="wsLiveNote">Add the camera, then layer titles or pictures on top. Reorder it in Layers, or with Bring forward and Send backward below.</p>
         </div>
@@ -16630,6 +16733,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
   const label = (l) => l.type === 'text' ? 'Text: ' + (l.text || '').slice(0, 24) : l.type === 'image' ? 'Picture' + (l.name ? ': ' + l.name : '') : l.type === 'video' ? 'Video: ' + (l.name || '') : 'Live camera';
 
   /* ---------- rendering (shared by editor + launched screen) ---------- */
+  const ANIMS = { float: 1, typing: 1, pulse: 1, bounce: 1, wave: 1, fade: 1, slide: 1, glow: 1, pop: 1, drift: 1 }, RM = window.matchMedia('(prefers-reduced-motion: reduce)');
   function paint(stage, edit) {
     const m = stage._m || (stage._m = new Map());
     stage.style.background = 'linear-gradient(' + ev.bg.a + 'deg,' + ev.bg.c1 + ',' + ev.bg.c2 + ')';
@@ -16641,7 +16745,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
       const s = n.style, inn = n.firstChild;
       s.left = (L.cx - L.w / 2) + '%'; s.top = (L.cy - L.h / 2) + '%'; s.width = L.w + '%'; s.height = L.h + '%'; s.transform = 'rotate(' + L.rot + 'deg)'; s.zIndex = i + 1;
       if (L.type === 'text') {
-        inn.textContent = L.text; const f = FONTS[L.font] || FONTS[0];
+        const an = ANIMS[L.anim] ? L.anim : 'none'; if (an === 'typing' && !RM.matches) { if (n._ty !== L.text) { clearInterval(n._tt); n._ty = L.text; let k = 0; inn.textContent = ''; n._tt = setInterval(() => { if (!n.isConnected) { clearInterval(n._tt); n._ty = null; return; } k++; if (k > L.text.length + 8) k = 0; inn.textContent = L.text.slice(0, Math.min(k, L.text.length)); }, 110); } } else { clearInterval(n._tt); n._ty = null; inn.textContent = L.text; } if (inn.dataset.anim !== an) { inn.dataset.anim = an; inn.style.animation = 'none'; void inn.offsetWidth; inn.style.animation = ''; } const f = FONTS[L.font] || FONTS[0];
         inn.style.fontFamily = f[1]; inn.style.color = L.color; inn.style.fontWeight = L.bold ? '700' : '500';
         inn.style.setProperty('--fs', L.fs); inn.style.setProperty('--ta', L.align); inn.style.setProperty('--j', L.align === 'left' ? 'flex-start' : L.align === 'right' ? 'flex-end' : 'center');
       } else if (L.type === 'image' || L.type === 'video') {
@@ -16665,7 +16769,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
       const L = ev.layers.find((l) => l.id === n.dataset.id), v = n.querySelector('video'); if (!v) return;
       const want = L && L.on && stream ? stream : null;
       if (v.srcObject !== want) { v.srcObject = want; if (want) v.play().catch(() => {}); }
-      v.style.display = want ? 'block' : 'none';
+      v.style.display = want ? 'block' : 'none'; v.style.transform = ev.cameraMirrored ? 'scaleX(-1)' : 'none';
     });
   }
   /* live camera lifecycle: only runs while somebody can see it */
@@ -16713,14 +16817,14 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     $('wsFull').disabled = !L || L.type === 'text'; $('wsUndo').disabled = HIST.i <= 0; $('wsRedo').disabled = HIST.i >= HIST.s.length - 1;
     $('wsFwd').disabled = !L || idx() >= ev.layers.length - 1; $('wsBack').disabled = !L || idx() <= 0;
     $('wsTxtCtl').classList.toggle('off', !t); $('wsTxtNote').hidden = !!t;
-    if (t) { if (document.activeElement !== $('wsTxt')) $('wsTxt').value = L.text; $('wsFont').value = L.font; $('wsFs').value = L.fs; $('wsCol').value = L.color; $('wsBold').value = L.bold ? 1 : 0; $('wsAl').value = L.align; }
+    if (t) { if (document.activeElement !== $('wsTxt')) $('wsTxt').value = L.text; $('wsFont').value = L.font; $('wsFs').value = L.fs; $('wsCol').value = L.color; $('wsBold').value = L.bold ? 1 : 0; $('wsAl').value = L.align; $('wsAnim').value = ANIMS[L.anim] ? L.anim : 'none'; }
     const th = (arr, cls) => arr.map((l) => '<button type="button" class="ws-thumb' + (l.id === sel ? ' sel' : '') + '" data-sel="' + l.id + '" aria-label="' + label(l) + '" style="background-image:url(' + l.src + ')"></button>').join('');
     $('wsImgList').innerHTML = th(ev.layers.filter((l) => l.type === 'image'));
     const row = (l, extra) => '<div class="ws-row' + (l.id === sel ? ' sel' : '') + '"><span data-sel="' + l.id + '">' + label(l).replace(/</g, '&lt;') + '</span>' + extra + '</div>';
     $('wsVidList').innerHTML = ev.layers.filter((l) => l.type === 'video').map((l) => row(l, '<button type="button" data-del="' + l.id + '" aria-label="Remove video">\u00d7</button>')).join('') || '<p class="ws-note">No videos yet.</p>';
     $('wsLayers').innerHTML = ev.layers.map((l) => l).reverse().map((l) => row(l, '<button type="button" data-mv="' + l.id + ':1" aria-label="Bring forward">\u25b2</button><button type="button" data-mv="' + l.id + ':-1" aria-label="Send backward">\u25bc</button>')).join('') || '<p class="ws-note">Nothing here yet.</p>';
     const live = ev.layers.find((l) => l.type === 'live'), ls = L && L.type === 'live' ? L : live;
-    $('wsLiveOn').checked = !ls || ls.on; $('wsLiveOn').disabled = !ls; $('wsLiveAdd').disabled = !!live;
+    $('wsLiveOn').checked = !ls || ls.on; $('wsLiveMir').checked = !!ev.cameraMirrored; $('wsLiveMir').disabled = !ls; $('wsLiveOn').disabled = !ls; $('wsLiveAdd').disabled = !!live;
     $('wsLiveNote').textContent = live ? (liveErr ? 'Camera access was blocked. Allow it in your browser, then toggle the preview.' : 'Live camera is a layer. Select it to move or resize it, and layer text or pictures on top.') : 'Add the camera, then layer titles or pictures on top.';
     document.querySelectorAll('.ws-g').forEach((g, i) => g.classList.toggle('sel', GRADS[i][0] === ev.bg.c1 && GRADS[i][1] === ev.bg.c2 && GRADS[i][2] === ev.bg.a));
     $('wsC1').value = ev.bg.c1; $('wsC2').value = ev.bg.c2; $('wsAng').value = ev.bg.a;
@@ -17179,6 +17283,11 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     });
   }
 
+  window.__denEvGate = { launch: (n) => {                    // used by the optional session code gate
+    ev.name = String(n || 'Event').slice(0, 60); if (!ev.layers.length) defaults();
+    ev.layers.forEach((l) => { if (l.type === 'text' && l.auto) l.text = ev.name; });
+    ev.launched = true; apply(); save();
+  } };
   function init() {
     const sw = $('wsGrads'); GRADS.forEach((g, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'ws-g'; b.dataset.g = i; b.setAttribute('aria-label', 'Gradient ' + (i + 1)); b.style.background = 'linear-gradient(' + g[2] + 'deg,' + g[0] + ',' + g[1] + ')'; sw.appendChild(b); });
     FONTS.forEach((f, i) => { const o = document.createElement('option'); o.value = i; o.textContent = f[0]; $('wsFont').appendChild(o); });
@@ -17210,6 +17319,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     $('wsVidFile').onchange = vidIn; $('wsVidFile').addEventListener('input', (e) => { if (e.target.files && e.target.files.length) vidIn(e); });
     document.querySelectorAll('[data-addtxt]').forEach((b) => b.onclick = () => add(textLayer(b.dataset.addtxt), 'text'));
     $('wsLiveAdd').onclick = () => addMedia(mk('live', { w: 100, h: 100, on: true }), 'live');
+    $('wsLiveMir').onchange = () => { ev.cameraMirrored = $('wsLiveMir').checked; attachLive(); save(); };
     $('wsLiveOn').onchange = () => { const L = cur() && cur().type === 'live' ? cur() : ev.layers.find((l) => l.type === 'live'); if (L) { L.on = $('wsLiveOn').checked; if (L.on) liveErr = false; render(); } };
     $('wsFs2').onclick = enterFs; $('wsFsX').onclick = exitFs;
     $('wsTabs').addEventListener('click', (e) => { const b = e.target.closest('.ws-tab'); if (b) { tab = b.dataset.t; panes(); } });
@@ -17220,7 +17330,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     $('wsDel').onclick = () => { ev.layers = ev.layers.filter((l) => l.id !== sel); sel = null; render(); };
     $('wsDup').onclick = () => { const L = cur(); if (!L) return; const c = Object.assign({}, L, { id: uid(), cx: Math.min(95, L.cx + 4), cy: Math.min(95, L.cy + 4), auto: false }); ev.layers.splice(idx() + 1, 0, c); sel = c.id; render(); };
     const tx = (k, fn) => $(k).addEventListener('input', () => { const L = cur(); if (L && L.type === 'text') { fn(L); merge = 'txt:' + k; render(); } });
-    tx('wsTxt', (L) => { L.text = $('wsTxt').value; L.auto = false; }); tx('wsFont', (L) => { L.font = +$('wsFont').value; }); tx('wsFs', (L) => { L.fs = +$('wsFs').value; }); tx('wsCol', (L) => { L.color = $('wsCol').value; }); tx('wsBold', (L) => { L.bold = $('wsBold').value === '1'; }); tx('wsAl', (L) => { L.align = $('wsAl').value; });
+    tx('wsTxt', (L) => { L.text = $('wsTxt').value; L.auto = false; }); tx('wsFont', (L) => { L.font = +$('wsFont').value; }); tx('wsFs', (L) => { L.fs = +$('wsFs').value; }); tx('wsCol', (L) => { L.color = $('wsCol').value; }); tx('wsBold', (L) => { L.bold = $('wsBold').value === '1'; }); tx('wsAl', (L) => { L.align = $('wsAl').value; }); tx('wsAnim', (L) => { L.anim = $('wsAnim').value; });
     $('wsGrads').addEventListener('click', (e) => { const b = e.target.closest('.ws-g'); if (b) { const g = GRADS[+b.dataset.g]; ev.bg = { c1: g[0], c2: g[1], a: g[2] }; render(); } });
     $('wsC1').oninput = () => { ev.bg.c1 = $('wsC1').value; merge = 'bg'; render(); }; $('wsC2').oninput = () => { ev.bg.c2 = $('wsC2').value; merge = 'bg'; render(); }; $('wsAng').oninput = () => { ev.bg.a = +$('wsAng').value; merge = 'bg'; render(); };
     $('wsAr').onchange = () => { ev.ar = $('wsAr').value === 'screen' ? deviceAr() : +$('wsAr').value; render(); };
@@ -23723,6 +23833,7 @@ html.reduce-motion .ln-evn { width: 20ch; } html.reduce-motion .ln-gif svg:first
       card('Stickers and hand-drawn flair', 'Doodle stars, blue swirls, ink sparkles and more. Place them anywhere on your strip.', 'stk') +
       card('Templates and frames', 'Start from a ready-made look. Free accounts keep 3 templates, Den+ keeps as many as you like.', 'tpl') +
       card('Live photo and GIF', 'Your shots turn into a looping GIF you can save and share, as well as the still strip.', 'gif') +
+      card('Flipbook (about 10 seconds)', 'Every standard photo session also makes a Flipbook: about 10 seconds of key photo frames from your whole shoot, in your template with your filter on. On the final page, tap the preview at the bottom left and choose Photos, GIF or Flipbook. It is saved with your downloads.', 'gif') +
       '</div><h4 class="ln-sub">Sharing and keeping</h4><div class="ln-grid">' +
       card('QR share and cloud sync', 'A Den+ exclusive. QR code generation and real-time cloud sync only work once you launch an event from the welcome screen, a core Den+ capability. Guests then scan the QR to open their photos on their own phone, and the event syncs to the cloud as it runs.', 'qr', null, 'Den+ Exclusive') +
       card('Download and print', 'Saving the strip is free. Print Setup, with advanced paper sizing, margins and alignment for your printer, is a Den+ feature.', 'print', null, 'Print Setup is Den+') +
@@ -27379,6 +27490,10 @@ html:not([data-navy]) .fbs-fmt button[aria-checked="true"]{color:#fff}
 .fbs-frame{position:relative;flex:none;background:#fff8ea;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.28),0 0 0 1px rgba(0,0,0,.12);touch-action:none;overflow:visible}
 .fb-it{position:absolute;box-sizing:border-box;touch-action:none;cursor:grab}
 .fb-slot{border:2px dashed rgba(63,75,92,.65);border-radius:12px;background:rgba(91,143,199,.12);display:flex;align-items:center;justify-content:center}
+.fb-slot{background:var(--sc,#4f7ea6)!important;border:2px solid rgba(255,250,240,.75)!important}
+.fb-slot.fb-shp{background:transparent!important;border:0!important}
+.fb-shp .fb-shpsvg path:not(.fb-shpbd){fill:var(--sc,#4f7ea6)!important}
+.fb-num{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:system-ui,-apple-system,Segoe UI,sans-serif;font-weight:800;font-style:normal;line-height:1;color:#fffaf0;text-shadow:0 1px 3px rgba(0,0,0,.4);pointer-events:none;user-select:none;-webkit-user-select:none}
 .fb-plus{display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;border:2px solid rgba(63,75,92,.65);color:rgba(63,75,92,.85);font:700 22px/1 system-ui,sans-serif;font-style:normal;pointer-events:none}
 .fb-emoji,.fb-txt{display:flex;align-items:center;justify-content:center;width:100%;height:100%;pointer-events:none;white-space:nowrap;line-height:1}
 .fb-tape{background:repeating-linear-gradient(135deg,rgba(255,255,255,.35) 0 6px,transparent 6px 12px),var(--tp,#f4a6c0);opacity:.85}
@@ -27672,9 +27787,15 @@ html[data-navy] .fbp-gcard svg rect{fill:rgba(247,251,255,.14)}
   function load(j){try{var o=JSON.parse(j); S.W=o.W||600; S.H=o.H||1800; S.bg=o.bg||'#fff8ea'; S.radius=o.radius==null?24:o.radius; S.border=o.border||0; S.bc=o.bc||'#ffffff'; S.layout=o.layout||{id:'s2',o:{n:3}}; S.count=o.count||3; S.tpl=o.tpl||null; S.grad=o.grad||null; S.bgk=o.bgk||null; S.bd=(o.bd&&BDM[o.bd])?o.bd:null; S.ft=nrm(o.ft); S.fp=nrm(o.fp); S.fm=o.fm==='photo'?'photo':'tpl'; S.tex=o.tex||'none'; S.str=o.str==null?70:o.str; if(S.bgk&&!IM[S.bgk]) S.bgk=null; S.items=(Array.isArray(o.items)?o.items:[]).filter(function(i){return i&&typeof i==='object';}).slice(0,200); S.items.forEach(function(i){ if(i.type==='text'){ nrmText(i); fitText(i); } }); S.seq=o.seq||0;
       if(S.tpl&&!IM[S.tpl]) S.tpl=null; S.items=S.items.filter(function(i){return (i.type!=='img'||IM[i.k])&&!(i.type==='sticker'&&i.sk&&!SKM[i.sk]);});}catch(e){S.items=[];}}
   function save(){try{localStorage.setItem(KEY,snap());}catch(e){}}
-  function commit(){var ns=counts().s; if(ns>0) S.count=ns; hist.push(snap()); if(hist.length>MAXH) hist.shift(); fut=[]; save(); render();}
+  function commit(){normP(); var ns=counts().u; if(ns>0) S.count=ns; hist.push(snap()); if(hist.length>MAXH) hist.shift(); fut=[]; save(); render();}
   function toast(m){try{window.__denApp.toast(m);}catch(e){}}
-  function counts(){var s=0,x=0;S.items.forEach(function(i){if(i.type==='slot')s++;else x++;});return {s:s,x:x};}
+  /* v614: every photo slot carries a photo number p (same rule as Layout Creator: p = photoIndex). A duplicate keeps the SAME p (it shows the same shot, still its own position); a new slot gets max+1.
+     The number of photos to take is the number of UNIQUE p, never the number of boxes. */
+  var PCOL=['#7d8a3c','#4f7ea6','#d9a93a','#9a4f86','#c0674d','#3f9488','#7b72b0','#c28a8a'];
+  function pCol(p){ return PCOL[(((p||1)-1)%PCOL.length+PCOL.length)%PCOL.length]; }
+  function counts(){var s=0,x=0,u={},k=0;S.items.forEach(function(i,ix){if(i.type==='slot'){s++;u[i.p>=1?'p'+i.p:'o'+ix]=1;}else x++;});for(var q in u) k++;return {s:s,x:x,u:k};}
+  function maxP(){var m=0;S.items.forEach(function(i){if(i.type==='slot'&&i.p>=1&&i.p>m) m=i.p;});return m;}
+  function normP(){var m=maxP();S.items.forEach(function(i){if(i.type==='slot'&&!(i.p>=1)) i.p=++m;});}
   function byId(id){for(var i=0;i<S.items.length;i++) if(S.items[i].id===id) return S.items[i];return null;}
   function lay(id){for(var i=0;i<LAYOUTS.length;i++) if(LAYOUTS[i].id===id) return LAYOUTS[i];return null;}
   function maxSlots(){return SLOT_CAP;}
@@ -27740,26 +27861,27 @@ html[data-navy] .fbp-gcard svg rect{fill:rgba(247,251,255,.14)}
   }
   function fit(){var st=$('fbStage'); if(!st||!built) return; var pad=(window.matchMedia&&matchMedia('(orientation:landscape)').matches)?24:28, aw=st.clientWidth-pad, ah=st.clientHeight-pad; if(aw<40||ah<40) return; scale=Math.max(.03,Math.min(aw/S.W,ah/S.H)); var f=$('fbFrame'); f.style.width=Math.round(S.W*scale)+'px'; f.style.height=Math.round(S.H*scale)+'px'; render();}
   function render(){
-    if(!built) return; var f=$('fbFrame'); f.style.width=Math.round(S.W*scale)+'px'; f.style.height=Math.round(S.H*scale)+'px'; f.classList.toggle('has-tpl',!!S.tpl); f.style.background=S.tpl?'':cssPaper(); f.textContent='';
+    if(!built) return; normP(); var f=$('fbFrame'); f.style.width=Math.round(S.W*scale)+'px'; f.style.height=Math.round(S.H*scale)+'px'; f.classList.toggle('has-tpl',!!S.tpl); f.style.background=S.tpl?'':cssPaper(); f.textContent='';
     if(S.tpl&&IM[S.tpl]&&IM[S.tpl].url){var ti=document.createElement('img'); ti.className='fb-tpl'; ti.alt=''; ti.draggable=false; ti.src=IM[S.tpl].url; f.appendChild(ti);}
     var rad=S.tpl?4:S.radius, bw=S.tpl?0:S.border;
     S.items.forEach(function(it){
       if(it.hide) return; var e=document.createElement('div'); e.className='fb-it fb-'+it.type+(it.id===S.sel?' is-sel':'')+(it.lock?' is-lock':''); e.dataset.id=it.id;
       e.style.cssText='left:'+((it.x-it.w/2)*scale)+'px;top:'+((it.y-it.h/2)*scale)+'px;width:'+(it.w*scale)+'px;height:'+(it.h*scale)+'px;transform:rotate('+(it.rot||0)+'deg);';
       if(it.type==='slot'&&it.sh&&SHM[it.sh]){ e.classList.add('fb-shp'); e.innerHTML='<svg class="fb-shpsvg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">'+(bw?'<path class="fb-shpbd" d="'+SHM[it.sh].d+'" style="stroke:'+safeCol(S.bc)+';stroke-width:'+(bw*scale*2)+'px"/>':'')+'<path d="'+SHM[it.sh].d+'"/></svg><i class="fb-plus" aria-hidden="true">+</i>'; e.setAttribute('aria-label','Photo slot: '+SHM[it.sh].n); }
-      else if(it.type==='slot'){ e.style.borderRadius=(rad*scale)+'px'; e.innerHTML=(bw?'<i class="fb-bd" style="inset:'+(-bw*scale)+'px;border:'+(bw*scale)+'px solid '+S.bc+';border-radius:'+((rad+bw)*scale)+'px"></i>':'')+'<i class="fb-plus" aria-hidden="true">+</i>'; e.setAttribute('aria-label','Photo slot'); }
+      else if(it.type==='slot'){ e.style.borderRadius=(rad*scale)+'px'; e.innerHTML=(bw?'<i class="fb-bd" style="inset:'+(-bw*scale)+'px;border:'+(bw*scale)+'px solid '+S.bc+';border-radius:'+((rad+bw)*scale)+'px"></i>':'')+''; e.setAttribute('aria-label','Photo slot'); }
       else if(it.type==='sticker'&&it.sk&&SKM[it.sk]){ skImg(it.sk); e.innerHTML='<img class="fb-skimg" alt="" draggable="false">'; e.firstChild.src=skUrl(it.sk); e.setAttribute('aria-label','Sticker: '+SKM[it.sk].n); }
       else if(it.type==='sticker'){ e.innerHTML='<span class="fb-emoji" style="font-size:'+(it.h*.8*scale)+'px;transform:scaleX('+(it.w/it.h)+')"></span>'; e.firstChild.textContent=it.emoji||'⭐'; }
       else if(it.type==='tape'){ e.style.setProperty('--tp',it.color||'#f4a6c0'); }
       else if(it.type==='img'){ var im=IM[it.k]; if(im&&im.url){ e.innerHTML='<img alt="" draggable="false" style="width:100%;height:100%;pointer-events:none;display:block">'; e.firstChild.src=im.url; } }
       else if(it.type==='text'){ ensureFontCss(); var TB=textBitmap(it,scale*DPR()), tcv=document.createElement('canvas'); tcv.width=TB.cv.width; tcv.height=TB.cv.height; tcv.getContext('2d').drawImage(TB.cv,0,0); tcv.className='fb-tcv'; tcv.setAttribute('aria-hidden','true'); tcv.style.cssText='width:'+(TB.cv.width/TB.k*scale*(it.ax||1))+'px;height:'+(TB.cv.height/TB.k*scale*(it.ay||1))+'px;opacity:'+((it.op==null?100:it.op)/100)+(editing===it.id?';visibility:hidden':''); e.appendChild(tcv); e.setAttribute('aria-label','Text: '+String(it.text).replace(/\n/g,' ')); }
+      if(it.type==='slot'){ e.style.setProperty('--sc',pCol(it.p)); e.setAttribute('aria-label','Photo '+it.p); e.insertAdjacentHTML('beforeend','<i class="fb-num" aria-hidden="true" style="font-size:'+Math.max(13,Math.round(Math.min(it.w,it.h)*scale*.42))+'px">'+(it.p||'')+'</i>'); }
       if(it.id===S.sel&&!it.lock){ e.insertAdjacentHTML('beforeend','<b class="fb-h fb-he" data-h="n"></b><b class="fb-h fb-he" data-h="s"></b><b class="fb-h fb-he" data-h="w"></b><b class="fb-h fb-he" data-h="e"></b><b class="fb-h" data-h="nw"></b><b class="fb-h" data-h="ne"></b><b class="fb-h" data-h="se"></b><b class="fb-h" data-h="sw"></b><b class="fb-rot" data-h="rot"></b><b class="fb-del" data-h="del" aria-label="Delete">&times;</b>'+'<b class="fb-dup" data-h="dup" aria-label="Duplicate"></b>'); }
       f.appendChild(e);
     });
     guides.forEach(function(g){ var d=document.createElement('div'); d.className='fb-guide'; d.setAttribute('aria-hidden','true'); d.style.cssText=g.v?('left:'+(g.pos*scale)+'px;top:0;width:1px;height:100%'):('top:'+(g.pos*scale)+'px;left:0;height:1px;width:100%'); f.appendChild(d); });
     if(S.tex&&S.tex!=='none'&&S.str>0){ var tc=document.createElement('canvas'); tc.className='fb-tex'; tc.width=Math.max(2,Math.round(S.W*scale)); tc.height=Math.max(2,Math.round(S.H*scale)); var tx=tc.getContext('2d'); tx.drawImage(texture(S.tex,S.W,S.H),0,0,tc.width,tc.height); tc.style.opacity=Math.min(1,S.str/100); f.appendChild(tc); }
     toneRender(f);
-    placeEditor(); var c=counts(); $('fbCount').textContent=c.s+'/'+S.count+' photos · '+c.x+(c.x===1?' extra':' extras');
+    placeEditor(); var c=counts(); $('fbCount').textContent=c.u+'/'+S.count+' photos'+(c.s!==c.u?' · '+c.s+' slots':'')+' · '+c.x+(c.x===1?' extra':' extras');
     $('fbUndo').disabled=hist.length<2; $('fbRedo').disabled=!fut.length; $('fbClear').disabled=!S.items.length&&!S.tpl; syncPanel();
   }
   function undo(){ if(hist.length<2) return; fut.push(hist.pop()); load(hist[hist.length-1]); S.sel=null; save(); fit(); }
@@ -27767,7 +27889,7 @@ html[data-navy] .fbp-gcard svg rect{fill:rgba(247,251,255,.14)}
   function addSlot(){
     var c=counts().s; if(c>=maxSlots()) return; var L=S.layout.id, g=(lay(L)&&!S.layout.grid)?gen(L,S.layout.o):null, last=null; S.items.forEach(function(i){if(i.type==='slot') last=i;});
     var p=g&&g.slots[c]?g.slots[c]:{x:S.W/2+(last?24:0),y:S.H/2+(last?24:0),w:last?last.w:S.W*.8,h:last?last.h:S.W*.7,rot:0};
-    var it=mk('slot',p); var idx=0; S.items.forEach(function(i,k){if(i.type==='slot') idx=k+1;}); S.items.splice(idx,0,it); S.sel=it.id; commit();
+    normP(); var it=mk('slot',p); it.p=maxP()+1; var idx=0; S.items.forEach(function(i,k){if(i.type==='slot') idx=k+1;}); S.items.splice(idx,0,it); S.sel=it.id; commit();
   }
   function removeSlot(){
     var s=byId(S.sel); if(!s||s.type!=='slot'){ s=null; S.items.forEach(function(i){if(i.type==='slot') s=i;}); } if(!s) return;
@@ -27858,7 +27980,7 @@ html[data-navy] .fbp-gcard svg rect{fill:rgba(247,251,255,.14)}
   function addSticker(id){var o=SKM[id]; if(!o) return; if(S.items.length>=200){toast('That is a lot of layers. Delete a few first.');return;}
     var wide=o.w>o.h*1.4, lg=wide?Math.min(S.W*.6,380):Math.min(S.W*.45,300), k=lg/Math.max(o.w,o.h), n=S.items.filter(function(i){return i.type==='sticker';}).length, off=(n%6)*26-65;
     var it=mk('sticker',{sk:id,w:Math.round(o.w*k),h:Math.round(o.h*k),x:Math.max(40,Math.min(S.W-40,S.W/2+off)),y:Math.max(40,Math.min(S.H-40,S.H/2+off))}); S.items.push(it); S.sel=it.id; commit(); }
-  function dupItem(id){var it=byId(id); if(!it||it.lock) return; if(it.type==='slot'&&counts().s>=SLOT_CAP){toast('That is plenty of photo slots. Remove one first.');return;} if(S.items.length>=200){toast('That is a lot of layers. Delete a few first.');return;}
+  function dupItem(id){normP(); var it=byId(id); if(!it||it.lock) return; if(it.type==='slot'&&counts().s>=SLOT_CAP){toast('That is plenty of photo slots. Remove one first.');return;} if(S.items.length>=200){toast('That is a lot of layers. Delete a few first.');return;}
     var c=JSON.parse(JSON.stringify(it)); c.id=++S.seq; c.x=Math.min(S.W,it.x+36); c.y=Math.min(S.H,it.y+36); delete c.deco; delete c.fromTpl; c.hide=0; if(c.type==='slot'){ var di=0; S.items.forEach(function(q,k){if(q.type==='slot') di=k+1;}); S.items.splice(di,0,c); } else S.items.push(c); S.sel=c.id; commit(); }
   function delItem(id){var it=byId(id); if(!it||it.lock) return; S.items=S.items.filter(function(i){return i.id!==id;}); if(S.sel===id) S.sel=null; commit();}
   function zMove(id,dir){var n=S.items.length,i=-1,j; S.items.forEach(function(x,k){if(x.id===id) i=k;}); if(i<0) return; var g=S.items[i].type==='slot'; j=i+dir;
@@ -27893,7 +28015,7 @@ html[data-navy] .fbp-gcard svg rect{fill:rgba(247,251,255,.14)}
     if(!force&&sig===lySig) return; lySig=sig; var pn=$('fbPanel'),st=pn.scrollTop; L.textContent='';
     $('fbLN').textContent=S.items.length?('· '+S.items.length):'';
     if(!S.items.length){ var e=document.createElement('li'); e.className='fbl-empty'; e.textContent='No layers yet. Add photo slots in Layout, or stickers, text and overlays from the other tabs.'; L.appendChild(e); return; }
-    var sn=0; S.items.forEach(function(it){ if(it.type==='slot') it._n=++sn; });
+    var sn=0; S.items.forEach(function(it){ if(it.type==='slot') it._n=it.p>=1?it.p:++sn; });
     for(var i=S.items.length-1;i>=0;i--){ var it=S.items[i], li=document.createElement('li'); li.className='fbl-row'+(it.id===S.sel?' is-sel':'')+(it.hide?' is-off':'')+(it.lock?' is-lock':''); li.dataset.id=it.id;
       var main=document.createElement('button'); main.type='button'; main.className='fbl-main'; main.dataset.a='sel'; main.setAttribute('aria-label','Select layer: '+lyName(it,it._n));
       main.appendChild(lyThumb(it,it._n)); var tx=document.createElement('span'); tx.className='fbl-tx'; var a=document.createElement('b'); a.textContent=lyName(it,it._n); var s2=document.createElement('small'); s2.textContent=lyKind(it)+(it.lock?' · locked':'')+(it.hide?' · hidden':''); tx.appendChild(a); tx.appendChild(s2); main.appendChild(tx); li.appendChild(main);
@@ -27928,7 +28050,7 @@ html[data-navy] .fbp-gcard svg rect{fill:rgba(247,251,255,.14)}
     p.appendChild(a);
     var u=document.createElement('div'); u.className='fbp'; u.dataset.p='uploads'; u.hidden=true;
     u.innerHTML='<div class="fbp-h">Upload your own template</div><p class="fbp-note">Designed a frame in Canva, Procreate or anywhere else? Upload it as a <b>PNG with see-through photo holes</b>. We find the holes and place the photo slots for you. If the photo areas still have placeholder art (sky, clouds, grass), we clear it and turn those areas into see-through slots. If you can’t see the slots right, drag them into place yourself.</p>'+
-    '<div class="fbp-row"><label class="fbp-chip fbp-file">Choose template PNG<input type="file" id="fbTplIn" accept="image/png,image/webp,image/jpeg"></label><button type="button" class="fbp-chip" id="fbTplRe" hidden>Find holes again</button><button type="button" class="fbp-chip" id="fbTplRm" hidden>Remove template</button></div><p class="fbp-note" id="fbTplMsg" role="status"></p>'+
+    '<div class="fbp-row"><label class="fbp-chip fbp-file">Choose template PNG<input type="file" id="fbTplIn" accept="image/png,image/webp,image/jpeg" multiple></label><button type="button" class="fbp-chip" id="fbTplRe" hidden>Find holes again</button><button type="button" class="fbp-chip" id="fbTplRm" hidden>Remove template</button></div><p class="fbp-note" id="fbTplMsg" role="status"></p>'+
     '<div class="fbp-h">Add decorative overlays</div><p class="fbp-note">Stickers, borders, doodles: any PNG (transparent ones look best). Drag, resize and rotate them like any other layer.</p>'+
     '<div class="fbp-row"><label class="fbp-chip fbp-file">Add PNG overlays<input type="file" id="fbOvIn" accept="image/png,image/webp,image/jpeg" multiple></label></div><p class="fbp-note">Files stay on this device. Nothing is uploaded.</p>';
     p.appendChild(u);
@@ -27945,7 +28067,7 @@ html[data-navy] .fbp-gcard svg rect{fill:rgba(247,251,255,.14)}
     $('fbBc').addEventListener('click',function(e){var b=e.target.closest('button[data-c]'); if(!b) return; S.bc=b.dataset.c; commit();});
     $('fbBcIn').addEventListener('input',function(e){S.bc=e.target.value; render();}); $('fbBcIn').addEventListener('change',function(){commit();});
     $('fbLooks').innerHTML=''; LOOKS.forEach(function(L,i){var b=document.createElement('button'); b.type='button'; b.className='fbp-look'; b.setAttribute('aria-label','Start from look: '+L.n); var cv=document.createElement('canvas'); b.appendChild(cv); var sp=document.createElement('span'); sp.textContent=L.n; b.appendChild(sp); b.addEventListener('click',function(){applyLook(L);}); $('fbLooks').appendChild(b); lookThumb(cv,L);});
-    $('fbTplIn').addEventListener('change',function(e){var f=e.target.files&&e.target.files[0]; e.target.value=''; if(f) importTemplate(f);});
+    $('fbTplIn').addEventListener('change',function(e){var fs=[].slice.call(e.target.files||[]); e.target.value=''; var q=Promise.resolve(); fs.forEach(function(f,k){ q=q.then(function(){return importTemplate(f,{k:k+1,n:fs.length});}); });});   /* v615: several files, one after another */
     $('fbOvIn').addEventListener('change',function(e){var fs=[].slice.call(e.target.files||[]); e.target.value=''; importOverlays(fs);});
     $('fbTplRm').addEventListener('click',function(){S.tpl=null; S.items=S.items.filter(function(i){return !i.fromTpl;}); S.sel=null; $('fbTplMsg').textContent='Template removed.'; commit();});
     $('fbTplRe').addEventListener('click',function(){ if(!S.tpl) return; var sl=detect(IM[S.tpl].cv); S.items=S.items.filter(function(i){return i.type!=='slot';}); placeDetected(sl,false); commit(); });
@@ -28235,21 +28357,36 @@ html[data-navy] .fbp-gcard svg rect{fill:rgba(247,251,255,.14)}
     var r=window.__denPunch&&window.__denPunch(cv,MAXSLOTS); if(!r) return null; var u=S.W/cv.width;
     return {cv:r.cv,slots:r.boxes.map(function(b){return {x:(b.x0+b.x1)/2*u,y:(b.y0+b.y1)/2*u,w:(b.x1-b.x0)*u,h:(b.y1-b.y0)*u,rot:0};})};
   }
-  function placeDetected(sl,cleared){
+  function placeDetected(sl,cleared,kind){
     var msg=$('fbTplMsg');
-    if(sl.length&&cleared){ sl.forEach(function(s){var it=mk('slot',s); it.fromTpl=1; S.items.unshift(it);}); S.count=sl.length; msg.textContent='Cleared the sky, clouds or grass inside '+sl.length+' photo frame'+(sl.length===1?'':'s')+' and made '+(sl.length===1?'it a':'them')+' see-through photo slot'+(sl.length===1?'':'s')+'. Drag the corners if one is a little off.'; }
-    else if(sl.length){ sl.forEach(function(s){var it=mk('slot',s); it.fromTpl=1; S.items.unshift(it);}); S.count=sl.length; msg.textContent='Found '+sl.length+' see-through photo hole'+(sl.length===1?'':'s')+' and placed a slot on each. Drag the corners if one is a little off.'; }
+    if(kind==='frames'||kind==='single'){ sl.forEach(function(s,i){var it=mk('slot',s); it.fromTpl=1; it.p=i+1; S.items.unshift(it);}); S.count=sl.length; S.sel=null;
+      msg.textContent = kind==='frames' ? 'AI found '+sl.length+' photo box'+(sl.length===1?'':'es')+' in your design and numbered '+(sl.length===1?'it':'them')+' 1'+(sl.length>1?'–'+sl.length:'')+'. Drag the corners if one is a little off.' : 'No photo areas were found, so one centered slot was added. Drag and resize it where your photo goes.'; return; }
+    if(sl.length&&cleared){ sl.forEach(function(s,i){var it=mk('slot',s); it.fromTpl=1; it.p=i+1; S.items.unshift(it);}); S.count=sl.length; msg.textContent='Cleared the sky, clouds or grass inside '+sl.length+' photo frame'+(sl.length===1?'':'s')+' and made '+(sl.length===1?'it a':'them')+' see-through photo slot'+(sl.length===1?'':'s')+'. Drag the corners if one is a little off.'; }
+    else if(sl.length){ sl.forEach(function(s,i){var it=mk('slot',s); it.fromTpl=1; it.p=i+1; S.items.unshift(it);}); S.count=sl.length; msg.textContent='Found '+sl.length+' see-through photo hole'+(sl.length===1?'':'s')+' and placed a slot on each. Drag the corners if one is a little off.'; }
     else { var n=3, h=S.H*.24; for(var i=0;i<n;i++){var it=mk('slot',{x:S.W/2,y:S.H*(.2+.3*i),w:S.W*.7,h:h,rot:0}); it.fromTpl=1; S.items.unshift(it);} S.count=n; msg.textContent='No see-through holes found, so we added 3 slots. Drag and resize them onto the photo areas of your frame.'; }
     S.sel=null;
   }
-  function importTemplate(file){
-    var msg=$('fbTplMsg'); msg.textContent='Reading your template…';
-    loadCanvas(file,2400).then(function(cv){
-      var k=1800/Math.max(cv.width,cv.height), W=Math.round(cv.width*k), H=Math.round(cv.height*k);
-      S.items=[]; S.W=W; S.H=H; S.layout={id:'custom',o:{}}; S.radius=0; S.border=0;
-      var holes=detect(cv), cl=null; if(!holes.length){ try{ cl=clearPlaceholders(cv); }catch(_){ cl=null; } if(cl) cv=cl.cv; }   // no holes of its own: punch out placeholder art (sky/clouds/grass) inside the photo frames
-      S.tpl=reg(cv); fit();
-      placeDetected(cl?cl.slots:holes,!!cl); commit(); fit();
+  function importTemplate(file,qi){
+    var msg=$('fbTplMsg'), AI=window.DenAIDetect;
+    return loadCanvas(file,2400).then(function(cv){
+      var ask = AI ? AI.ask({name:file.name,k:qi&&qi.k,n:qi&&qi.n}) : Promise.resolve('analyze');      /* v615: AI Photo Detection prompt (Analyze / Skip) */
+      return ask.then(function(ans){
+        if(ans==='cancel'){ msg.textContent='Template upload cancelled.'; return; }
+        msg.textContent = ans==='analyze' ? 'Detecting photo areas…' : 'Placing your template…';
+        return new Promise(function(r){setTimeout(r,30);}).then(function(){
+          var k=1800/Math.max(cv.width,cv.height), W=Math.round(cv.width*k), H=Math.round(cv.height*k);
+          S.items=[]; S.W=W; S.H=H; S.layout={id:'custom',o:{}}; S.radius=0; S.border=0;
+          if(ans==='skip'){ S.tpl=reg(cv); fit(); S.sel=null; commit(); fit(); msg.textContent='Template placed with no photo slots. Add or draw your own slots on it.'; return; }
+          var holes=detect(cv), cl=null, kind='alpha';
+          if(!holes.length){ try{ cl=clearPlaceholders(cv); }catch(_){ cl=null; } if(cl) cv=cl.cv; }   // no holes of its own: punch out placeholder art (sky/clouds/grass) inside the photo frames
+          var sl = cl ? cl.slots : holes;
+          if(!sl.length && AI){ var det=AI.detect(cv,{max:MAXSLOTS}); if(det.method==='frames'||det.method==='single'){ kind=det.method; sl=det.boxes.map(function(b){return {x:(b.x+b.w/2)*S.W,y:(b.y+b.h/2)*S.H,w:b.w*S.W,h:b.h*S.H,rot:0};}); } }
+          if(!sl.length){ sl=[{x:S.W/2,y:S.H/2,w:S.W*.7,h:Math.min(S.H*.8,S.W*.7),rot:0}]; kind='single'; }
+          S.tpl=reg(cv); fit();
+          placeDetected(sl,!!cl,kind); commit(); fit();
+          if(qi&&qi.n>1) msg.textContent='Template '+qi.k+' of '+qi.n+': '+msg.textContent;
+        });
+      });
     }).catch(function(e){ msg.textContent=e.message||'Could not read that file.'; });
   }
   function importOverlays(files){
@@ -28372,12 +28509,12 @@ html[data-navy] .fbp-gcard svg rect{fill:rgba(247,251,255,.14)}
   }
   function pubClose(){ var m=$('fbPubM'); if(!m) return; m.hidden=true; try{ PUB.focusBack&&PUB.focusBack.focus&&PUB.focusBack.focus({preventScroll:true}); }catch(e){} }
   /* Which app layout does this frame belong to? Decided by shape + number of photo slots, so it is right even after the person edits the slots. */
-  function pubKey(){ var r=S.H/S.W, n=counts().s;
+  function pubKey(){ var r=S.H/S.W, n=counts().u;
     if(Math.abs(r-3)<=.12){ if(n===2) return 'std:two'; if(n===3) return 'std:three'; if(n===4) return 'std:four'; }
     else if(Math.abs(r-1.5)<=.06&&n===6) return 'std:six';
     return null; }
   function pubMeta(f,key){ var tx=0,sk=0,up=!!S.bgk||!!S.tpl; S.items.forEach(function(i){ if(i.type==='text') tx++; else if(i.type==='sticker') sk++; if(i.type==='img') up=true; });
-    return {key:key,name:f.name,creator:f.creator,instagram:f.instagram,note:f.note,layout:S.layout,count:S.count,W:S.W,H:S.H,slots:counts().s,bg:S.bg,radius:S.radius,border:S.border,tex:S.tex,str:S.str,fm:S.fm,ft:S.ft,fp:S.fp,items:S.items.length,text:tx,stickers:sk,upload:up}; }
+    return {key:key,name:f.name,creator:f.creator,instagram:f.instagram,note:f.note,layout:S.layout,count:S.count,W:S.W,H:S.H,slots:counts().s,u:counts().u,sm:S.items.filter(function(i){return i.type==='slot'&&!i.hide;}).slice(0,60).map(function(i){return {x:Math.round(i.x/S.W*1e4)/1e4,y:Math.round(i.y/S.H*1e4)/1e4,w:Math.round(i.w/S.W*1e4)/1e4,h:Math.round(i.h/S.H*1e4)/1e4,r:i.rot||0,p:i.p};}),bg:S.bg,radius:S.radius,border:S.border,tex:S.tex,str:S.str,fm:S.fm,ft:S.ft,fp:S.fp,items:S.items.length,text:tx,stickers:sk,upload:up}; }
   /* The transparent PNG: the same drawing as the download, photo slots cut out. Nothing from the camera or the photo archive can be in it. */
   function pubPng(){
     return Promise.all([fontsReady(S.items),skReady(S.items)]).then(function(){
@@ -28411,7 +28548,7 @@ html[data-navy] .fbp-gcard svg rect{fill:rgba(247,251,255,.14)}
     if(!tpl){ paintPaper(c,st,W,H);
       if(st.border>0) st.items.forEach(function(it){ if(it.type!=='slot'||it.hide) return; c.save(); c.translate(it.x,it.y); c.rotate((it.rot||0)*Math.PI/180); var sp=slotPath(c,it,st.radius); c.strokeStyle=st.bc; c.lineWidth=st.border*2; c.lineJoin='round'; if(sp) c.stroke(sp); else c.stroke(); c.restore(); }); }
     st.items.forEach(function(it){ if(it.type!=='slot'||it.hide) return; c.save(); c.translate(it.x,it.y); c.rotate((it.rot||0)*Math.PI/180);
-      if(jpeg){ var sj=slotPath(c,it,tpl?4:st.radius); c.fillStyle='#d7dde6'; if(sj) c.fill(sj); else c.fill(); if(!tpl||W>400){ var pr=Math.min(34,it.w/6,it.h/6); c.strokeStyle='rgba(63,75,92,.7)'; c.lineWidth=Math.max(2,pr/7); c.beginPath(); c.arc(0,0,pr,0,7); c.stroke(); c.fillStyle='rgba(63,75,92,.8)'; c.font='700 '+(pr*1.3)+'px system-ui,sans-serif'; c.textAlign='center'; c.textBaseline='middle'; c.fillText('+',0,pr*.08); } }
+      if(jpeg){ var sj=slotPath(c,it,tpl?4:st.radius); c.fillStyle=pCol(it.p); if(sj) c.fill(sj); else c.fill(); if(!tpl||W>400){ var fz=Math.max(14,Math.min(it.w,it.h)*.42); c.fillStyle='#fffaf0'; c.font='800 '+fz+'px system-ui,sans-serif'; c.textAlign='center'; c.textBaseline='middle'; c.shadowColor='rgba(0,0,0,.35)'; c.shadowBlur=fz/14; c.fillText(String(it.p||''),0,fz*.04); c.shadowBlur=0; } }
       else if(!tpl){ c.globalCompositeOperation='destination-out'; var sc=slotPath(c,it,st.radius); c.fillStyle='#000'; if(sc) c.fill(sc); else c.fill(); }
       c.restore(); });
     if(tpl){ c.drawImage(tpl.cv,0,0,W,H); }
@@ -33574,4 +33711,529 @@ html body :is(#screen-capture,#screen-edit)#screen-capture,html body #screen-edi
 html body #screen-capture#screen-capture > *,html body #screen-edit#screen-edit > *,
 html body #screen-edit#screen-edit .edit-grid > *{animation:none!important;transition:none!important}
 </style>
+<style id="den-p615-aidetect-css">
+.aid-ov{position:fixed;inset:0;z-index:2147482000;display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));background:rgba(3,10,20,.72);box-sizing:border-box}
+.aid-ov[hidden]{display:none}
+.aid-c{position:relative;width:min(100%,420px);box-sizing:border-box;padding:22px 20px 20px;border-radius:22px;background:#062B4D;border:1.5px solid rgba(165,205,255,.26);box-shadow:0 18px 48px rgba(0,0,0,.5);color:#FFFFFF;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-stroke:0;mix-blend-mode:normal}
+.aid-x{position:absolute;top:8px;right:8px;min-width:44px;min-height:44px;display:flex;align-items:center;justify-content:center;border-radius:50%;border:1.5px solid rgba(255,255,255,.45);background:rgba(255,255,255,.08);color:#FFFFFF;font-size:22px;line-height:1;cursor:pointer;pointer-events:auto;touch-action:manipulation}
+.aid-t{margin:0 56px 8px 0;font-size:1.25rem;font-weight:800;line-height:1.2;color:#FFFFFF}
+.aid-s{margin:0 0 6px;font-size:.78rem;font-weight:700;letter-spacing:.04em;color:#9CD0FF;text-transform:uppercase}
+.aid-p{margin:0 0 18px;font-size:.98rem;line-height:1.45;color:#E8F2FF}
+.aid-b{display:flex;gap:10px;flex-wrap:wrap}
+.aid-b button{flex:1 1 140px;min-height:48px;padding:0 18px;border-radius:999px;font:inherit;font-weight:800;font-size:1rem;cursor:pointer;pointer-events:auto;touch-action:manipulation}
+.aid-go{background:#FFFFFF;color:#062B4D;border:2px solid #9CD0FF}
+.aid-sk{background:transparent;color:#FFFFFF;border:1.5px solid rgba(255,255,255,.6)}
+.aid-b button:focus-visible,.aid-x:focus-visible{outline:3px solid #FFD166;outline-offset:2px}
+html body .aid-ov .aid-c .aid-go{background:#FFFFFF!important;color:#062B4D!important;-webkit-text-fill-color:#062B4D!important;border:2px solid #9CD0FF!important;text-shadow:none!important;-webkit-text-stroke:0!important;opacity:1!important}
+html body .aid-ov .aid-c .aid-sk{background:transparent!important;color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;border:1.5px solid rgba(255,255,255,.6)!important;text-shadow:none!important;-webkit-text-stroke:0!important;opacity:1!important}
+html body .aid-ov .aid-c .aid-x{color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;background:rgba(255,255,255,.08)!important;border:1.5px solid rgba(255,255,255,.45)!important}
+html body .aid-ov .aid-c .aid-t,html body .aid-ov .aid-c .aid-p{color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important}
+html body .aid-ov .aid-c .aid-s{color:#9CD0FF!important;-webkit-text-fill-color:#9CD0FF!important}
+</style>
+<script id="den-p615-aidetect">
+(function () {
+  'use strict';
+  /* v615: AI Photo Detection. Everything runs on this device on a small canvas copy: no upload, no server, no storage. */
+  var chain = Promise.resolve(), ov = null;
+
+  /* ---- the prompt: Analyze / Skip / X (X cancels the upload). Prompts are queued, so several files never stack up. ---- */
+  function build() {
+    if (ov) return ov;
+    ov = document.createElement('div'); ov.className = 'aid-ov'; ov.hidden = true;
+    ov.innerHTML = '<div class="aid-c" role="dialog" aria-modal="true" aria-labelledby="aidT" aria-describedby="aidP"><button type="button" class="aid-x" aria-label="Close">&times;</button><div class="aid-s" id="aidS" hidden></div><h2 class="aid-t" id="aidT">AI Photo Detection</h2><p class="aid-p" id="aidP">Let AI automatically detect photo areas in your template. You can adjust them manually afterward.</p><div class="aid-b"><button type="button" class="aid-go">Analyze</button><button type="button" class="aid-sk">Skip</button></div></div>';
+    document.body.appendChild(ov); return ov;
+  }
+  function ask(o) {
+    o = o || {};
+    var run = function () {
+      return new Promise(function (resolve) {
+        var d = build(), prev = document.activeElement, sub = d.querySelector('#aidS'), done = false;
+        if (o.n > 1) { sub.hidden = false; sub.textContent = 'File ' + o.k + ' of ' + o.n + (o.name ? ' · ' + String(o.name).slice(0, 28) : ''); } else if (o.name) { sub.hidden = false; sub.textContent = String(o.name).slice(0, 36); } else sub.hidden = true;
+        function fin(v) { if (done) return; done = true; d.hidden = true; document.removeEventListener('keydown', key, true); try { if (prev && prev.focus) prev.focus(); } catch (e) { /* ignore */ } resolve(v); }
+        function key(e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fin('cancel'); } else if (e.key === 'Tab') { var b = d.querySelectorAll('button'), f = b[0], l = b[b.length - 1]; if (e.shiftKey && document.activeElement === f) { e.preventDefault(); l.focus(); } else if (!e.shiftKey && document.activeElement === l) { e.preventDefault(); f.focus(); } } }
+        d.querySelector('.aid-go').onclick = function () { fin('analyze'); };
+        d.querySelector('.aid-sk').onclick = function () { fin('skip'); };
+        d.querySelector('.aid-x').onclick = function () { fin('cancel'); };
+        document.addEventListener('keydown', key, true); d.hidden = false;
+        try { d.querySelector('.aid-go').focus(); } catch (e) { /* ignore */ }
+      });
+    };
+    var p = chain.then(run, run); chain = p.then(function () {}, function () {}); return p;
+  }
+
+  /* ---- detection ---- */
+  function small(src, maxSide) {
+    var w = src.width || src.naturalWidth, h = src.height || src.naturalHeight, k = Math.min(1, maxSide / Math.max(w, h)), c = document.createElement('canvas');
+    c.width = Math.max(8, Math.round(w * k)); c.height = Math.max(8, Math.round(h * k));
+    var x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(src, 0, 0, c.width, c.height); return { c: c, x: x, w: c.width, h: c.height };
+  }
+  function readingOrder(b) {                                  // rows top to bottom, each row left to right
+    b.sort(function (p, q) { return (p.y + p.h / 2) - (q.y + q.h / 2); });
+    var rows = [], i, j, r, cy;
+    for (i = 0; i < b.length; i++) {
+      cy = b[i].y + b[i].h / 2; r = null;
+      for (j = rows.length - 1; j >= 0; j--) { if (Math.abs(rows[j].cy - cy) < 0.5 * Math.min(rows[j].mh, b[i].h)) { r = rows[j]; break; } }
+      if (!r) { r = { cy: cy, mh: b[i].h, items: [] }; rows.push(r); }
+      r.items.push(b[i]); r.cy = (r.cy * (r.items.length - 1) + cy) / r.items.length; r.mh = Math.min(r.mh, b[i].h);
+    }
+    var out = []; rows.forEach(function (rw) { rw.items.sort(function (p, q) { return p.x - q.x; }); out = out.concat(rw.items); }); return out;
+  }
+  function merge(b) {                                         // boxes that overlap heavily are one area
+    var out = [], i, j, m, A, B, ix, iy, inter, uni;
+    for (i = 0; i < b.length; i++) {
+      A = b[i]; m = false;
+      for (j = 0; j < out.length; j++) {
+        B = out[j]; ix = Math.min(A.x + A.w, B.x + B.w) - Math.max(A.x, B.x); iy = Math.min(A.y + A.h, B.y + B.h) - Math.max(A.y, B.y);
+        if (ix > 0 && iy > 0) { inter = ix * iy; uni = A.w * A.h + B.w * B.h - inter; if (inter / uni > 0.5 || inter / Math.min(A.w * A.h, B.w * B.h) > 0.85) { var x0 = Math.min(A.x, B.x), y0 = Math.min(A.y, B.y), x1 = Math.max(A.x + A.w, B.x + B.w), y1 = Math.max(A.y + A.h, B.y + B.h); out[j] = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }; m = true; break; } }
+      }
+      if (!m) out.push({ x: A.x, y: A.y, w: A.w, h: A.h });
+    }
+    return out;
+  }
+  function limit(b, max) { if (b.length > max) b = b.slice().sort(function (p, q) { return q.w * q.h - p.w * p.h; }).slice(0, max); return readingOrder(merge(b)); }
+
+  /* 1) see-through cutouts: connected areas of transparent pixels */
+  function alphaBoxes(S) {
+    var w = S.w, h = S.h, d = S.x.getImageData(0, 0, w, h).data, N = w * h, lab = new Int32Array(N), out = [], clear = 0, i;
+    for (i = 0; i < N; i++) if (d[i * 4 + 3] < 100) clear++;
+    if (clear < 0.004 * N) return [];                                                          // no real transparency: not a cutout template
+    var id = 0, stack = [];
+    for (var s0 = 0; s0 < N; s0++) {
+      if (lab[s0] || d[s0 * 4 + 3] >= 100) continue;
+      id++; stack.length = 0; stack.push(s0); lab[s0] = id; var x0 = w, y0 = h, x1 = -1, y1 = -1, area = 0;
+      while (stack.length) {
+        var q = stack.pop(), x = q % w, y = (q - x) / w; area++;
+        if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+        if (x > 0 && !lab[q - 1] && d[(q - 1) * 4 + 3] < 100) { lab[q - 1] = id; stack.push(q - 1); }
+        if (x < w - 1 && !lab[q + 1] && d[(q + 1) * 4 + 3] < 100) { lab[q + 1] = id; stack.push(q + 1); }
+        if (y > 0 && !lab[q - w] && d[(q - w) * 4 + 3] < 100) { lab[q - w] = id; stack.push(q - w); }
+        if (y < h - 1 && !lab[q + w] && d[(q + w) * 4 + 3] < 100) { lab[q + w] = id; stack.push(q + w); }
+      }
+      var bw = x1 - x0 + 1, bh = y1 - y0 + 1, asp = bw / bh;
+      if (area < 0.006 * N || bw < 4 || bh < 4) continue;                                       // specks
+      if (bw > 0.9 * w && bh > 0.9 * h) continue;                                               // the see-through page background
+      if (asp < 0.12 || asp > 8 || area / (bw * bh) < 0.35) continue;                            // slivers and rings are not photo areas
+      out.push({ x: x0 / w, y: y0 / h, w: bw / w, h: bh / h });
+    }
+    return out;
+  }
+  /* 2) opaque designs (JPG or flat overlay): flat, box-shaped areas that stand out from what surrounds them */
+  function frameBoxes(S) {
+    var w = S.w, h = S.h, d = S.x.getImageData(0, 0, w, h).data, N = w * h, seen = new Uint8Array(N), out = [], stack = [], TOL = 54;
+    function diff(a, b) { return Math.abs(d[a] - d[b]) + Math.abs(d[a + 1] - d[b + 1]) + Math.abs(d[a + 2] - d[b + 2]); }
+    function pix(x, y) { x = Math.max(0, Math.min(w - 1, x)); y = Math.max(0, Math.min(h - 1, y)); return (y * w + x) * 4; }
+    for (var s0 = 0; s0 < N; s0 += 1) {
+      if (seen[s0]) continue;
+      var so = s0 * 4; seen[s0] = 1; stack.length = 0; stack.push(s0);
+      var x0 = w, y0 = h, x1 = -1, y1 = -1, area = 0, edge = false;
+      while (stack.length) {
+        var q = stack.pop(), x = q % w, y = (q - x) / w; area++;
+        if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+        if (x === 0 || y === 0 || x === w - 1 || y === h - 1) edge = true;
+        if (x > 0 && !seen[q - 1] && diff((q - 1) * 4, so) < TOL) { seen[q - 1] = 1; stack.push(q - 1); }
+        if (x < w - 1 && !seen[q + 1] && diff((q + 1) * 4, so) < TOL) { seen[q + 1] = 1; stack.push(q + 1); }
+        if (y > 0 && !seen[q - w] && diff((q - w) * 4, so) < TOL) { seen[q - w] = 1; stack.push(q - w); }
+        if (y < h - 1 && !seen[q + w] && diff((q + w) * 4, so) < TOL) { seen[q + w] = 1; stack.push(q + w); }
+      }
+      var bw = x1 - x0 + 1, bh = y1 - y0 + 1, asp = bw / bh, fill = area / (bw * bh);
+      if (area < 0.02 * N || area > 0.6 * N || bw < 0.08 * w || bh < 0.06 * h || asp < 0.2 || asp > 6 || fill < 0.7) continue;
+      if (edge && fill < 0.9) continue;
+      var mx = (x0 + x1) >> 1, my = (y0 + y1) >> 1, g = 3, ring = [pix(mx, y0 - g), pix(mx, y1 + g), pix(x0 - g, my), pix(x1 + g, my)], cd = 0, cn = 0;
+      for (var r = 0; r < 4; r++) { cd += diff(ring[r], so); cn++; }
+      if (cd / cn < 40) continue;                                                              // must stand out from the frame around it
+      out.push({ x: x0 / w, y: y0 / h, w: bw / w, h: bh / h });
+    }
+    return out;
+  }
+  /* returns { boxes: [{x,y,w,h}] as fractions of the image, method: 'alpha' | 'frames' | 'single' } */
+  function detect(src, opt) {
+    opt = opt || {}; var max = opt.max || 16, S, b;
+    try { S = small(src, 240); b = alphaBoxes(S); if (b.length) return { boxes: limit(b, max), method: 'alpha' }; } catch (e) { /* try the next way */ }
+    try { S = small(src, 200); b = frameBoxes(S); if (b.length) return { boxes: limit(b, max), method: 'frames' }; } catch (e) { /* fall back */ }
+    var w = src.width || src.naturalWidth || 1, h = src.height || src.naturalHeight || 1, bw = 0.7, bh = Math.min(0.8, 0.7 * w / h);   // never stuck: one centred slot
+    return { boxes: [{ x: (1 - bw) / 2, y: (1 - bh) / 2, w: bw, h: bh }], method: 'single' };
+  }
+  window.DenAIDetect = { ask: ask, detect: detect };
+})();
+</script>
+<style id="den-p616-anim">
+.wl-text .wl-in{will-change:auto}
+@media (prefers-reduced-motion:no-preference){
+.wl-in[data-anim=float]{animation:wsaFloat 3.2s ease-in-out infinite}
+.wl-in[data-anim=pulse]{animation:wsaPulse 1.8s ease-in-out infinite}
+.wl-in[data-anim=bounce]{animation:wsaBounce 1.2s cubic-bezier(.28,.84,.42,1) infinite}
+.wl-in[data-anim=wave]{animation:wsaWave 2.4s ease-in-out infinite;transform-origin:50% 50%}
+.wl-in[data-anim=fade]{animation:wsaFade 3.4s ease-in-out infinite}
+.wl-in[data-anim=slide]{animation:wsaSlide 3.2s cubic-bezier(.2,.8,.2,1) infinite}
+.wl-in[data-anim=glow]{animation:wsaGlow 2.2s ease-in-out infinite}
+.wl-in[data-anim=pop]{animation:wsaPop 3s cubic-bezier(.3,1.5,.5,1) infinite}
+.wl-in[data-anim=drift]{animation:wsaDrift 5s ease-in-out infinite}
+}
+@keyframes wsaFloat{0%,100%{transform:translate3d(0,0,0)}50%{transform:translate3d(0,-6%,0)}}
+@keyframes wsaPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+@keyframes wsaBounce{0%,100%{transform:translate3d(0,0,0)}40%{transform:translate3d(0,-12%,0)}60%{transform:translate3d(0,0,0)}75%{transform:translate3d(0,-4%,0)}}
+@keyframes wsaWave{0%,100%{transform:translate3d(-2%,0,0) rotate(-2deg)}50%{transform:translate3d(2%,-3%,0) rotate(2deg)}}
+@keyframes wsaFade{0%{opacity:0}25%,80%{opacity:1}100%{opacity:0}}
+@keyframes wsaSlide{0%{opacity:0;transform:translate3d(0,25%,0)}25%,80%{opacity:1;transform:translate3d(0,0,0)}100%{opacity:0;transform:translate3d(0,-10%,0)}}
+@keyframes wsaGlow{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.62;transform:scale(1.035)}}
+@keyframes wsaPop{0%{opacity:0;transform:scale(.4)}20%{opacity:1;transform:scale(1)}85%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.4)}}
+@keyframes wsaDrift{0%,100%{transform:translate3d(-3%,0,0) rotate(-1.5deg)}50%{transform:translate3d(3%,-2%,0) rotate(1.5deg)}}
+</style>
+<style id="den-p616-theme">
+html:root:root body .wsed button:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html:root:root body .wsed .ws-tab:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html:root:root body .wsed .ws-tool:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html:root:root body .wsed select:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html:root:root body .wsed .ws-row:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html:root:root body .wsed .ws-row span:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html:root:root body .wsed .wsstage .wl:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html:root:root body .wsed input:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html:root:root body .wsed textarea:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html:root:root body .wsed label:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){pointer-events:auto!important;touch-action:manipulation!important;-webkit-tap-highlight-color:transparent!important}
+html:root:root body .wsed .ws-tab,html:root:root body .wsed button,html:root:root body .wsed select{min-height:44px}
+html:root:root body .wsed .wsstage .wl{touch-action:none!important}
+html:root:root body .wsed .ws-row button{min-width:44px}
+/* active Deep Navy */
+html:root:root[data-navy]:not([data-hybrid]) body .wsed:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html:root:root[data-navy]:not([data-hybrid]) body .wsed .wsed-top:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html:root:root[data-navy]:not([data-hybrid]) body .wsed .ws-side:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html:root:root[data-navy]:not([data-hybrid]) body .wsed .ws-act:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html:root:root[data-navy]:not([data-hybrid]) body .wsed .ws-tabs:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){background:#062B4D!important;border-color:rgba(165,205,255,.26)!important;color:#FFFFFF!important}
+html:root:root[data-navy]:not([data-hybrid]) body .wsed:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html:root:root[data-navy]:not([data-hybrid]) body .wsed .wsed-top strong:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html:root:root[data-navy]:not([data-hybrid]) body .wsed .ws-ctl label:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html:root:root[data-navy]:not([data-hybrid]) body .wsed .ws-lab:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html:root:root[data-navy]:not([data-hybrid]) body .wsed .ws-tab:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html:root:root[data-navy]:not([data-hybrid]) body .wsed .ws-in:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html:root:root[data-navy]:not([data-hybrid]) body .wsed .ws-act .ev-b:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html:root:root[data-navy]:not([data-hybrid]) body .wsed .wsed-top .ev-b:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html:root:root[data-navy]:not([data-hybrid]) body .wsed .ws-row:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html:root:root[data-navy]:not([data-hybrid]) body .wsed .ws-row span:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html:root:root[data-navy]:not([data-hybrid]) body .wsed .ws-row button:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html:root:root[data-navy]:not([data-hybrid]) body .wsed .ws-tool:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html:root:root[data-navy]:not([data-hybrid]) body .wsed select:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html:root:root[data-navy]:not([data-hybrid]) body .wsed textarea:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){color:#FFFFFF!important;-webkit-text-stroke:0!important;mix-blend-mode:normal!important;text-shadow:none!important}
+html:root:root[data-navy]:not([data-hybrid]) body .wsed .ws-note:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){color:#D6E7F8!important}
+html:root:root[data-navy]:not([data-hybrid]) body .wsed .ws-in:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html:root:root[data-navy]:not([data-hybrid]) body .wsed select:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html:root:root[data-navy]:not([data-hybrid]) body .wsed textarea:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html:root:root[data-navy]:not([data-hybrid]) body .wsed .ws-tab:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html:root:root[data-navy]:not([data-hybrid]) body .wsed .ws-act .ev-b:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html:root:root[data-navy]:not([data-hybrid]) body .wsed .wsed-top .ev-b:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html:root:root[data-navy]:not([data-hybrid]) body .wsed .ws-row:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html:root:root[data-navy]:not([data-hybrid]) body .wsed .ws-row button:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){background:#0A3A66!important;color:#FFFFFF!important;border:1.5px solid rgba(165,205,255,.26)!important}
+html:root:root[data-navy]:not([data-hybrid]) body .wsed .ws-tab[aria-selected="true"]:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){background:#1B5EA8!important;color:#FFFFFF!important;box-shadow:none!important}
+html:root:root[data-navy]:not([data-hybrid]) body .wsed .wsed-body:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){background:#041F38!important}
+html:root:root[data-navy]:not([data-hybrid]) body .wsed .wsed-wrap:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){background:#041F38!important}
+/* permanent hybrid: Settings = light page */
+html:root:root[data-hybrid][data-navy] body .wsed:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html:root:root[data-hybrid][data-navy] body .wsed .wsed-top:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html:root:root[data-hybrid][data-navy] body .wsed .ws-side:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html:root:root[data-hybrid][data-navy] body .wsed .ws-act:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html:root:root[data-hybrid][data-navy] body .wsed .ws-tabs:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){background:#FFFFFF!important;border-color:rgba(6,43,77,.22)!important;color:#062B4D!important}
+html:root:root[data-hybrid][data-navy] body .wsed:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html:root:root[data-hybrid][data-navy] body .wsed .wsed-top strong:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html:root:root[data-hybrid][data-navy] body .wsed .ws-ctl label:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html:root:root[data-hybrid][data-navy] body .wsed .ws-lab:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html:root:root[data-hybrid][data-navy] body .wsed .ws-tab:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html:root:root[data-hybrid][data-navy] body .wsed .ws-in:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html:root:root[data-hybrid][data-navy] body .wsed .ws-act .ev-b:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html:root:root[data-hybrid][data-navy] body .wsed .wsed-top .ev-b:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html:root:root[data-hybrid][data-navy] body .wsed .ws-row:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html:root:root[data-hybrid][data-navy] body .wsed .ws-row span:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html:root:root[data-hybrid][data-navy] body .wsed .ws-row button:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html:root:root[data-hybrid][data-navy] body .wsed .ws-tool:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html:root:root[data-hybrid][data-navy] body .wsed select:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html:root:root[data-hybrid][data-navy] body .wsed textarea:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){color:#062B4D!important;-webkit-text-stroke:0!important;mix-blend-mode:normal!important;text-shadow:none!important}
+html:root:root[data-hybrid][data-navy] body .wsed .ws-note:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){color:#3F5F7F!important}
+html:root:root[data-hybrid][data-navy] body .wsed .ws-in:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html:root:root[data-hybrid][data-navy] body .wsed select:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html:root:root[data-hybrid][data-navy] body .wsed textarea:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html:root:root[data-hybrid][data-navy] body .wsed .ws-tab:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html:root:root[data-hybrid][data-navy] body .wsed .ws-act .ev-b:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html:root:root[data-hybrid][data-navy] body .wsed .wsed-top .ev-b:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html:root:root[data-hybrid][data-navy] body .wsed .ws-row:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html:root:root[data-hybrid][data-navy] body .wsed .ws-row button:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){background:#F3F7FB!important;color:#062B4D!important;border:1.5px solid rgba(6,43,77,.28)!important}
+html:root:root[data-hybrid][data-navy] body .wsed .ws-tab[aria-selected="true"]:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){background:#DCEBFA!important;color:#062B4D!important;border:2px solid #062B4D!important;box-shadow:none!important}
+html:root:root[data-hybrid][data-navy] body .wsed .wsed-wrap:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html:root:root[data-hybrid][data-navy] body .wsed .wsed-body:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){background:#EAF0F6!important}
+html:root:root[data-hybrid][data-navy] body .wsed .ws-pane.on *:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html:root:root[data-hybrid][data-navy] body .wsed .ws-panes *:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html:root:root[data-hybrid][data-navy] body .wsed .ws-act *:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){background-color:transparent!important;color:#062B4D!important}
+html:root:root[data-hybrid][data-navy] body .wsed .ws-pane.on .ws-in:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html:root:root[data-hybrid][data-navy] body .wsed .ws-pane.on select:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html:root:root[data-hybrid][data-navy] body .wsed .ws-pane.on textarea:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html:root:root[data-hybrid][data-navy] body .wsed .ws-pane.on button:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html:root:root[data-hybrid][data-navy] body .wsed .ws-pane.on .ws-row:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html:root:root[data-hybrid][data-navy] body .wsed .ws-act .ev-b:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){background-color:#F3F7FB!important;color:#062B4D!important}
+html:root:root[data-hybrid][data-navy] body .wsed .ws-tab[aria-selected="true"] *:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){background-color:transparent!important;color:#062B4D!important}
+html:root:root[data-hybrid][data-navy] body .wsed .ws-tab[aria-selected="true"] .ws-ti:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html:root:root[data-hybrid][data-navy] body .wsed .ws-tab[aria-selected="true"] .ws-ti *:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){background-color:#FFFFFF!important;color:#062B4D!important}
+</style>
+<style id="den-p617-switch">
+html:root:root body .wsed .ev-sw{min-height:44px;cursor:pointer;gap:12px;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+html:root:root body .wsed .ev-sw span{flex:1;min-width:0;line-height:1.25}
+html:root:root[data-navy]:not([data-hybrid]) body .wsed .ev-sw input[type="checkbox"]:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){-webkit-appearance:none!important;appearance:none!important;flex:none;width:56px!important;height:32px!important;min-height:32px!important;margin:0!important;border-radius:999px!important;border:2px solid #A5CDFF!important;background-color:#0A3A66!important;background-image:none!important;position:relative;cursor:pointer;opacity:1!important}
+html:root:root[data-navy]:not([data-hybrid]) body .wsed .ev-sw input[type="checkbox"]:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8)::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#D6E7F8;transition:transform .12s}
+html:root:root[data-navy]:not([data-hybrid]) body .wsed .ev-sw input[type="checkbox"]:checked:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){background-color:#2F7DE1!important;border-color:#FFFFFF!important}
+html:root:root[data-navy]:not([data-hybrid]) body .wsed .ev-sw input[type="checkbox"]:checked:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8)::after{background:#FFFFFF;transform:translateX(24px)}
+html:root:root[data-navy]:not([data-hybrid]) body .wsed .ev-sw input[type="checkbox"]:disabled:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){opacity:.55!important}
+html:root:root[data-hybrid][data-navy] body .wsed .ev-sw input[type="checkbox"]:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){-webkit-appearance:none!important;appearance:none!important;flex:none;width:56px!important;height:32px!important;min-height:32px!important;margin:0!important;border-radius:999px!important;border:2px solid #062B4D!important;background-color:#F3F7FB!important;background-image:none!important;position:relative;cursor:pointer;opacity:1!important}
+html:root:root[data-hybrid][data-navy] body .wsed .ev-sw input[type="checkbox"]:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8)::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#0B4F8A;transition:transform .12s}
+html:root:root[data-hybrid][data-navy] body .wsed .ev-sw input[type="checkbox"]:checked:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){background-color:#062B4D!important;border-color:#062B4D!important}
+html:root:root[data-hybrid][data-navy] body .wsed .ev-sw input[type="checkbox"]:checked:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8)::after{background:#FFFFFF;transform:translateX(24px)}
+html:root:root[data-hybrid][data-navy] body .wsed .ev-sw input[type="checkbox"]:disabled:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){opacity:.55!important}
+</style>
+<style id="den-flip-css">@media screen{
+#lvMenu{position:fixed;z-index:2147483001;min-width:190px;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:16px;background:#17191d;border:1.5px solid #fff;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+#lvMenu[hidden]{display:none}
+#lvMenu button{min-height:46px;padding:0 16px;border-radius:12px;border:1.5px solid rgba(255,255,255,.35);background:#23272d;color:#fff;font:700 1rem system-ui,sans-serif;text-align:left;cursor:pointer;pointer-events:auto;touch-action:manipulation}
+#lvMenu button small{font-weight:500;font-size:.78rem;opacity:.8}
+#lvMenu button[aria-checked="true"]{background:#fff;color:#17191d;border-color:#fff}
+#lvMenu button:disabled{opacity:.5;cursor:default}
+html body #lvMenu#lvMenu button{background:#23272d!important;color:#fff!important;border:1.5px solid rgba(255,255,255,.4)!important;-webkit-text-stroke:0!important;mix-blend-mode:normal!important}
+html body #lvMenu#lvMenu button[aria-checked="true"]{background:#fff!important;color:#17191d!important;border-color:#fff!important}
+html body #lvMenu#lvMenu button:disabled{opacity:.5!important}
+html body #screen-result .lv-badge{left:50%!important;right:auto!important;transform:translateX(-50%)!important;white-space:nowrap!important;font-size:.62rem!important;padding:3px 8px!important;letter-spacing:.04em!important}
+html body #lvMenu#lvMenu button{-webkit-text-fill-color:#fff!important}
+html body #lvMenu#lvMenu button[aria-checked="true"]{-webkit-text-fill-color:#17191d!important}
+html body:is([data-screen="result"]) #screen-result#screen-result .lv-swap .lv-badge{background:#031221!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border:1.5px solid #fff!important;z-index:5}
+}</style>
 </body></html>
+
+<style id="den-session-css">
+.sc{position:fixed;inset:0;display:grid;grid-template-columns:1fr 1fr;background:#062B4D;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.sc[hidden],.sc [hidden]{display:none!important}
+#scBuild{z-index:2147481500;grid-template-rows:auto 1fr}
+#scGate{z-index:65}
+.sc-top{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top,0px) + 8px) 12px 8px;border-bottom:2px solid #fff}
+.sc button{font:600 17px/1.2 inherit;font-family:inherit;min-height:48px;border:2px solid #fff!important;border-radius:12px;background:#062B4D;color:#fff;padding:0 14px;cursor:pointer;touch-action:manipulation}
+.sc button.pri{background:#1565c0}.sc button:disabled{opacity:.35}
+.sc input{font:600 18px inherit;width:100%;box-sizing:border-box;min-height:48px;border:2px solid #fff!important;border-radius:12px;padding:0 12px;background:#062B4D;color:#fff}.sc input::placeholder{color:#cfe0f2;-webkit-text-fill-color:#cfe0f2}
+.sc-cam{position:relative;background:#000;color:#fff;display:flex;flex-direction:column;min-height:0;padding-bottom:env(safe-area-inset-bottom,0px)}
+.sc-cam video{flex:1;min-height:0;width:100%;object-fit:cover}.sc-cam.mir video{transform:scaleX(-1)}
+.sc-cam p{margin:0;padding:14px;text-align:center;font-size:clamp(18px,2.4vw,28px);font-weight:600}
+.sc-side{overflow:auto;min-height:0;padding:16px max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 16px) 16px;display:flex;flex-direction:column;gap:12px}
+#scGate .sc-side{justify-content:safe center;align-items:stretch;padding-top:calc(env(safe-area-inset-top,0px) + 60px)}
+.sc-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.sc-pad button{font-size:24px;min-height:clamp(48px,9vh,72px)}
+.sc-msg{min-height:1.4em;margin:0;font-weight:600}
+.sc-code{font-size:40px;font-weight:800;letter-spacing:.15em;text-align:center}
+#scQr{width:min(100%,260px);align-self:center}
+#scCal{position:fixed;inset:0;background:#062B4D;z-index:1;display:flex;flex-direction:column;gap:12px;overflow:auto;padding:calc(env(safe-area-inset-top,0px) + 12px) 12px calc(env(safe-area-inset-bottom,0px) + 12px)}
+.sc-nav{display:flex;justify-content:space-between;align-items:center;font-size:22px;font-weight:700}
+#scDays{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;flex:1;text-align:center;font-weight:700}
+#scDays button{padding:0;border-width:1px;font-size:20px}#scDays button.in{background:#24557f}#scDays button.on{background:#1565c0;border-width:4px!important}
+@media (max-width:640px){#scGate{grid-template-columns:1fr;grid-template-rows:40% 60%}#scBuild{grid-template-columns:1fr;grid-template-rows:auto 34% 1fr}#scGate .sc-side{justify-content:flex-start;padding-top:12px}}
+body:has(.sc:not([hidden])) #den-xmas,body:has(.sc:not([hidden])) #xmasPop{display:none!important}
+.sc-pad{display:flex!important;flex-direction:column;gap:6px}.sc-row{display:flex;justify-content:center;gap:4px}
+.sc-pad .sc-row button{flex:1 1 0;min-width:0;max-width:64px;padding:0;font-size:18px;min-height:clamp(44px,7vh,60px)}.sc-pad .sc-row button.wide{flex:2 1 0;max-width:110px;font-size:15px}
+#scIn{text-align:center;text-transform:uppercase;letter-spacing:.2em}#scIn::placeholder{text-transform:none;letter-spacing:0;color:#555!important;-webkit-text-fill-color:#555!important}
+.sc-hint{margin:0;text-align:center}#scGMsg{text-align:center}
+.sc-frame{position:absolute;inset:12% 16% 22%;border:2px solid #fff;pointer-events:none}
+#scGate .sc-cam{padding:0}
+#scGate .sc-cam video{position:absolute;inset:0;width:100%;height:100%}
+#scGate .sc-cam p{position:absolute;left:0;right:0;bottom:env(safe-area-inset-bottom,0px);background:transparent!important;border:0!important;text-shadow:0 1px 3px #000,0 0 12px rgba(0,0,0,.7)!important}
+</style>
+<script id="den-session">
+/* Optional Session Code / Event QR gate. Does nothing until a host launches it from Settings. */
+(function () {
+  'use strict';
+  const KEY = 'den.session.v1', $ = (id) => document.getElementById(id);
+  let st = { codes: [], gate: null, mirror: false, last: null };
+  try { Object.assign(st, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { /* defaults */ }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* kept in memory */ } };
+  const pad = (n) => String(n).padStart(2, '0'), key = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  const at = (k, end) => { const a = k.split('-').map(Number); return end ? new Date(a[0], a[1] - 1, a[2], 23, 59, 59, 999).getTime() : new Date(a[0], a[1] - 1, a[2]).getTime(); };
+  const nice = (t) => new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+
+  document.body.insertAdjacentHTML('beforeend',
+    '<div class="sc" id="scBuild" hidden role="dialog" aria-modal="true" aria-label="Session code builder">' +
+    '<div class="sc-top"><button type="button" id="scBack">&larr; Back</button><b>Session code and event QR</b><button type="button" id="scX" aria-label="Close">&times;</button></div>' +
+    '<div class="sc-cam"><video autoplay muted playsinline></video><button type="button" id="scMir">Mirror camera: off</button></div>' +
+    '<div class="sc-side"><label>Event name / title<input id="scTitle" maxlength="60"></label>' +
+    '<button type="button" id="scStart"></button><button type="button" id="scEnd"></button>' +
+    '<button type="button" class="pri" id="scGen">Generate QR Code &amp; Session Code</button><p class="sc-msg" id="scBMsg" role="status"></p>' +
+    '<canvas id="scQr" width="2048" height="2400" hidden></canvas><div class="sc-code" id="scCode"></div>' +
+    '<button type="button" id="scDl" hidden>Download High-Res QR</button><button type="button" class="pri" id="scGo" hidden>Launch code gate</button></div>' +
+    '<div id="scCal" hidden><div class="sc-nav"><b id="scCalH"></b><button type="button" id="scCalX">Done</button></div>' +
+    '<div class="sc-nav"><button type="button" id="scPrev" aria-label="Previous month">&lsaquo;</button><span id="scMonth"></span><button type="button" id="scNext" aria-label="Next month">&rsaquo;</button></div><div id="scDays"></div></div></div>' +
+    '<div class="sc" id="scGate" hidden role="region" aria-label="Enter session code">' +
+    '<div class="sc-cam"><video autoplay muted playsinline></video><i class="sc-frame"></i><p>Show your QR here</p></div>' +
+    '<div class="sc-side"><input id="scIn" inputmode="none" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="6" placeholder="Enter session code" aria-label="Enter session code">' +
+    '<p class="sc-hint">Or type the code from your counter slip</p><p class="sc-msg" id="scGMsg" role="status" aria-live="polite"></p><div class="sc-pad" id="scPad">' +
+    ['1234567890', 'QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'].map((row, n) => '<div class="sc-row">' + [...row].map((k) => '<button type="button">' + k + '</button>').join('') + (n === 3 ? '<button type="button" class="wide" aria-label="Delete">&#9003;</button><button type="button" class="wide">Clear</button>' : '') + '</div>').join('') +
+    '</div><button type="button" class="pri" id="scSubmit">Start Session</button></div></div>');
+
+  /* ---- camera: one stream, only while the builder or gate is visible ---- */
+  let stream = null, opening = false, scanT = 0;
+  const shown = () => !$('scBuild').hidden ? $('scBuild') : !$('scGate').hidden ? $('scGate') : null;
+  const gateActive = () => !$('scGate').hidden && $('scBuild').hidden && !document.hidden;
+  function camera() {
+    const host = !document.hidden && shown();
+    if (!host) { if (stream) stream.getTracks().forEach((t) => t.stop()); stream = null; return; }
+    const attach = () => { const h = shown(); if (!h || !stream) return; const v = h.querySelector('video'); if (v.srcObject !== stream) { v.srcObject = stream; v.play().catch(() => {}); } h.querySelector('.sc-cam').classList.toggle('mir', st.mirror); };
+    if (stream) return attach();
+    if (opening) return;
+    const fail = () => { opening = false; $(host.id === 'scGate' ? 'scGMsg' : 'scBMsg').textContent = 'Camera unavailable. Allow camera access, or type the code.'; };
+    if (!navigator.mediaDevices) return fail();
+    opening = true;
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false }).then((s) => { opening = false; stream = s; if (!shown()) camera(); else attach(); }, fail);
+  }
+
+  /* ---- QR scanning: native BarcodeDetector, else jsQR ---- */
+  let detector = null, lib = null;
+  const load = (src) => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = () => window.jsQR ? ok() : no(); s.onerror = no; document.head.appendChild(s); });
+  async function reader() {
+    if (detector) return detector;
+    if (window.BarcodeDetector) {
+      try { if ((await window.BarcodeDetector.getSupportedFormats()).includes('qr_code')) { const b = new window.BarcodeDetector({ formats: ['qr_code'] }); return (detector = async (v) => ((await b.detect(v))[0] || {}).rawValue); } } catch (e) { /* use jsQR */ }
+    }
+    lib = lib || load('/assets/jsQR.js').catch(() => load('https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js'));
+    await lib;
+    const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true });
+    return (detector = async (v) => { const w = 640, h = Math.round(w * v.videoHeight / v.videoWidth); c.width = w; c.height = h; x.drawImage(v, 0, 0, w, h); const r = window.jsQR(x.getImageData(0, 0, w, h).data, w, h); return r && r.data; });
+  }
+  let busy = false, lastRaw = '', lastAt = 0;
+  async function scan() {
+    clearTimeout(scanT); if (!gateActive()) return;
+    const v = $('scGate').querySelector('video');
+    let read;
+    try { read = await reader(); } catch (e) { lib = null; console.warn('Session gate: no QR reader available'); return; }
+    try {
+      if (!busy && v.videoWidth) {
+        const raw = await read(v), m = /^DENSC:([A-Z0-9]{6})$/.exec(raw || '');
+        if (raw && gateActive() && !(raw === lastRaw && Date.now() - lastAt < 3000)) {      // one QR, one trigger
+          lastRaw = raw; lastAt = Date.now();
+          if (m) await submit(m[1]); else $('scGMsg').textContent = 'That QR code is not a session code.';
+        } else if (raw === lastRaw && raw) lastAt = Date.now();
+      }
+    } catch (e) { /* one bad frame: try the next */ }
+    scanT = setTimeout(scan, 250);
+  }
+
+  /* ---- validation: server (D1) first, this device's records when unreachable ---- */
+  async function check(code) {
+    const rec = st.codes.find((r) => r.code === code);
+    if (!rec) return { status: 'invalid' };                       // only codes made on this booth open it
+    const now = Date.now(), local = { status: now < rec.starts ? 'not_started' : now > rec.ends ? 'expired' : 'ok', starts: rec.starts, ends: rec.ends, title: rec.title };
+    if (!rec.synced) return local;
+    const c = new AbortController(), t = setTimeout(() => c.abort(), 4000);
+    try { const r = await fetch('/api/session-code?code=' + code, { cache: 'no-store', signal: c.signal }); const j = await r.json(); return r.ok && j.status ? j : local; }
+    catch (e) { return local; } finally { clearTimeout(t); }
+  }
+  async function submit(code) {
+    if (busy) return; const msg = $('scGMsg');
+    if (!/^[A-Z0-9]{6}$/.test(code)) { msg.textContent = 'Enter the 6-character session code.'; return; }
+    busy = true; msg.textContent = 'Checking the code…';
+    try {
+      const r = await check(code);
+      if (!gateActive()) return;
+      if (r.status === 'not_started') msg.textContent = 'This code starts on ' + nice(r.starts) + '.';
+      else if (r.status === 'expired') msg.textContent = 'This code expired on ' + nice(r.ends) + '.';
+      else if (r.status !== 'ok') msg.textContent = 'That code is not valid. Check it and try again.';
+      else {
+        msg.textContent = '';
+        window.__denEvGate.launch(r.title || st.gate.title);
+        $('enterBtn').click();                                    // same path as the normal welcome screen
+        if (document.body.dataset.screen !== 'setup') window.__denApp.show('setup');
+        sync();
+      }
+    } finally { $('scIn').value = ''; busy = false; }
+  }
+
+  /* ---- gate visibility ---- */
+  function sync() {
+    const on = !!st.gate && (document.body.dataset.screen || 'landing') === 'landing';
+    const g = $('scGate'), was = !g.hidden; g.hidden = !on;
+    ['evScreen', 'screen-landing'].forEach((id) => { if ($(id)) $(id).inert = on; });
+    if (on !== was) { $('scIn').value = ''; $('scGMsg').textContent = ''; lastAt = Date.now(); }
+    camera(); if (on && !was) scan();
+  }
+  $('scPad').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; const i = $('scIn'), k = b.textContent; i.value = k === 'Clear' ? '' : k === '\u232b' ? i.value.slice(0, -1) : (i.value + k).slice(0, 6); $('scGMsg').textContent = ''; };
+  $('scIn').oninput = () => { $('scIn').value = $('scIn').value.toUpperCase().replace(/[^A-Z0-9]/g, ''); };
+  $('scIn').onkeydown = (e) => { if (e.key === 'Enter') submit($('scIn').value); };
+  $('scSubmit').onclick = () => submit($('scIn').value);
+
+  /* ---- builder ---- */
+  let start = key(new Date()), end = start, pick = 'start', month = new Date(), made = null;
+  function labels() { $('scStart').textContent = 'Start Date: ' + nice(at(start)); $('scEnd').textContent = 'End Date: ' + nice(at(end)); }
+  function calendar() {
+    const y = month.getFullYear(), m = month.getMonth(), box = $('scDays');
+    $('scCalH').textContent = pick === 'start' ? 'Choose the Start Date' : 'Choose the End Date';
+    $('scMonth').textContent = month.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+    box.innerHTML = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((d) => '<span>' + d + '</span>').join('') + '<span></span>'.repeat(new Date(y, m, 1).getDay());
+    for (let d = 1; d <= new Date(y, m + 1, 0).getDate(); d++) {
+      const k = key(new Date(y, m, d)), b = document.createElement('button'); b.type = 'button'; b.textContent = d;
+      b.className = k === (pick === 'start' ? start : end) ? 'on' : k >= start && k <= end ? 'in' : '';
+      b.disabled = k < (pick === 'start' ? key(new Date()) : start);
+      b.onclick = () => { if (pick === 'start') { start = k; if (end < k) end = k; } else end = k; stale(); labels(); $('scCal').hidden = true; };
+      box.appendChild(b);
+    }
+  }
+  function stale() { made = null; $('scQr').hidden = $('scDl').hidden = $('scGo').hidden = true; $('scCode').textContent = $('scBMsg').textContent = ''; }
+  function draw(r) {
+    const cv = $('scQr'), x = cv.getContext('2d'), q = window.qrcode(0, 'H'); q.addData('DENSC:' + r.code); q.make();
+    const n = q.getModuleCount(), s = Math.floor(2048 / (n + 8)), o = Math.floor((2048 - n * s) / 2);
+    x.fillStyle = '#fff'; x.fillRect(0, 0, 2048, 2400); x.fillStyle = '#000';
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (q.isDark(i, j)) x.fillRect(o + j * s, o + i * s, s, s);
+    x.textAlign = 'center'; x.font = '700 90px sans-serif'; x.fillText(r.title, 1024, 2080, 1900); x.font = '800 130px sans-serif'; x.fillText(r.code, 1024, 2220); x.font = '60px sans-serif'; x.fillText(nice(r.starts) + ' to ' + nice(r.ends), 1024, 2320);
+    made = r; cv.hidden = $('scDl').hidden = $('scGo').hidden = false; $('scCode').textContent = r.code;
+  }
+  function newCode() {                                  // no 0/O or 1/I/L, always a mix of letters and numbers
+    const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let c;
+    do { c = Array.from(crypto.getRandomValues(new Uint32Array(6)), (v) => A[v % A.length]).join(''); } while (!/[A-Z]/.test(c) || !/\d/.test(c));
+    return c;
+  }
+  async function generate() {
+    const title = $('scTitle').value.trim(), msg = $('scBMsg');
+    if (!title) { msg.textContent = 'Enter an event name first.'; return; }
+    if (end < start || at(end, true) < Date.now()) { msg.textContent = 'Choose an End Date on or after the Start Date and today.'; return; }
+    $('scGen').disabled = true; msg.textContent = 'Generating…';
+    const r = { title, starts: at(start), ends: at(end, true), synced: false }, c = new AbortController(), t = setTimeout(() => c.abort(), 6000);
+    try { const res = await fetch('/api/session-code', { method: 'POST', credentials: 'same-origin', signal: c.signal, headers: { 'content-type': 'application/json', 'X-Den-Cloud': '1' }, body: JSON.stringify(r) }); const j = await res.json(); if (res.ok && /^[A-Z0-9]{6}$/.test(j.code)) { r.code = j.code; r.synced = true; } } catch (e) { /* local fallback */ }
+    clearTimeout(t);
+    while (!r.code) { const n = newCode(); if (!st.codes.some((x) => x.code === n)) r.code = n; }
+    st.codes = st.codes.filter((x) => x.ends >= Date.now()).concat(r).slice(-50); st.last = r; save(); draw(r);
+    msg.textContent = r.synced ? 'Saved online. Valid through ' + nice(r.ends) + '.' : 'Saved on this device only (server unreachable). Works on this booth through ' + nice(r.ends) + '.';
+    $('scGen').disabled = false;
+  }
+  function open() {
+    stale(); const r = st.last;
+    if (r && r.ends >= Date.now()) { $('scTitle').value = r.title; start = key(new Date(r.starts)); end = key(new Date(r.ends)); draw(r); }
+    else { start = end = key(new Date()); }
+    labels(); $('scMir').textContent = 'Mirror camera: ' + (st.mirror ? 'on' : 'off'); $('scCal').hidden = true; $('scBuild').hidden = false; camera(); $('scBack').focus();
+  }
+  function close() { $('scBuild').hidden = true; camera(); scan(); }
+  $('scBack').onclick = $('scX').onclick = close;
+  $('scBuild').onkeydown = (e) => { if (e.key === 'Escape') { if ($('scCal').hidden) close(); else $('scCal').hidden = true; } };
+  $('scMir').onclick = () => { st.mirror = !st.mirror; save(); $('scMir').textContent = 'Mirror camera: ' + (st.mirror ? 'on' : 'off'); camera(); };
+  $('scTitle').oninput = stale;
+  ['start', 'end'].forEach((w) => { $(w === 'start' ? 'scStart' : 'scEnd').onclick = () => { pick = w; month = new Date(at(w === 'start' ? start : end)); month.setDate(1); $('scCal').hidden = false; calendar(); }; });
+  $('scCalX').onclick = () => { $('scCal').hidden = true; };
+  $('scPrev').onclick = () => { month.setMonth(month.getMonth() - 1); calendar(); };
+  $('scNext').onclick = () => { month.setMonth(month.getMonth() + 1); calendar(); };
+  $('scGen').onclick = generate;
+  $('scDl').onclick = () => $('scQr').toBlob((b) => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'den-qr-' + made.code + '.png'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); });
+  $('scGo').onclick = () => { st.gate = { title: made.title }; save(); window.__denEvGate.launch(made.title); $('scBuild').hidden = true; if ($('acctPanel') && !$('acctPanel').hidden) $('profileBtn').click(); window.__denApp.show('landing'); sync(); };
+
+  function light() {
+    const set = (q, bg, fg, line) => document.querySelectorAll(q).forEach((e) => { [['background', bg], ['color', fg], ['-webkit-text-fill-color', fg], ['border-color', line || 'transparent']].forEach((a) => e.style.setProperty(a[0], a[1], 'important')); });
+    set('#scGate .sc-side', '#eef2f6', '#111'); set('#scIn', '#fff', '#111', '#8a97a6'); set('#scGate .sc-hint, #scGMsg', 'transparent', '#333');
+    set('#scPad button', '#d5dde6', '#111'); set('#scSubmit', '#111', '#fff');
+  }
+  function init() {
+    light();
+    const b = $('menuSessionCode'); if (b) b.addEventListener('click', () => { if (document.documentElement.getAttribute('data-auth') === 'in') open(); });
+    if (st.gate) window.__denEvGate.launch(st.gate.title);          // a reload keeps the kiosk locked
+    let live = document.body.classList.contains('ev-live');
+    new MutationObserver(() => {
+      const now = document.body.classList.contains('ev-live');
+      if (live && !now && st.gate) { st.gate = null; save(); }      // End Event also removes the gate
+      live = now; sync();
+    }).observe(document.body, { attributes: true, attributeFilter: ['data-screen', 'class'] });
+    document.addEventListener('visibilitychange', () => { camera(); scan(); });
+    sync();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+</script>

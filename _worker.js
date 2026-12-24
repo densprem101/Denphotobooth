@@ -1281,6 +1281,35 @@ async function boothSharePage(req, env, url, path) {
   return rw.transform(res);
 }
 
+/* ---------- 6j. Kiosk session codes (event QR gate) ----------
+   POST /api/session-code (signed in) makes a 6-character code; GET /api/session-code?code= tells a kiosk whether it is valid. Its table creates itself; no other table, cookie or session is changed. */
+let codeReady = null;
+const ensureCodes = (env) => (codeReady = codeReady || env.DB.prepare('CREATE TABLE IF NOT EXISTS den_session_codes (code TEXT PRIMARY KEY, uid TEXT, title TEXT, starts INTEGER, ends INTEGER)').run().catch((e) => { codeReady = null; throw e; }));
+async function sessionCodeRoute(req, env, url, user) {
+  await ensureCodes(env);
+  if (req.method === 'GET') {
+    if (await boothLimit(env, 'kc:' + (netOf(req) || '?'), 120, 3600e3)) return fail(429, 'too_many');
+    const r = await env.DB.prepare('SELECT title, starts, ends FROM den_session_codes WHERE code = ?').bind(String(url.searchParams.get('code') || '').toUpperCase().slice(0, 6)).first();
+    if (!r) return json({ ok: true, status: 'invalid' });
+    return json({ ok: true, status: now() < r.starts ? 'not_started' : now() > r.ends ? 'expired' : 'ok', title: r.title, starts: r.starts, ends: r.ends });
+  }
+  if (req.method !== 'POST') return fail(405, 'method');
+  if (!user) return fail(401, 'signed_out');
+  if (!sameSiteOk(req, url)) return fail(403, 'forbidden');
+  if (await boothLimit(env, 'km:' + user.id, 60, 3600e3)) return fail(429, 'too_many');
+  const b = await readBody(req); if (!b) return fail(400, 'bad_request');
+  const title = featText(b.title, 60), s = Number(b.starts), e = Number(b.ends);
+  if (!title || !Number.isFinite(s) || !Number.isFinite(e) || e < s || e < now()) return fail(400, 'bad_request');
+  const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  for (let i = 0; i < 20; i++) {
+    const code = [...rand(6)].map((v) => A[v % A.length]).join('');
+    if (!/[A-Z]/.test(code) || !/\d/.test(code)) continue;
+    const r = await env.DB.prepare('INSERT OR IGNORE INTO den_session_codes (code, uid, title, starts, ends) VALUES (?, ?, ?, ?, ?)').bind(code, user.id, title, s, e).run();
+    if (r.meta && r.meta.changes) return json({ ok: true, code });
+  }
+  return fail(500, 'no_code');
+}
+
 /* ---------- 7. router ---------- */
 export default {
   async fetch(req, env) {
@@ -1310,6 +1339,7 @@ export default {
       if (path.startsWith('/api/booth/')) return boothRoute(req, env, url, path);   // before the login lookup on purpose: guests need no account, and this never touches a session
       if (path.startsWith('/api/share/')) return shareRoute(req, env, url, path);   // guest QR links: before the login lookup on purpose (guests need no account; this never touches a session)
       const user = await currentUser(req, env);
+      if (path === '/api/session-code') return sessionCodeRoute(req, env, url, user);   // kiosk session codes: anyone may check one, only signed-in people may make one
       if (path === '/api/frames/submit') return framesSubmit(req, env, url, user);   // a signed-in person sends a frame to the owner's review list (nothing becomes public by itself)
       if (path === '/api/spotlight/submit') return subsSubmit(req, env, url, user);   // a signed-in person sends a photo to the owner's review list (nothing becomes public by itself)
       if (path === '/api/den-last') return denLast(req, env, url, user);   // the booth uploads ONE small last-strip photo (overwritten, auto-deleted after 7 days; only the owner can view)
