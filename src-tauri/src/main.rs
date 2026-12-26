@@ -1,4 +1,4 @@
-// Den Collective: a Windows shell around the live site. The web app itself is not bundled.
+// Den Collective: a Windows and macOS shell around the live site. The web app itself is not bundled.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use std::{thread, time::Duration};
@@ -24,6 +24,20 @@ fn toggle_fullscreen(window: &WebviewWindow) {
     let _ = window.set_fullscreen(!full);
 }
 
+/// "photo.png" -> "photo (2).png" when the file is already there.
+#[cfg(target_os = "macos")]
+fn free_path(path: std::path::PathBuf) -> std::path::PathBuf {
+    let stem = path.file_stem().and_then(|s| s.to_str()).unwrap_or("den").to_string();
+    let ext = path.extension().and_then(|s| s.to_str()).unwrap_or("").to_string();
+    let mut next = path.clone();
+    let mut n = 2;
+    while next.exists() {
+        next = path.with_file_name(format!("{stem} ({n}).{ext}"));
+        n += 1;
+    }
+    next
+}
+
 fn main() {
     tauri::Builder::default()
         // A second launch focuses the running booth instead of fighting it for the camera.
@@ -45,7 +59,9 @@ fn main() {
                 .ok_or("window \"main\" is missing from tauri.conf.json")?;
             let handle = app.handle().clone();
 
-            let window = WebviewWindowBuilder::from_config(app.handle(), &config)?
+            let builder = WebviewWindowBuilder::from_config(app.handle(), &config)?
+                // Tells the site to open the operator console instead of the website home page.
+                .initialization_script("window.__DEN_DESKTOP__ = true;")
                 .on_navigation(move |url| {
                     if matches!(url.scheme(), "about" | "blob" | "data") || host_in(url, &APP_HOSTS) {
                         return true;
@@ -77,8 +93,23 @@ fn main() {
                         }
                     });
                     true
+                });
+
+            // macOS only saves web downloads when the app handles them. Windows is handled below.
+            #[cfg(target_os = "macos")]
+            let builder = {
+                let h = app.handle().clone();
+                builder.on_download(move |_webview, event| {
+                    if let tauri::webview::DownloadEvent::Requested { destination, .. } = event {
+                        if let Ok(dir) = h.path().download_dir() {
+                            let name = destination.file_name().map(|n| n.to_owned());
+                            *destination = free_path(dir.join(name.unwrap_or_else(|| "den-download".into())));
+                        }
+                    }
+                    true
                 })
-                .build()?;
+            };
+            let window = builder.build()?;
 
             #[cfg(windows)]
             webview2::configure(&window)?;
