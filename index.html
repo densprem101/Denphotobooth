@@ -34581,8 +34581,14 @@ html.den-studio #stuKioskBtn{display:flex;align-items:center;min-height:48px;pad
 (function () {
   if (!document.documentElement.classList.contains('den-studio')) return;
   var $ = function (id) { return document.getElementById(id); }, KEY = 'den.studio.cfg.v1', SALES = 'den.studio.sales.v1', root, sheet, lock, bar, D = null, dirty = false, openState = true, unlockedKey = 'den.studio.unlocked';
-  var DEF = { pinOn: false, pinHash: '', mode: 'free', gcashNo: '', gcashQr: '', paper: '4x6', delay: 3, orient: 'auto', price: 100, priceExtra: 20, tierStd: 100, tierPrem: 150, layoutPrices: {} };
+  var DEF = { pinOn: false, pinHash: '', mode: 'free', gcashNo: '', gcashQr: '', paper: '4x6', delay: 3, payName: '', payTs: 0, orient: 'auto', price: 100, priceExtra: 20, tierStd: 100, tierPrem: 150, layoutPrices: {} };
   function load() { var c = {}; try { c = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { c = {}; } return Object.assign({}, DEF, c); }
+  var PAY = ['payName', 'gcashNo', 'gcashQr'], paid = JSON.stringify(PAY.map(function (k) { return load()[k]; }));
+  function cloud(o) { return fetch('/api/sync/settings', Object.assign({ credentials: 'same-origin' }, o)).then(function (r) { if (!r.ok) throw r; return r.json(); }); }
+  function paySync() { var now = JSON.stringify(PAY.map(function (k) { return CFG[k]; })); if (now === paid) return; paid = now; CFG.payTs = Date.now(); store(CFG);
+    cloud().then(function (j) { var d = j.data || {}; d.studioKiosk = { payTs: CFG.payTs }; PAY.forEach(function (k) { d.studioKiosk[k] = CFG[k]; }); return cloud({ method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d) }); })
+      .then(function () { toast('Payment method synced.'); }).catch(function () { paid = ''; toast('Saved on this device only. Cloud sync failed.'); }); }
+  function payPull() { cloud().then(function (j) { var k = j.data && j.data.studioKiosk; if (!k || !(k.payTs > (CFG.payTs || 0))) return; PAY.concat('payTs').forEach(function (n) { CFG[n] = k[n]; }); paid = JSON.stringify(PAY.map(function (n) { return CFG[n]; })); store(CFG); }).catch(function () { /* signed out or offline */ }); }
   function store(c) { try { localStorage.setItem(KEY, JSON.stringify(c)); return true; } catch (e) { return false; } }
   var CFG = load();
   function sales() { try { return JSON.parse(localStorage.getItem(SALES)) || []; } catch (e) { return []; } }
@@ -34599,12 +34605,8 @@ html.den-studio #stuKioskBtn{display:flex;align-items:center;min-height:48px;pad
   /* ---------- the 11 kiosk cards ---------- */
   var CARDS = [
     { id: 'security', t: 'Security', s: function () { return CFG.pinOn && CFG.pinHash ? 'PIN required to open: ON' : 'PIN required to open: OFF'; } },
-    { id: 'booth', t: 'Booth mode & GCash QR', s: function () { return (CFG.mode === 'paid' ? 'Paid booth' : 'Free booth') + (CFG.gcashQr ? ' \u00b7 QR saved' : ' \u00b7 no QR yet'); } },
+    { id: 'booth', t: 'Booth mode & QR', s: function () { return (CFG.mode === 'paid' ? 'Paid booth' : 'Free booth') + ' \u00b7 ' + (CFG.payName || 'No payment method') + (CFG.gcashQr ? ' \u00b7 QR saved' : ' \u00b7 no QR yet'); } },
     { id: 'sales', t: 'Sales tracker', s: function () { var d = today(); return d.paid + ' paid sessions \u00b7 ' + d.prints + ' prints'; }, strong: function () { return peso(today().total); } },
-    { id: 'bg', t: 'Backgrounds', s: function () { return 'Welcome Screen media and stickers'; } },
-    { id: 'printing', t: 'Printing', s: function () { return 'Paper ' + CFG.paper + ' \u00b7 uses this device\u2019s print dialog'; } },
-    { id: 'camera', t: 'Camera', s: function () { return 'Keep-open camera and capture defaults'; } },
-    { id: 'delivery', t: 'Photo delivery', s: function () { return 'QR and Photo Archive links ' + count('menuPhotos'); } },
     { id: 'display', t: 'Display', s: function () { return 'Orientation: ' + CFG.orient + ' \u00b7 kiosk fullscreen'; } },
     { id: 'timer', t: 'Countdown timer', s: function () { return CFG.delay + ' second delay'; } },
     { id: 'pricing', t: 'Pricing', s: function () { return 'Per session ' + peso(CFG.price) + ' \u00b7 extra print ' + peso(CFG.priceExtra); } },
@@ -34625,22 +34627,20 @@ html.den-studio #stuKioskBtn{display:flex;align-items:center;min-height:48px;pad
     root.innerHTML = '<h1>Kiosk Settings</h1><p class="sub" id="stuSub"></p><div class="scr" id="stuScr"></div><div class="stu-foot"><button type="button" class="stu-btn ghost" id="stuClose">Close</button><button type="button" class="stu-btn" id="stuSave">Save settings</button></div>';
     sheet = document.createElement('div'); sheet.id = 'stuSheet'; sheet.hidden = true; sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true');
     lock = document.createElement('div'); lock.id = 'stuLock'; lock.hidden = true; lock.setAttribute('role', 'dialog'); lock.setAttribute('aria-modal', 'true'); lock.setAttribute('aria-label', 'Enter PIN');
-    document.body.append(root, sheet, lock);
+    document.body.append(root, sheet, lock); payPull();
     bar = $('deskBar'); var kb = btn('', 'Kiosk Settings', function () { openState = true; D = Object.assign({}, CFG); paint(); }); kb.id = 'stuKioskBtn'; kb.style.cssText = 'min-height:48px'; var chip = $('stuChip'); bar.insertBefore(kb, chip ? chip.nextSibling : bar.firstChild);
     $('stuClose').onclick = function () { if (dirty && !window.confirm('Close without saving your changes?')) return; dirty = false; D = Object.assign({}, CFG); openState = false; root.hidden = true; };
-    window.__stuOpen = function (id) { var c = CARDS.filter(function (x) { return x.id === id; })[0]; if (!c) return; D = Object.assign({}, CFG); dirty = false; openCard(c); var done = function () { if (dirty) { CFG = Object.assign({}, D); store(CFG); dirty = false; applyCfg(); } sheet.hidden = true; }; if ($('stuBack')) $('stuBack').onclick = $('stuX').onclick = done; };
-    $('stuSave').onclick = function () { CFG = Object.assign({}, D); var ok = store(CFG); dirty = false; applyCfg(); paint(); toast(ok ? 'Settings saved.' : 'Could not save on this device.'); };
+    window.__stuOpen = function (id) { var c = CARDS.filter(function (x) { return x.id === id; })[0]; if (!c) return; D = Object.assign({}, CFG); dirty = false; openCard(c); var done = function () { if (dirty) { CFG = Object.assign({}, D); store(CFG); dirty = false; applyCfg(); paySync(); } sheet.hidden = true; }; if ($('stuBack')) $('stuBack').onclick = $('stuX').onclick = done; };
+    $('stuSave').onclick = function () { CFG = Object.assign({}, D); var ok = store(CFG); dirty = false; applyCfg(); paySync(); paint(); toast(ok ? 'Settings saved.' : 'Could not save on this device.'); };
     D = Object.assign({}, CFG);
   }
   function toast(m) { var t = $('stuToast'); if (!t) { t = document.createElement('div'); t.id = 'stuToast'; t.setAttribute('role', 'status'); t.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:90px;z-index:2147481200;padding:12px 18px;border-radius:12px;background:#fff;color:#062B4D;font:700 15px system-ui;border:2px solid #6F9FD8;max-width:90vw'; document.body.appendChild(t); } t.textContent = m; t.hidden = false; clearTimeout(t._t); t._t = setTimeout(function () { t.hidden = true; }, 2200); }
   function paint() {
     var scr = $('stuScr'); if (!scr) return; var keep = scr.scrollTop; scr.textContent = '';
     $('stuSub').textContent = (($('acNm') || {}).textContent || 'Operator') + ' \u00b7 settings are kept on this device';
-    var h = document.createElement('h2'); h.textContent = 'Kiosk'; scr.appendChild(h);
     var g = document.createElement('div'); g.className = 'stu-grid'; scr.appendChild(g);
     CARDS.forEach(function (c) { var b = btn('stu-card', '<b>' + esc(c.t) + '</b>' + (c.strong ? '<strong>' + esc(c.strong()) + '</strong>' : '') + '<span>' + esc(c.s()) + '</span>', function () { openCard(c); }); g.appendChild(b); });
-    var h2 = document.createElement('h2'); h2.textContent = 'Main settings'; scr.appendChild(h2);
-    var g2 = document.createElement('div'); g2.className = 'stu-grid'; scr.appendChild(g2);
+    var g2 = g;
     SECS.forEach(function (x) { if (x[2] === 'owner' && !owner()) return; g2.appendChild(btn('stu-card', '<b>' + esc(x[1]) + '</b><span>' + (x[2] === 'owner' ? 'Verified owner only' : 'Opens full screen') + '</span>', function () { click(x[0]); })); });
     scr.scrollTop = keep; root.hidden = !openState;
   }
@@ -34677,16 +34677,17 @@ html.den-studio #stuKioskBtn{display:flex;align-items:center;min-height:48px;pad
         i.oninput = function () { i.value = i.value.replace(/\D/g, ''); if (i.value.length >= 4) sha(i.value).then(function (h) { chg('pinHash', h); }); };
         var p = document.createElement('p'); p.textContent = 'The PIN locks this kiosk screen only. Your account stays protected by your login. Tap Save settings to apply.'; bd.append(l, i, p);
       } else if (id === 'booth') {
-        select(bd, 'Booth mode', 'mode', [['free', 'Free booth'], ['paid', 'Paid booth (GCash)']]);
-        var n = document.createElement('label'); n.textContent = 'GCash name or number (shown to guests)'; var ni = document.createElement('input'); ni.type = 'text'; ni.maxLength = 40; ni.value = D.gcashNo; ni.oninput = function () { chg('gcashNo', ni.value); }; bd.append(n, ni);
-        var q = document.createElement('label'); q.textContent = 'GCash QR image'; bd.appendChild(q); var img = document.createElement('img'); img.className = 'qr'; img.alt = 'GCash QR'; img.hidden = !D.gcashQr; if (D.gcashQr) img.src = D.gcashQr; bd.appendChild(img);
+        select(bd, 'Booth mode', 'mode', [['free', 'Free booth'], ['paid', 'Paid booth']]);
+        var pl = document.createElement('label'); pl.textContent = 'Payment Method Name'; var pi = document.createElement('input'); pi.type = 'text'; pi.maxLength = 30; pi.placeholder = 'GCash, Maya, QRPh, Bank Transfer\u2026'; pi.value = D.payName || ''; pi.oninput = function () { chg('payName', pi.value.trim()); }; bd.append(pl, pi);
+        var n = document.createElement('label'); n.textContent = 'Account name or number'; var ni = document.createElement('input'); ni.type = 'text'; ni.maxLength = 40; ni.value = D.gcashNo; ni.oninput = function () { chg('gcashNo', ni.value); }; bd.append(n, ni);
+        var q = document.createElement('label'); q.textContent = 'Payment QR image'; bd.appendChild(q); var img = document.createElement('img'); img.className = 'qr'; img.alt = 'Payment QR'; img.hidden = !D.gcashQr; if (D.gcashQr) img.src = D.gcashQr; bd.appendChild(img);
         var f = document.createElement('input'); f.type = 'file'; f.accept = 'image/*'; f.hidden = true; f.onchange = function () { var file = f.files && f.files[0]; if (!file) return; var u = URL.createObjectURL(file), im = new Image(); im.onload = function () { var s = Math.min(1, 700 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * s); c.height = Math.round(im.height * s); var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height); chg('gcashQr', c.toDataURL('image/jpeg', 0.9)); img.src = D.gcashQr; img.hidden = false; URL.revokeObjectURL(u); }; im.src = u; };
-        var a = document.createElement('div'); a.className = 'acts'; a.append(btn('stu-btn', 'Upload GCash QR', function () { f.click(); }), btn('stu-btn ghost', 'Remove QR', function () { chg('gcashQr', ''); img.hidden = true; })); bd.append(f, a);
+        var a = document.createElement('div'); a.className = 'acts'; a.append(btn('stu-btn', 'Upload QR', function () { f.click(); }), btn('stu-btn ghost', 'Remove QR', function () { chg('gcashQr', ''); img.hidden = true; })); bd.append(f, a);
       } else if (id === 'sales') {
         var d = today(), p1 = document.createElement('p'); p1.innerHTML = 'Today<br><span class="big">' + esc(peso(d.total)) + '</span>'; var p2 = document.createElement('p'); p2.textContent = d.paid + ' paid sessions \u00b7 ' + d.prints + ' prints'; bd.append(p1, p2);
         var a2 = document.createElement('div'); a2.className = 'acts';
         a2.append(btn('stu-btn', '+ Paid session (' + peso(CFG.price) + ')', function () { addSale({ amt: CFG.price }); openCard(c); }), btn('stu-btn', '+ Print (' + peso(CFG.priceExtra) + ')', function () { addSale({ amt: CFG.priceExtra, prints: 1 }); openCard(c); }), btn('stu-btn ghost', 'Reset today', function () { if (!window.confirm('Reset today\u2019s totals?')) return; var t0 = new Date(); t0.setHours(0, 0, 0, 0); try { localStorage.setItem(SALES, JSON.stringify(sales().filter(function (x) { return x.t < t0.getTime(); }))); } catch (e) { /* ignore */ } openCard(c); }));
-        var n2 = document.createElement('p'); n2.textContent = 'Counts are kept on this device. Add each GCash payment as it comes in.'; bd.append(a2, n2);
+        var n2 = document.createElement('p'); n2.textContent = 'Counts are kept on this device. Add each payment as it comes in.'; bd.append(a2, n2);
       } else if (id === 'printing') {
         var st = document.createElement('p'); st.innerHTML = '<b>Printer status</b><br>Prints go through this device\u2019s print dialog, so Windows, macOS, iPadOS or Android shows the connected printer.'; bd.appendChild(st);
         select(bd, 'Paper size', 'paper', [['4x6', '4x6 in photo paper'], ['2x6', '2x6 in strips (2 per 4x6)'], ['6x3', '6x3 in FLIPBOOK'], ['a4', 'A4'], ['letter', 'Letter']]);
@@ -34745,6 +34746,7 @@ html.den-studio #stuKioskBtn{display:flex;align-items:center;min-height:48px;pad
 #stl .p button.end{background:#B00020;color:#fff;text-align:center}
 #stlCam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;pointer-events:none}#stlCam.m{transform:scaleX(-1)}#stlCam~#evStage{z-index:1}
 body.stl-on :is(#stuKiosk,#stuChip,#evCustom){display:none!important}
+:is(#deskBar,#stuKiosk,#stuSheet,#stuLock,#stuPanel,#stuChip,#stl) :is(button,[role=button],label,select,input),#stuChip{touch-action:manipulation;-webkit-tap-highlight-color:transparent;min-height:44px}
 </style>
 <script id="stl-js">(function(){
 if(!(/^\/studio/.test(location.pathname)||/app=studio/.test(location.search)||window.__TAURI__||window.__TAURI_INTERNALS__))return;
