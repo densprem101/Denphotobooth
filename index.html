@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><script id="den-v590-sanitize">(function(){try{
+<!doctype html><html lang="en"><head><meta charset="utf-8"><script id="den-desk-boot">/* v640: desktop app only (Tauri). Does nothing in browsers, the PWA or the APK. */(function(){try{var on=!!(window.__DEN_DESKTOP__||window.__TAURI_INTERNALS__||window.__TAURI__)||/[?&]surface=desktop(&|$)/.test(location.search)||sessionStorage.getItem('den.desk')==='1';if(on){sessionStorage.setItem('den.desk','1');document.documentElement.classList.add('den-desk');}}catch(e){}})();</script><script id="den-v590-sanitize">(function(){try{
 var DUO=function(x){return x==='two'||x==='std:two'||x==='n2'};
 var fix=function(st,k,fn){try{var v=st.getItem(k);if(v==null)return;var o=JSON.parse(v);var n=fn(o);if(n===null)st.removeItem(k);else if(n!==o)st.setItem(k,JSON.stringify(n))}catch(e){}};
 [sessionStorage,localStorage].forEach(function(st){
@@ -33864,7 +33864,7 @@ html body #screen-capture#screen-capture > *,html body #screen-edit#screen-edit 
 html body #screen-edit#screen-edit .edit-grid > *{animation:none!important;transition:none!important}
 </style>
 <style id="den-p615-aidetect-css">
-.aid-ov{position:fixed;inset:0;z-index:2147482000;display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));background:rgba(3,10,20,.72);box-sizing:border-box}
+.aid-ov{position:fixed;inset:0;z-index:900;display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));background:rgba(3,10,20,.72);box-sizing:border-box}
 .aid-ov[hidden]{display:none}
 .aid-c{position:relative;width:min(100%,420px);box-sizing:border-box;padding:22px 20px 20px;border-radius:22px;background:#062B4D;border:1.5px solid rgba(165,205,255,.26);box-shadow:0 18px 48px rgba(0,0,0,.5);color:#FFFFFF;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-stroke:0;mix-blend-mode:normal}
 .aid-x{position:absolute;top:8px;right:8px;min-width:44px;min-height:44px;display:flex;align-items:center;justify-content:center;border-radius:50%;border:1.5px solid rgba(255,255,255,.45);background:rgba(255,255,255,.08);color:#FFFFFF;font-size:22px;line-height:1;cursor:pointer;pointer-events:auto;touch-action:manipulation}
@@ -34306,6 +34306,65 @@ html body #flipShell #toolbar#toolbar .tool[hidden]{display:none}
     try { await window.__denApp.flipDeliver(shots, clip); close(); } catch (e) { msg.textContent = 'Could not make the flipbook. Close and try again.'; }
   };
   window.__denFlipOpen = open;                       // v630: the FLIPBOOK card lives inside the Set up your layout carousel and the Templates page, never as a loose block in the setup grid
+})();
+</script>
+<style id="den-desk-css">
+html.den-desk #denNav{display:none!important}
+html.den-desk body:not(.ev-live) #screen-landing{visibility:hidden}
+html.den-desk #profileBtn{display:none!important}
+#deskBar{position:fixed;left:0;right:0;top:0;z-index:900;display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:max(8px,env(safe-area-inset-top,0px)) 12px 8px;background:#062B4D;color:#fff;box-sizing:border-box}
+#deskBar[hidden],#deskBar [hidden],#deskMenu[hidden]{display:none!important}
+html body #deskBar button,html body #deskMenu button{min-height:44px;padding:0 14px;border:2px solid #6F9FD8!important;border-radius:12px;background:#fff!important;color:#062B4D!important;-webkit-text-fill-color:#062B4D!important;font-weight:700;cursor:pointer;touch-action:manipulation}
+#deskBar .sp{flex:1}
+#deskMenu{position:fixed;left:12px;top:68px;z-index:901;padding:14px;border:2px solid #6F9FD8;border-radius:14px;background:#062B4D;color:#fff;max-width:min(90vw,320px);overflow-wrap:anywhere}
+html.den-desk body[data-screen="set"] #screen-set,html.den-desk body.den-sub :is(#screen-tpl,#screen-spot,#screen-ldr){padding-top:72px}
+html.den-desk body[data-screen="set"] #screen-set{min-height:100dvh}
+html.den-desk body.den-gate #acctPanel#acctPanel :is(.acct-guest-menu,.acct-top--guest,#dmSlotGuest),html.den-desk body.den-gate #setxHero#setxHero{display:none!important}
+#deskNote{margin:12px 0;font-weight:600;text-align:center}
+</style>
+<script id="den-desk">
+(function () {
+  if (!document.documentElement.classList.contains('den-desk')) return;
+  var $ = function (id) { return document.getElementById(id); }, bar, menu, gateOn = null, t = 0;
+  function btn(box, id, text, fn) { var b = document.createElement('button'); b.type = 'button'; b.id = id; b.textContent = text; b.addEventListener('click', fn); box.appendChild(b); return b; }
+  function app() { return window.__denApp; }
+  function build() {
+    bar = document.createElement('div'); bar.id = 'deskBar'; bar.hidden = true;
+    menu = document.createElement('div'); menu.id = 'deskMenu'; menu.hidden = true;
+    var who = document.createElement('p'); menu.appendChild(who);
+    btn(menu, 'deskOut', 'Sign out', function () { menu.hidden = true; var o = $('acLogout'); if (o) o.click(); later(); });
+    btn(bar, 'deskAcct', 'Account', function () { who.textContent = [($('acNm') || {}).textContent, ($('acEm') || {}).textContent].filter(Boolean).join(' · '); menu.hidden = !menu.hidden; });
+    btn(bar, 'deskHome', '\u2190 Console', function () { app().show('set'); });
+    var sp = document.createElement('span'); sp.className = 'sp'; bar.appendChild(sp);
+    btn(bar, 'deskTpl', 'Templates / layouts', function () { app().show('tpl'); });
+    btn(bar, 'deskFrame', 'Create your frame', function () { var b = $('fbOpen'); if (b) b.click(); });
+    btn(bar, 'deskLaunch', 'Launch event', function () { var b = $('menuWelcome'); if (b) b.click(); });
+    btn(bar, 'deskGateCode', 'Launch gate code', function () { var b = $('menuSessionCode'); if (b) b.click(); });
+    document.body.append(bar, menu);
+  }
+  function sync() {
+    if (!app()) return later();
+    if (!bar) build();
+    var sc = document.body.dataset.screen || 'landing', live = document.body.classList.contains('ev-live'), user = $('acctUser'), signed = !!user && !user.hidden;
+    if (!live && (sc === 'landing' || (!signed && sc !== 'set'))) { app().show('set'); return later(); }
+    var sub = sc === 'tpl' || sc === 'spot' || sc === 'ldr', gate = !signed && sc === 'set';
+    bar.hidden = live || !(sc === 'set' || sub);
+    document.body.classList.toggle('den-gate', gate); document.body.classList.toggle('den-sub', sub);
+    [].forEach.call(bar.querySelectorAll('button'), function (b) { b.hidden = b.id === 'deskHome' ? !sub : (gate || (sub && b.id !== 'deskAcct')); });
+    if (!signed) menu.hidden = true;
+    var form = $('acctGuest'), note = $('deskNote');
+    if (gate && form) {
+      if (!note) { note = document.createElement('p'); note.id = 'deskNote'; note.textContent = 'Sign in to open the booth console. Google account? First set a password at denphotobooth.online (menu \u2192 Set password), then log in here with email.'; form.prepend(note); }
+      /* Google blocks its sign-in inside app windows, so a button that can only fail is not shown */
+      [].forEach.call(form.querySelectorAll('button,a'), function (b) { if (/google/i.test(b.textContent)) b.style.display = 'none'; });
+    }
+    if (note) note.hidden = !gate;
+    gateOn = gate;
+  }
+  function later() { clearTimeout(t); t = setTimeout(sync, 80); }
+  new MutationObserver(later).observe(document.body, { attributes: true, attributeFilter: ['data-screen', 'class'] });
+  var u = $('acctUser'); if (u) new MutationObserver(later).observe(u, { attributes: true, attributeFilter: ['hidden'] });
+  setInterval(sync, 1000); later();
 })();
 </script>
 </body></html>

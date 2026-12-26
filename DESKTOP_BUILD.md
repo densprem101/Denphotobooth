@@ -1,4 +1,4 @@
-# Den Collective for Windows
+# Den Collective for Windows and Mac
 
 The app is a window around https://denphotobooth.online. Web deploys show up without rebuilding. It needs internet.
 
@@ -34,6 +34,7 @@ The installer is unsigned, so SmartScreen may warn: **More info > Run anyway**.
 - To start in a normal window, set `"fullscreen": false` in `src-tauri/tauri.conf.json`. `"decorations": false` removes the title bar in windowed mode too.
 - **Camera**: allowed automatically. If it stays black: Windows Settings > Privacy & security > Camera > allow desktop apps.
 - **Downloads**: saved silently to your **Downloads** folder.
+- **Console**: the app opens on sign-in, then the operator console. The website home page is never shown.
 - **Sign-in**: use email and password. Google blocks its sign-in inside embedded app windows. Google-account users: sign in once in Edge, choose **Set password** in the menu, then use that in the app.
 
 ## 4. Start with Windows (optional)
@@ -57,3 +58,20 @@ Close all Edge windows first, or the flags are ignored. Test one print before th
 | Google sign-in | no | yes | yes, lost on close |
 
 On a borrowed PC, use the app shortcut above. Full kiosk command: `msedge.exe --kiosk https://denphotobooth.online --edge-kiosk-type=fullscreen`. It runs InPrivate, so the local Photo Archive and custom templates are erased when it closes.
+
+## macOS (.dmg and .app)
+Easiest: **Actions > Windows app > Run workflow**, then download `den-collective-mac` (works on Apple Silicon and Intel).
+
+On a Mac (macOS 11 or later): run `xcode-select --install`, install Node.js LTS and https://rustup.rs, then:
+
+    rustup target add aarch64-apple-darwin x86_64-apple-darwin
+    npm install
+    npx tauri icon icon-512.png
+    npx tauri build --target universal-apple-darwin
+
+Output: `src-tauri/target/universal-apple-darwin/release/bundle/dmg/` and `.../bundle/macos/`.
+
+- The app is not notarised. First launch: try to open it, then **System Settings > Privacy & Security > Open Anyway**.
+- Allow Camera and Microphone when asked.
+- Fullscreen: **Control+Command+F**. Quit: **Command+Q**.
+- Printing opens the macOS dialog on the default printer. There is no silent printing.
