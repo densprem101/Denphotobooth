@@ -1,0 +1,19 @@
+name: Windows app
+on: workflow_dispatch   # runs only when you press "Run workflow"
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: dtolnay/rust-toolchain@stable
+      - run: npm install
+      - run: npx tauri icon icon-512.png
+      - run: npx tauri build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: den-collective-windows
+          path: |
+            src-tauri/target/release/bundle/nsis/*.exe
+            src-tauri/target/release/bundle/msi/*.msi
