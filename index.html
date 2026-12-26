@@ -5413,7 +5413,7 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
           </div>
           <p class="help" id="edFrameHelp" style="margin:0">Presets are only starting points: nothing changes until you press one, and every frame can still be moved, resized, duplicated or deleted. Undo reverses a preset.</p>
         </div>
-        <label class="lay-f"><span class="label">Name (optional)</span><input type="text" id="ldName" maxlength="24" placeholder="e.g. Square 2x2" autocomplete="off" /></label>
+        <label class="lay-f"><span class="label">Template Name</span><input type="text" id="ldName" maxlength="24" placeholder="Custom Layout" autocomplete="off" style="min-height:44px;box-sizing:border-box;width:100%;min-width:0" /></label>
         <details class="lay-ext">
           <summary>Designed it in other software? Upload it to measure</summary>
           <p class="help">Export your design as a PNG. We read its size, scale it exactly, and turn every transparent photo window into a frame you can still adjust.</p>
@@ -8945,20 +8945,21 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
   async function showShot(idx) {
     if (!(PV.sec > 0)) return;                                                   // 0s: no per-shot pause at all, straight to the next timer or the review carousel
     const p = state.photos[idx], c = p && p.canvas; if (!c || p.online) { await sleep(CONFIG.camera.pauseAfterShotMs); return; }
-    const d = document.createElement('div'), v = document.createElement('canvas'), k = Math.min(1, 1600 / Math.max(c.width, c.height));
+    const d = document.createElement('div'), v = document.createElement('canvas'), k = Math.min(1, 1000 / Math.max(c.width, c.height));
     d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Photo ' + (idx + 1));
     d.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:#05070B;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))';
-    v.width = Math.round(c.width * k); v.height = Math.round(c.height * k); v.getContext('2d').drawImage(fxShot(idx, 1600), 0, 0, v.width, v.height);
+    v.width = Math.round(c.width * k); v.height = Math.round(c.height * k); v.getContext('2d').drawImage(fxShot(idx, 1000), 0, 0, v.width, v.height);
     v.style.cssText = 'flex:1;min-height:0;width:100%;object-fit:contain';
     d.append(v); document.body.appendChild(d);
-    try { const end = Date.now() + PV.sec * 1000; while (Date.now() < end && !state.cancel) await sleep(100); } finally { d.remove(); }
+    let shut = false; d.addEventListener('click', () => { shut = true; });   // tap anywhere to close
+    try { const end = Date.now() + PV.sec * 1000; while (Date.now() < end && !state.cancel && !shut) await sleep(50); } finally { d.remove(); }
   }
 
   /** Auto-capture: runs the countdown + shot for each slot in turn, no extra clicks needed. */
   async function runSequence(indices) {
     if (state.running || state.camStatus !== 'ready') return;
     state.running = true; state.cancel = false; document.documentElement.classList.add('den-shooting'); try { capStamp(!state.photos.some(Boolean)); } catch (e) { /* ignore */ }
-    let live = null;
+    let live = null; const tails = [];
     setLight(true);                                  // light ramps up before the first countdown ends
     try {
       for (const idx of indices) {
@@ -8969,19 +8970,23 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
         const ok = await countdown(state.delay, () => { if (!live) live = startLive(idx); });
         if (!ok) { if (live) live.stop(); break; }
         await fireFlash(idx);
-        if (live) {
-          await sleep(Math.max(CONFIG.live.afterMs, CONFIG.live.minMs - (state.delay || 0) * 1000));
-          const frames = live.stop(); live = null;
-          const p = state.photos[idx];
-          if (p && frames.length && !p.online && !(p.frames && p.frames.__duo)) p.frames = frames;
-          try { if (window.DenBooth) DenBooth.frames(idx, frames); } catch (e) { /* the online booth is optional */ }
-          try { if (window.DenGroupCap) DenGroupCap.frames(idx, frames); } catch (e) { /* the group booth is optional */ }
+        if (live) {   // v639: the live GIF keeps recording in the background; "Display each photo" never waits for it
+          const rec = live; live = null;
+          const until = Date.now() + Math.max(CONFIG.live.afterMs, CONFIG.live.minMs - (state.delay || 0) * 1000);
+          tails.push((async () => {
+            while (Date.now() < until && !state.cancel) await sleep(100);
+            const frames = rec.stop(), p = state.photos[idx];
+            if (p && frames.length && !p.online && !(p.frames && p.frames.__duo)) p.frames = frames;
+            try { if (window.DenBooth) DenBooth.frames(idx, frames); } catch (e) { /* the online booth is optional */ }
+            try { if (window.DenGroupCap) DenGroupCap.frames(idx, frames); } catch (e) { /* the group booth is optional */ }
+          })());
         }
         await showShot(idx);
         if (state.cancel) break;
       }
     } finally {
       if (live) live.stop();
+      try { await Promise.all(tails); } catch (e) { /* a missing live clip never blocks the shoot */ }
       state.running = false; state.activeSlot = -1; state.cancel = false; document.documentElement.classList.remove('den-shooting');
       setLight(false);
       showCount(null); renderSlots(); updateCaptureUI();
@@ -15963,7 +15968,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
       ED.W = layout.widthIn; ED.H = layout.heightIn; ED.frames = layout.frames.map((f, i) => ({ x: r3(f.x * ED.W), y: r3(f.y * ED.H), w: r3(f.w * ED.W), h: r3(f.h * ED.H), r: f.r || 0, p: (f.p != null ? f.p : i) + 1 }));
       $('ldName').value = layout.name || ''; $('ldTitle').textContent = 'Edit layout'; $('ldSave').lastElementChild.textContent = 'Save changes';
     } else {
-      ED.W = 3; ED.H = 8; ED.frames = []; $('ldName').value = ''; $('ldTitle').textContent = 'Create a layout'; $('ldSave').lastElementChild.textContent = 'Create layout';
+      ED.W = 3; ED.H = 8; ED.frames = []; $('ldName').value = ''; $('ldName').dataset.auto = ''; $('ldTitle').textContent = 'Create a layout'; $('ldSave').lastElementChild.textContent = 'Create layout';
     }
     $('ldNote').textContent = acct.user ? 'Saved to your account.' : 'Log in first if you want it saved to your account. Otherwise it lasts for this visit.';
     edSetUnit('in'); $('layoutDlg').hidden = false; edTplRebuild(); if (layout) edTplLoad(layout);
@@ -16071,7 +16076,8 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
       if (bmp.width < 200 || bmp.height < 200) return msgEl('ldMsg', 'That image is too small. Use at least 200 px.', true);
       const AI = window.DenAIDetect, ans = (!AI || (qi && qi.noAsk) || ED.tplEdit) ? 'skip' : await AI.ask({ name: file.name, k: qi && qi.k, n: qi && qi.n });   // v615: AI Photo Detection prompt
       if (ans === 'cancel') return msgEl('ldMsg', 'Template upload cancelled.');
-      edPush(); ED.tpl = { src: bmp, file, ox: 0, oy: 0, name: file.name.replace(/\.[^.]+$/, '').trim().slice(0, 12) || 'Template', changed: true };
+      edPush(); ED.tpl = { src: bmp, file, ox: 0, oy: 0, name: window.denNameFromFile(file.name, 24) || 'Custom Layout', changed: true };
+      { const nm = $('ldName'); if (!nm.value.trim() || nm.value === nm.dataset.auto) { nm.value = nm.dataset.auto = ED.tpl.name; } }
       edTplRebuild(); if (ED.tpl.off) { edTplMatch(); edTplRebuild(); }
       edSetPos(hasAlpha($('edTplCv')) ? ED.frames.length : 0); edTplUI(); edRender();
       if (ans === 'analyze') {
@@ -16133,7 +16139,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     if (editing && state.layoutId === editing && state.photos.some(Boolean)) return msgEl('ldMsg', 'This layout is in use right now. Start over first, then edit it.', true);
     const id = editing || 'u' + Date.now() + Math.random().toString(36).slice(2, 5);
     prCommit(id);
-    const rec = { id, name: $('ldName').value.trim().slice(0, 24), widthIn: r3(ED.W), heightIn: r3(ED.H),
+    const rec = { id, name: $('ldName').value.replace(/\s+/g, ' ').trim().slice(0, 24) || 'Custom Layout', widthIn: r3(ED.W), heightIn: r3(ED.H),
       frames: ED.frames.map((f, i) => ({ x: r5(f.x / ED.W), y: r5(f.y / ED.H), w: r5(f.w / ED.W), h: r5(f.h / ED.H), r: r3(f.r || 0), photoIndex: edP(f, i) })) };
     $('ldSave').disabled = true;
     try {
@@ -16144,13 +16150,17 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
       /* 1. the template that belongs to this layout */
       if (ED.tpl && ED.tpl.changed) {
         const blob = await edTplBlob(); if (!blob) throw new Error('template');
-        const nid = 'c' + Date.now() + Math.random().toString(36).slice(2, 6), trec = { id: nid, name: ED.tpl.name, blob, layoutKey: id, ts: Date.now() };
+        const nid = 'c' + Date.now() + Math.random().toString(36).slice(2, 6), trec = { id: nid, name: rec.name, blob, layoutKey: id, ts: Date.now() };
         if (persist) { await tx('readwrite', (s) => s.put(Object.assign({ owner: acct.user.email }, trec)), 'templates'); if (tplId) await tx('readwrite', (s) => s.delete(tplId), 'templates'); }
         else { if (tplId) dropSession(tplId); ctSession.push(trec); }
         tplId = nid;
       } else if (!ED.tpl && tplId) {
         if (persist) await tx('readwrite', (s) => s.delete(tplId), 'templates'); else dropSession(tplId);
         tplId = null;
+      }
+      if (tplId && !(ED.tpl && ED.tpl.changed)) {   // renamed without a new image: rename the saved template too
+        if (persist) { const t = await tx('readonly', (s) => s.get(tplId), 'templates'); if (t && t.name !== rec.name) await tx('readwrite', (s) => s.put(Object.assign(t, { name: rec.name })), 'templates'); }
+        else ctSession.forEach((t) => { if (t.id === tplId) t.name = rec.name; });
       }
       rec.tplId = tplId; rec.tplAbove = ED.tpl ? !!ED.tplAbove : null; rec.tplPos = ED.tpl ? ED.tplPos : null;
       /* 2. the layout, permanently linked to it */
@@ -27889,8 +27899,8 @@ html[data-navy] .fbp-gcard svg rect{fill:rgba(247,251,255,.14)}
   var S={W:600,H:1800,bg:'#fff8ea',grad:null,bgk:null,bd:null,fm:'tpl',ft:zt(),fp:zt(),tex:'none',str:70,radius:24,border:0,bc:'#ffffff',layout:{id:'s2',o:{n:3}},count:3,tpl:null,items:[],seq:0,sel:null};
   var hist=[],fut=[],built=false,fmt='png',restartT=0,scale=1,lastFocus=null,drag=null,tab='layout',collapsed=false,imSeq=0,IM={},guides=[];
   try{var f=localStorage.getItem(FMT); if(f==='jpeg'||f==='png') fmt=f; var tb=localStorage.getItem(TABK); if(tb&&TABS.some(function(t){return t[0]===tb;})) tab=tb;}catch(e){}
-  function snap(){return JSON.stringify({W:S.W,H:S.H,bg:S.bg,radius:S.radius,border:S.border,bc:S.bc,layout:S.layout,count:S.count,tpl:S.tpl,grad:S.grad,bgk:S.bgk,bd:S.bd,ft:S.ft,fp:S.fp,fm:S.fm,tex:S.tex,str:S.str,items:S.items,seq:S.seq});}
-  function load(j){try{var o=JSON.parse(j); S.W=o.W||600; S.H=o.H||1800; S.bg=o.bg||'#fff8ea'; S.radius=o.radius==null?24:o.radius; S.border=o.border||0; S.bc=o.bc||'#ffffff'; S.layout=o.layout||{id:'s2',o:{n:3}}; S.count=o.count||3; S.tpl=o.tpl||null; S.grad=o.grad||null; S.bgk=o.bgk||null; S.bd=(o.bd&&BDM[o.bd])?o.bd:null; S.ft=nrm(o.ft); S.fp=nrm(o.fp); S.fm=o.fm==='photo'?'photo':'tpl'; S.tex=o.tex||'none'; S.str=o.str==null?70:o.str; if(S.bgk&&!IM[S.bgk]) S.bgk=null; S.items=(Array.isArray(o.items)?o.items:[]).filter(function(i){return i&&typeof i==='object';}).slice(0,200); S.items.forEach(function(i){ if(i.type==='text'){ nrmText(i); fitText(i); } }); S.seq=o.seq||0;
+  function snap(){return JSON.stringify({W:S.W,H:S.H,bg:S.bg,radius:S.radius,border:S.border,bc:S.bc,layout:S.layout,count:S.count,tpl:S.tpl,grad:S.grad,bgk:S.bgk,bd:S.bd,ft:S.ft,fp:S.fp,fm:S.fm,tex:S.tex,str:S.str,items:S.items,seq:S.seq,name:S.name||''});}
+  function load(j){try{var o=JSON.parse(j); if(!hist.length) S.name=o.name||''; S.W=o.W||600; S.H=o.H||1800; S.bg=o.bg||'#fff8ea'; S.radius=o.radius==null?24:o.radius; S.border=o.border||0; S.bc=o.bc||'#ffffff'; S.layout=o.layout||{id:'s2',o:{n:3}}; S.count=o.count||3; S.tpl=o.tpl||null; S.grad=o.grad||null; S.bgk=o.bgk||null; S.bd=(o.bd&&BDM[o.bd])?o.bd:null; S.ft=nrm(o.ft); S.fp=nrm(o.fp); S.fm=o.fm==='photo'?'photo':'tpl'; S.tex=o.tex||'none'; S.str=o.str==null?70:o.str; if(S.bgk&&!IM[S.bgk]) S.bgk=null; S.items=(Array.isArray(o.items)?o.items:[]).filter(function(i){return i&&typeof i==='object';}).slice(0,200); S.items.forEach(function(i){ if(i.type==='text'){ nrmText(i); fitText(i); } }); S.seq=o.seq||0;
       if(S.tpl&&!IM[S.tpl]) S.tpl=null; S.items=S.items.filter(function(i){return (i.type!=='img'||IM[i.k])&&!(i.type==='sticker'&&i.sk&&!SKM[i.sk]);});}catch(e){S.items=[];}}
   function save(){try{localStorage.setItem(KEY,snap());}catch(e){}}
   function commit(){normP(); var ns=counts().u; if(ns>0) S.count=ns; hist.push(snap()); if(hist.length>MAXH) hist.shift(); fut=[]; save(); render();}
@@ -27938,6 +27948,7 @@ html[data-navy] .fbp-gcard svg rect{fill:rgba(247,251,255,.14)}
     '<div class="fbs-mid"><h2 class="fbs-title">Create your frame</h2><button type="button" class="fbs-back" id="fbBack" aria-label="Close the frame builder">&larr; Back to templates</button></div>'+
     '<button type="button" class="fbs-pub" id="fbPub"><b>&#128640; Publish</b><span>Submit it to the public gallery</span></button></header>'+
     '<div class="fbs-stage" id="fbStage"><div class="fbs-frame" id="fbFrame" role="application" aria-label="Frame canvas"></div></div>'+
+    '<label class="fbs-name"><span>Template Name</span><input type="text" id="fbTplName" maxlength="40" autocomplete="off" placeholder="Custom Frame"></label>'+
     '<div class="fbs-tools" role="toolbar" aria-label="Frame tools"><button type="button" id="fbUndo">Undo</button><button type="button" id="fbRedo">Redo</button><button type="button" id="fbClear">&times; Clear</button><button type="button" id="fbRestart">&#8634; Restart</button><span class="fbs-count" id="fbCount" role="status" aria-live="polite"></span></div>'+
     '<p class="fbs-note">Everything is processed on your device &mdash; your photos are never uploaded anywhere. Publish sends us the frame itself (never your photos); we add it to the site under your name.</p>'+
     '<div class="fbs-panel" id="fbPanel" role="tabpanel" hidden></div>'+
@@ -27946,12 +27957,13 @@ html[data-navy] .fbp-gcard svg rect{fill:rgba(247,251,255,.14)}
     try{var j=localStorage.getItem(KEY); if(j) load(j);}catch(e){}
     hist=[snap()];
     $('fbDl').addEventListener('click',download);
+    $('fbTplName').addEventListener('input',function(){ S.name=this.value.slice(0,40); if(hist.length) hist[hist.length-1]=snap(); save(); });
     d.querySelectorAll('.fbs-fmt button').forEach(function(b){b.addEventListener('click',function(){fmt=b.dataset.f; try{localStorage.setItem(FMT,fmt);}catch(e){} paintFmt();});});
     $('fbBack').addEventListener('click',close);
     $('fbPub').addEventListener('click',function(){ var ev=new CustomEvent('den:fb-publish',{cancelable:true,detail:{frame:JSON.parse(snap())}}); if(window.dispatchEvent(ev)) openPublish(); });
     $('fbUndo').addEventListener('click',undo); $('fbRedo').addEventListener('click',redo);
     $('fbClear').addEventListener('click',function(){ if(!S.items.length&&!S.tpl) return; S.items=[]; S.tpl=null; S.sel=null; commit(); });
-    $('fbRestart').addEventListener('click',function(){ var b=$('fbRestart'); if(!restartT){ b.textContent='Tap again to restart'; restartT=setTimeout(function(){restartT=0;b.innerHTML='&#8634; Restart';},3000); return; } clearTimeout(restartT); restartT=0; b.innerHTML='&#8634; Restart'; S.W=600;S.H=1800;S.items=[];S.seq=0;S.bg='#fff8ea';S.radius=24;S.border=0;S.bc='#ffffff';S.layout={id:'s2',o:{n:3}};S.count=3;S.tpl=null;S.grad=null;S.bgk=null;S.bd=null;S.ft=zt();S.fp=zt();S.tex='none';S.str=70;S.sel=null; hist=[snap()];fut=[]; save(); render(); });
+    $('fbRestart').addEventListener('click',function(){ var b=$('fbRestart'); if(!restartT){ b.textContent='Tap again to restart'; restartT=setTimeout(function(){restartT=0;b.innerHTML='&#8634; Restart';},3000); return; } clearTimeout(restartT); restartT=0; b.innerHTML='&#8634; Restart'; S.W=600;S.H=1800;S.items=[];S.seq=0;S.bg='#fff8ea';S.radius=24;S.border=0;S.bc='#ffffff';S.layout={id:'s2',o:{n:3}};S.count=3;S.tpl=null;S.grad=null;S.bgk=null;S.bd=null;S.ft=zt();S.fp=zt();S.tex='none';S.str=70;S.sel=null; S.name=''; S.nameAuto=''; $('fbTplName').value=''; hist=[snap()];fut=[]; save(); render(); });
     var fr=$('fbFrame'); fr.addEventListener('dblclick',onDbl); fr.addEventListener('pointerdown',down); fr.addEventListener('pointermove',move); fr.addEventListener('pointerup',up); fr.addEventListener('pointercancel',up);
     $('fbStage').addEventListener('pointerdown',function(e){ if(e.target===$('fbStage')&&S.sel!==null){S.sel=null;render();} });
     $('fbTabs').addEventListener('click',function(e){ var b=e.target.closest('button[data-t]'); if(!b) return; if(b.dataset.t===tab) collapsed=!collapsed; else {tab=b.dataset.t; collapsed=false; try{localStorage.setItem(TABK,tab);}catch(_){}} paintTabs(); setTimeout(fit,0); setTimeout(function(){ try{ if(window.matchMedia&&matchMedia('(orientation:landscape)').matches&&!collapsed) { var su=$('fbStudio'); su.scrollTo({top:su.scrollHeight,behavior:'smooth'}); } }catch(_){} },80); });
@@ -27967,7 +27979,7 @@ html[data-navy] .fbp-gcard svg rect{fill:rgba(247,251,255,.14)}
   }
   function fit(){var st=$('fbStage'); if(!st||!built) return; var pad=(window.matchMedia&&matchMedia('(orientation:landscape)').matches)?24:28, aw=st.clientWidth-pad, ah=st.clientHeight-pad; if(aw<40||ah<40) return; scale=Math.max(.03,Math.min(aw/S.W,ah/S.H)); var f=$('fbFrame'); f.style.width=Math.round(S.W*scale)+'px'; f.style.height=Math.round(S.H*scale)+'px'; render();}
   function render(){
-    if(!built) return; normP(); if(S.tpl) S.items.forEach(function(it){ if(it.type==='slot'&&it.over===undefined) it.over=covered(it); }); var f=$('fbFrame'); f.style.width=Math.round(S.W*scale)+'px'; f.style.height=Math.round(S.H*scale)+'px'; f.classList.toggle('has-tpl',!!S.tpl); f.style.background=S.tpl?'':cssPaper(); f.textContent='';
+    if(!built) return; var nf=$('fbTplName'); if(nf&&document.activeElement!==nf) nf.value=S.name||''; normP(); if(S.tpl) S.items.forEach(function(it){ if(it.type==='slot'&&it.over===undefined) it.over=covered(it); }); var f=$('fbFrame'); f.style.width=Math.round(S.W*scale)+'px'; f.style.height=Math.round(S.H*scale)+'px'; f.classList.toggle('has-tpl',!!S.tpl); f.style.background=S.tpl?'':cssPaper(); f.textContent='';
     if(S.tpl&&IM[S.tpl]&&IM[S.tpl].url){var ti=document.createElement('img'); ti.className='fb-tpl'; ti.alt=''; ti.draggable=false; ti.src=IM[S.tpl].url; f.appendChild(ti);}
     var rad=S.tpl?4:S.radius, bw=S.tpl?0:S.border;
     S.items.forEach(function(it){
@@ -28492,15 +28504,10 @@ html[data-navy] .fbp-gcard svg rect{fill:rgba(247,251,255,.14)}
   /* v634: visible ~10 s analysis. The measuring itself is quick; the passes are paced so each result can be read. */
   var anRun=0;
   function analyzing(cv){
-    var run=++anRun, msg=$('fbTplMsg'), bar=$('fbAnBar');
-    if(!bar){ bar=document.createElement('progress'); bar.id='fbAnBar'; bar.max=100; bar.style.cssText='width:100%;height:14px;accent-color:#1B5EA8'; msg.parentNode.insertBefore(bar,msg); }
-    var holes=detect(cv), deco=0;
-    try{ var k=cv.width/S.W, c=document.createElement('canvas'); c.width=c.height=24; var x=c.getContext('2d');
-      holes.forEach(function(h){ x.clearRect(0,0,24,24); x.drawImage(cv,(h.x-h.w/2)*k,(h.y-h.h/2)*k,h.w*k,h.h*k,0,0,24,24); var d=x.getImageData(0,0,24,24).data,n=0,i; for(i=3;i<d.length;i+=4) if(d[i]>200) n++; if(n>20) deco++; }); }catch(e){}
-    var shapes=holes.map(function(h){var r=h.w/h.h; return r>1.15?'wide':r<.87?'tall':'square';});
-    var steps=['Inspecting transparent cutouts… '+holes.length+' found','Mapping frame edges…','Checking frame shapes…'+(shapes.length?' '+shapes.join(', '):''),'Preserving depth stickers… '+deco+' cutout'+(deco===1?'':'s')+' with art over '+(deco===1?'it':'them'),'Numbering photo slots…'];
-    bar.hidden=false;
-    return new Promise(function(done){ var t0=Date.now(); (function tick(){ if(run!==anRun) return done(false); var p=Math.min(1,(Date.now()-t0)/10000); bar.value=p*100; msg.textContent=steps[Math.min(4,Math.floor(p*5))]; if(p<1) setTimeout(tick,200); else { bar.hidden=true; done(true); } })(); });
+    var run=++anRun, holes=detect(cv), k=cv.width/S.W, clear=0;
+    var boxes=holes.map(function(h){ return {x:(h.x-h.w/2)*k/cv.width, y:(h.y-h.h/2)*k/cv.height, w:h.w*k/cv.width, h:h.h*k/cv.height}; });
+    try{ var x=cv.getContext('2d'); holes.forEach(function(h){ if(x.getImageData(Math.round(h.x*k),Math.round(h.y*k),1,1).data[3]<40) clear++; }); }catch(e){}
+    return window.DenAIDetect.progress($('fbTplMsg'), cv, function(){ return run===anRun; }, {method: clear*2>holes.length?'alpha':'frames', boxes: boxes}).then(function(d){ return !!d; });
   }
   function importTemplate(file,qi){
     var msg=$('fbTplMsg'), AI=window.DenAIDetect;
@@ -28515,6 +28522,7 @@ html[data-navy] .fbp-gcard svg rect{fill:rgba(247,251,255,.14)}
           S.W=W; S.H=H;
           return (ans==='skip'?Promise.resolve(true):analyzing(work)).then(function(go){ if(!go) return;
           S.items=[]; S.tpl=null; S.layout={id:'custom',o:{}}; S.radius=0; S.border=0;
+          if(!S.name||!S.name.trim()||S.name===S.nameAuto){ S.name=S.nameAuto=window.denNameFromFile(file.name,40); $('fbTplName').value=S.name; }
           if(ans==='skip'){ S.tpl=reg(cv); fit(); S.sel=null; commit(); fit(); msg.textContent='Template placed with no photo slots. Add or draw your own slots on it.'; return; }
           var holes=detect(cv), cl=null, kind='alpha';
           if(!holes.length){ try{ cl=clearPlaceholders(cv); }catch(_){ cl=null; } if(cl) cv=cl.cv; }   // no holes of its own: punch out placeholder art (sky/clouds/grass) inside the photo frames
@@ -28641,7 +28649,7 @@ html[data-navy] .fbp-gcard svg rect{fill:rgba(247,251,255,.14)}
   }
   function openPublish(){
     pubBuild(); var m=$('fbPubM'); PUB.focusBack=document.activeElement; endEdit(true);
-    $('fbPubName').value=PUB.vals.name; $('fbPubWho').value=PUB.vals.who; $('fbPubIg').value=PUB.vals.ig; $('fbPubNote').value=PUB.vals.note;
+    $('fbPubName').value=(S.name||'').trim()||PUB.vals.name||'Custom Frame'; $('fbPubWho').value=PUB.vals.who; $('fbPubIg').value=PUB.vals.ig; $('fbPubNote').value=PUB.vals.note;
     ['fbPubC1','fbPubC2','fbPubC3'].forEach(function(id){ $(id).checked=false; });                    // the promises are made fresh every time
     $('fbPubCard').classList.remove('is-done'); PUB.busy=false; $('fbPubSend').innerHTML='Send it in &#10024;';
     m.hidden=false; $('fbPubCard').scrollTop=0; pubPreview(); pubCheck();
@@ -28707,7 +28715,7 @@ html[data-navy] .fbp-gcard svg rect{fill:rgba(247,251,255,.14)}
   function download(){ Promise.all([fontsReady(S.items),skReady(S.items)]).then(downloadNow); }
   function downloadNow(){
     var jpeg=fmt==='jpeg', k=Math.min(2,4096/Math.max(S.W,S.H)), cv=document.createElement('canvas'); cv.width=Math.round(S.W*k); cv.height=Math.round(S.H*k); draw(cv.getContext('2d'),k,jpeg);
-    cv.toBlob(function(b){ if(!b){toast('Could not make the image. Please try again.');return;} var url=URL.createObjectURL(b), a=document.createElement('a'); a.href=url; a.download='my-den-frame.'+(jpeg?'jpg':'png'); document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){URL.revokeObjectURL(url);},30000); toast(jpeg?'Saved as JPEG preview.':'Saved as PNG with transparent photo holes.'); },jpeg?'image/jpeg':'image/png',.95);
+    cv.toBlob(function(b){ if(!b){toast('Could not make the image. Please try again.');return;} var url=URL.createObjectURL(b), a=document.createElement('a'); a.href=url; a.download=(window.denNameFromFile((S.name||'').replace(/[\\/:*?"|]+/g,' '),40)||'Custom Frame')+'.'+(jpeg?'jpg':'png'); document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){URL.revokeObjectURL(url);},30000); toast(jpeg?'Saved as JPEG preview.':'Saved as PNG with transparent photo holes.'); },jpeg?'image/jpeg':'image/png',.95);
   }
   /* ================= Text tab (Part 5) — everything runs on this device; text is drawn to canvas, never injected as HTML ================= */
   var FONTS=[];
@@ -33997,18 +34005,37 @@ html body .aid-ov .aid-c .aid-s{color:#9CD0FF!important;-webkit-text-fill-color:
     var w = src.width || src.naturalWidth || 1, h = src.height || src.naturalHeight || 1, bw = 0.7, bh = Math.min(0.8, 0.7 * w / h);   // never stuck: one centred slot
     return { boxes: [{ x: (1 - bw) / 2, y: (1 - bh) / 2, w: bw, h: bh }], method: 'single' };
   }
-  /* v635: visible ~10 s analysis for the Layout Creator. The measuring is quick; the passes are paced so each result can be read. alive() false = the person moved on. */
-  function progress(msg, src, alive) {
-    var det = detect(src, { max: 16 }), n = det.method === 'single' ? 0 : det.boxes.length, deco = 0;
+  /* v637: locked 10 s analysis popup, shared by both editors. A modal <dialog> sits in the top layer (above every decoration) and makes the page inert. */
+  function lock() {
+    var d = document.createElement('dialog'); d.id = 'aiLock'; d.setAttribute('aria-labelledby', 'aiLockT');
+    d.innerHTML = '<h2 id="aiLockT">AI Photo Detection</h2><p class="pc" aria-hidden="true">0%</p><progress max="100" value="0" aria-label="Analysis progress"></progress><p class="st" role="status"></p>';
+    document.body.appendChild(d);
+    var on = true, undoing = false, url = location.href, state = history.state;
+    var key = function (e) { if (on && (e.key === 'Escape' || e.key === 'Tab')) { e.preventDefault(); e.stopImmediatePropagation(); } };
+    var back = function (e) { if (undoing) { e.stopImmediatePropagation(); removeEventListener('popstate', back, true); return; } if (on) { e.stopImmediatePropagation(); history.pushState(state, '', url); } };
+    var leave = function (e) { e.preventDefault(); e.returnValue = ''; };
+    var reopen = function () { if (on && d.isConnected) d.showModal(); };
+    d.addEventListener('cancel', function (e) { e.preventDefault(); }); d.addEventListener('close', reopen);
+    addEventListener('keydown', key, true); addEventListener('popstate', back, true); addEventListener('beforeunload', leave);
+    history.pushState(state, '', url);                       // guard entry: Back lands on this same page
+    d.showModal(); d.tabIndex = -1; d.focus();
+    return { el: d, close: function () { on = false; removeEventListener('keydown', key, true); removeEventListener('beforeunload', leave); d.close(); d.remove(); undoing = true; history.back(); } };
+  }
+  function progress(msg, src, alive, det) {
+    det = det || detect(src, { max: 16 });
+    var n = det.method === 'single' ? 0 : det.boxes.length, deco = 0;
     try { var c = document.createElement('canvas'); c.width = c.height = 24; var x = c.getContext('2d');
       if (det.method === 'alpha') det.boxes.forEach(function (b) { x.clearRect(0, 0, 24, 24); x.drawImage(src, b.x * src.width, b.y * src.height, b.w * src.width, b.h * src.height, 0, 0, 24, 24); var d = x.getImageData(0, 0, 24, 24).data, k = 0, i; for (i = 3; i < d.length; i += 4) if (d[i] > 200) k++; if (k > 20) deco++; }); } catch (e) { /* the count is only informative */ }
     var cut = det.method === 'alpha' ? n : 0, steps = ['Inspecting transparent cutouts… ' + cut + ' found', 'Mapping frame edges…', 'Checking interior regions… ' + n + ' photo area' + (n === 1 ? '' : 's'), 'Preserving depth stickers and borders… ' + deco + ' cutout' + (deco === 1 ? '' : 's') + ' with art over ' + (deco === 1 ? 'it' : 'them'), 'Numbering photo slots…'];
-    var bar = document.createElement('progress'); bar.max = 100; bar.style.cssText = 'display:block;width:100%;height:14px;accent-color:#1B5EA8'; msg.parentNode.insertBefore(bar, msg);
-    return new Promise(function (done) { var t0 = Date.now(); (function tick() {
-      var p = Math.min(1, (Date.now() - t0) / 10000); if (!alive()) { bar.remove(); return done(null); }
-      bar.value = p * 100; msg.classList.remove('err'); msg.textContent = steps[Math.min(4, Math.floor(p * 5))];
-      if (p < 1) setTimeout(tick, 200); else { bar.remove(); done(det); } })(); try { msg.scrollIntoView({ block: 'nearest' }); } catch (e) { /* optional */ } });
+    var m = lock(), bar = m.el.querySelector('progress'), pc = m.el.querySelector('.pc'), st = m.el.querySelector('.st'), last = '';
+    return new Promise(function (done) { var t0 = performance.now(); (function tick() {
+      var p = Math.min(1, (performance.now() - t0) / 10000), t = steps[Math.min(4, Math.floor(p * 5))];
+      bar.value = p * 100; pc.textContent = Math.floor(p * 100) + '%'; if (t !== last) st.textContent = last = t;
+      if (p < 1) return setTimeout(tick, 100);
+      m.close(); done(alive() ? det : null); })(); });
   }
+  /* v638: a readable default template name from the file name */
+  window.denNameFromFile = function (file, max) { return String(file || '').replace(/\.[a-z0-9]{2,5}$/i, '').replace(/[\u0000-\u001f<>]+/g, ' ').replace(/[\s_\-.]+/g, ' ').trim().slice(0, max).trim(); };
   window.DenAIDetect = { ask: ask, detect: detect, progress: progress };
 })();
 </script>
@@ -34188,6 +34215,18 @@ html body .fbp .fbp-b[aria-pressed="true"]{background:#1565c0!important}
 .fbp-strip button{flex:none;width:72px;padding:0;border:2px solid transparent;border-radius:8px;background:none;touch-action:manipulation;cursor:pointer}
 .fbp-strip button[aria-current="true"]{border-color:#6F9FD8}
 .fbp-strip img{display:block;width:100%;aspect-ratio:2/1;object-fit:cover;border-radius:5px}
+</style>
+<style id="den-v638-name">
+html body #fbStudio .fbs-name{display:flex;flex-direction:column;align-items:center;gap:4px;width:min(100% - 24px,360px);min-width:0;flex:none;margin:8px auto;justify-self:center;grid-column:1/-1;font-size:13px;font-weight:700;color:#fff}
+html body #fbStudio input#fbTplName#fbTplName{box-sizing:border-box;width:100%;min-width:0;min-height:44px;padding:0 12px;font-size:16px;text-align:center;border:2px solid #6F9FD8!important;border-radius:12px;background:#fff!important;color:#062B4D!important;-webkit-text-fill-color:#062B4D!important;touch-action:manipulation}
+</style>
+<style id="den-v637-ailock">
+#aiLock{box-sizing:border-box;width:min(92vw,420px);max-height:90dvh;margin:auto;padding:24px;border:2px solid #6F9FD8;border-radius:18px;background:#062B4D;color:#fff;text-align:center}
+#aiLock::backdrop{background:rgba(0,0,0,.75)}
+#aiLock h2,#aiLock p{margin:0 0 12px;color:#fff!important;-webkit-text-fill-color:#fff!important}
+#aiLock .pc{font-size:34px;font-weight:800}
+#aiLock progress{display:block;width:100%;height:16px;accent-color:#3DB8FF;margin-bottom:14px}
+#aiLock .st{min-height:3em;margin:0}
 </style>
 <style id="den-v636-flipshell">
 /* Flipbook Final page: one 100dvh shell, three lanes in landscape, stacked in portrait. Nothing overlaps: every lane has its own track. */
