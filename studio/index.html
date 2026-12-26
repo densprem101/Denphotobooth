@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Den Studio</title>
+<meta name="theme-color" content="#062B4D">
+<link rel="manifest" href="/manifest-studio.webmanifest">
+<link rel="icon" href="/favicon-32x32.png">
+<style>html,body{margin:0;height:100%;background:#062B4D;color:#fff;font:600 16px system-ui,sans-serif}#l{display:grid;place-items:center;height:100dvh}</style>
+</head><body><div id="l">Opening Den Studio&hellip;</div>
+<noscript>Den Studio needs JavaScript.</noscript>
+<script>
+/* Operator Studio (/studio). Same app, same Cloudflare backend and login: this page marks the session as "studio" and then loads the
+   booth app in place, so the address stays /studio (the Studio PWA scope) and the consumer Home page is never shown. */
+(function () {
+  try { sessionStorage.setItem('den.desk', '1'); sessionStorage.setItem('den.studio', '1'); } catch (e) { /* the app also checks the address */ }
+  fetch('/', { cache: 'no-cache', credentials: 'same-origin' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); }).then(function (h) {
+    h = h.replace(/<link rel="manifest" href="[^"]*">/i, '<link rel="manifest" href="/manifest-studio.webmanifest">')
+         .replace(/<title>[^<]*<\/title>/i, '<title>Den Studio</title>');
+    document.open(); document.write(h); document.close();
+  }).catch(function () { var l = document.getElementById('l'); if (l) l.innerHTML = '<div style="text-align:center;padding:24px">Den Studio needs an internet connection.<br><br><button onclick="location.reload()" style="min-height:48px;padding:0 20px;border-radius:12px;border:2px solid #6F9FD8;background:#fff;color:#062B4D;font:700 16px system-ui">Try again</button></div>'; });
+})();
+</script></body></html>
