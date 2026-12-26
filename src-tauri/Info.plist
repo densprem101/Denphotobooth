@@ -1,1 +1,10 @@
-
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>NSCameraUsageDescription</key>
+	<string>Den Collective uses the camera to take your photos.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Den Collective uses the microphone for the long-distance booth.</string>
+</dict>
+</plist>
