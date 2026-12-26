@@ -1,0 +1,22 @@
+{
+  "name": "Den Studio",
+  "short_name": "Den Studio",
+  "description": "Operator Studio for Den Collective: sign in, launch events, session codes, templates and billing.",
+  "id": "/studio",
+  "start_url": "/studio?app=studio",
+  "scope": "/studio",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#062B4D",
+  "theme_color": "#062B4D",
+  "categories": ["business", "photo"],
+  "icons": [
+    { "src": "/icon-192.png?v=7", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png?v=7", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-maskable-512.png?v=7", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "lang": "en",
+  "dir": "ltr",
+  "prefer_related_applications": false
+}
