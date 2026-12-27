@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><script id="den-desk-boot">/* v640: desktop app only (Tauri). Does nothing in browsers, the PWA or the APK. */(function(){try{var tau=!!(window.__DEN_DESKTOP__||window.__TAURI_INTERNALS__||window.__TAURI__),stu=/^\/studio(\/|$)/i.test(location.pathname)||/[?&]app=studio(&|$)/.test(location.search)||(tau&&sessionStorage.getItem('den.studio')==='1');var on=tau||stu||/[?&]surface=desktop(&|$)/.test(location.search)||sessionStorage.getItem('den.desk')==='1';if(stu){sessionStorage.setItem('den.studio','1');document.documentElement.classList.add('den-studio');if(tau)document.documentElement.classList.add('den-studio-tauri');}if(on){sessionStorage.setItem('den.desk','1');document.documentElement.classList.add('den-desk');}}catch(e){}})();</script><script id="den-v590-sanitize">(function(){try{
+<!doctype html><html lang="en"><head><meta charset="utf-8"><script id="den-desk-boot">/* v640: desktop app only (Tauri). Does nothing in browsers, the PWA or the APK. */(function(){try{var tau=!!(window.__DEN_DESKTOP__||window.__TAURI_INTERNALS__||window.__TAURI__),stu=/^\/studio(\/|$)/i.test(location.pathname)||(tau&&sessionStorage.getItem('den.studio')==='1');var on=tau||stu;/* v669: decided by the current address only, so nothing from /studio follows you to the main site */if(!on){sessionStorage.removeItem('den.desk');sessionStorage.removeItem('den.studio');}else if(stu&&!tau){window.addEventListener('popstate',function(){if(!/^\/studio(\/|$)/i.test(location.pathname))location.reload();});}if(stu){sessionStorage.setItem('den.studio','1');document.documentElement.classList.add('den-studio');if(tau)document.documentElement.classList.add('den-studio-tauri');}if(on){sessionStorage.setItem('den.desk','1');document.documentElement.classList.add('den-desk');}}catch(e){}})();</script><script id="den-v590-sanitize">(function(){try{
 var DUO=function(x){return x==='two'||x==='std:two'||x==='n2'};
 var fix=function(st,k,fn){try{var v=st.getItem(k);if(v==null)return;var o=JSON.parse(v);var n=fn(o);if(n===null)st.removeItem(k);else if(n!==o)st.setItem(k,JSON.stringify(n))}catch(e){}};
 [sessionStorage,localStorage].forEach(function(st){
@@ -5378,7 +5378,7 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
             <button class="btn" type="button" id="edTplUp"><svg class="icon" aria-hidden="true"><use href="#i-image" /></svg><span>Upload template</span></button>
             <button class="btn" type="button" id="edTplRm" disabled><span>Remove</span></button>
           </div>
-          <input type="file" id="edTplFile" accept="image/png,image/webp,image/jpeg,image/*" multiple hidden />
+          <input type="file" id="edTplFile" accept="image/png,image/jpeg,image/webp" multiple hidden />
           <div class="ed-layer" id="edLayer" role="group" aria-label="Template layer" hidden>
             <button class="btn" type="button" id="edUp" aria-pressed="false"><span>Bring Up (1 level)</span></button>
             <button class="btn" type="button" id="edDown" aria-pressed="false"><span>Bring Down (1 level)</span></button>
@@ -7260,6 +7260,8 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
     try { if (window.DenBooth) DenBooth.setupDone(); } catch (err) { /* optional */ }
     try { if (window.DenGroupCap) DenGroupCap.setupDone(); } catch (err) { /* optional */ }
     const ck = document.querySelector('input[name="layout"]:checked'), tid = pkOk ? pk.tid : (ck && ck.getAttribute('data-t'));
+    state.selectedTemplateId = layoutId === 'idcard' ? 'idcard' : (tid || null);   // v667: exactly what was chosen, kept for this session
+    try { if (state.selectedTemplateId) sessionStorage.setItem('den.selectedTemplateId', state.selectedTemplateId); else sessionStorage.removeItem('den.selectedTemplateId'); } catch (err) { /* memory copy is enough */ }
     window.__denPick = null; if (layoutId !== 'idcard') tlCommit(layoutId, tid || null); else { state.lockedTpl = null; tlSave(); }   // v536: the single locked contract
     if (tid && layoutId !== 'idcard' && typeof tplStart === 'function' && tplStart(layoutId, tid)) { state.capFrom = 'layout-setup'; return; }   // the chosen template is the starting one on the editing page
     enterCapture();
@@ -13930,15 +13932,29 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
   }
   /* ---- Profile picture: every signed-in person can set a small square picture. Default = their Google photo, else the first letter of their name. Stored in R2/D1 by the Worker; only that person (and the owner's "Who visited") can read it. ---- */
   var AV = { v: 0, uid: '', busy: 0 };
+  /* offline fallback: the picture is also kept on this device (localStorage) and uploaded to D1/R2 as soon as the network is back */
+  function avCache() { try { return JSON.parse(localStorage.getItem('den.avatar.v1.' + AV.uid)) || null; } catch (e) { return null; } }
+  function avCacheSet(o) { try { if (o) localStorage.setItem('den.avatar.v1.' + AV.uid, JSON.stringify(o)); else localStorage.removeItem('den.avatar.v1.' + AV.uid); } catch (e) { /* storage full or blocked: the cloud copy still works */ } }
+  async function avSync() {
+    const c = avCache(); if (!c || !c.pending || !navigator.onLine || AV.busy || !AV.uid) return; AV.busy = 1;
+    try {
+      const opt = { credentials: 'same-origin', cache: 'no-store', headers: { 'X-Den-Cloud': '1' } };
+      if (c.rm) { const r = await fetch('/api/avatar/delete', Object.assign({ method: 'POST' }, opt)), j = await r.json().catch(() => ({})); if (r.ok && j.ok) { AV.v = 0; avCacheSet(null); } }
+      else if (c.d) { const b = await (await fetch(c.d)).blob(), r = await fetch('/api/avatar', Object.assign({ method: 'PUT', body: b }, opt)), j = await r.json().catch(() => ({})); if (r.ok && j.ok) { AV.v = j.v; avCacheSet({ d: c.d, v: j.v, pending: 0 }); } }
+    } catch (e) { /* still offline: try again later */ }
+    AV.busy = 0; acAvatarPaint();
+  }
+  window.addEventListener('online', () => { setTimeout(avSync, 600); });
   function avEsc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
   function avLoad(u) {
     if (!u || AV.uid === u.id) return; AV.uid = u.id; AV.v = 0;
-    fetch('/api/avatar/info', { credentials: 'same-origin', cache: 'no-store' }).then((r) => r.json()).then((j) => { if (j && j.ok && AV.uid === u.id) { AV.v = j.v || 0; if (AV.v) acAvatarPaint(); } }).catch(() => { /* the letter / Google photo stays */ });
+    fetch('/api/avatar/info', { credentials: 'same-origin', cache: 'no-store' }).then((r) => r.json()).then((j) => { if (j && j.ok && AV.uid === u.id) { AV.v = j.v || 0; if (AV.v) acAvatarPaint(); } avSync(); }).catch(() => { /* the letter / Google photo stays */ });
   }
   function acAvatarPaint() {
     const el = $('acAvatar'), u = acct && acct.user; if (!el || !u) return; if (!AV) { el.textContent = (u.name || '?').trim().charAt(0).toUpperCase(); return; } avLoad(u);
     const ini = (u.name || '?').trim().charAt(0).toUpperCase(); let src = '';
-    if (AV.v) src = '/api/avatar/me?v=' + AV.v; else if (/^https:\/\//.test(u.picture || '')) src = u.picture;
+    const g = /^https:\/\//.test(u.picture || '') ? u.picture : '', c = avCache();
+    if (c && c.pending) src = c.rm ? g : (c.d || g); else if (AV.v) src = (!navigator.onLine && c && c.d) ? c.d : '/api/avatar/me?v=' + AV.v; else src = g;
     el.removeAttribute('aria-hidden');
     el.innerHTML = '<span class="av-i">' + avEsc(ini) + '</span>' + (src ? '<img class="av-img" alt="" referrerpolicy="no-referrer" draggable="false" src="' + avEsc(src) + '">' : '') + '<button type="button" class="av-cam" id="acAvCam" aria-label="Change profile photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>';
     const im = el.querySelector('.av-img'); if (im) im.addEventListener('error', () => im.remove());
@@ -13948,7 +13964,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
   function avBuild() {
     if ($('avM')) return;
     const m = document.createElement('div'); m.className = 'av-m'; m.id = 'avM'; m.hidden = true; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-label', 'Profile photo');
-    m.innerHTML = '<div class="av-c"><h3>Profile photo</h3><div class="av-st" id="avSt"><canvas id="avCv" width="240" height="240"></canvas><div class="av-ph" id="avPh">Choose a photo, then drag to move it and slide to zoom.</div></div><input id="avZ" type="range" min="100" max="400" value="100" aria-label="Zoom" disabled><input id="avF" type="file" accept="image/*" hidden><div class="av-b"><button type="button" id="avPick">Choose photo</button><button type="button" id="avRm">Use default</button></div><div class="av-b"><button type="button" class="p" id="avSave" disabled>Save</button><button type="button" id="avCancel">Close</button></div><p class="av-msg" id="avMsg" role="status"></p></div>';
+    m.innerHTML = '<div class="av-c"><h3>Profile photo</h3><div class="av-st" id="avSt"><canvas id="avCv" width="240" height="240"></canvas><div class="av-ph" id="avPh">Choose a photo, then drag to move it and slide to zoom.</div></div><input id="avZ" type="range" min="100" max="400" value="100" aria-label="Zoom" disabled><input id="avF" type="file" accept="image/*" hidden><div class="av-b"><button type="button" id="avPick">Choose photo</button><button type="button" id="avRm">Remove photo</button></div><div class="av-b"><button type="button" class="p" id="avSave" disabled>Save</button><button type="button" id="avCancel">Close</button></div><p class="av-msg" id="avMsg" role="status"></p></div>';
     document.body.appendChild(m);
     const cv = $('avCv'), say = (t, bad) => { const p = $('avMsg'); p.textContent = t || ''; p.className = 'av-msg' + (bad ? ' err' : ''); };
     const clampOff = () => { const im = AVE.img; if (!im) return; const base = Math.max(240 / im.naturalWidth, 240 / im.naturalHeight), w = im.naturalWidth * base * AVE.z, h = im.naturalHeight * base * AVE.z; AVE.ox = Math.min(0, Math.max(240 - w, AVE.ox)); AVE.oy = Math.min(0, Math.max(240 - h, AVE.oy)); };
@@ -13969,13 +13985,17 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     $('avSave').addEventListener('click', async () => {
       if (!AVE.img || AV.busy) return; AV.busy = 1; $('avSave').disabled = true; say('Saving...');
       const out = document.createElement('canvas'); out.width = out.height = 256; const x = out.getContext('2d'), k = 256 / 240, im = AVE.img, base = Math.max(240 / im.naturalWidth, 240 / im.naturalHeight); x.fillStyle = '#fff'; x.fillRect(0, 0, 256, 256); x.imageSmoothingQuality = 'high'; x.drawImage(im, AVE.ox * k, AVE.oy * k, im.naturalWidth * base * AVE.z * k, im.naturalHeight * base * AVE.z * k);
+      let dataUrl = ''; try { dataUrl = out.toDataURL('image/jpeg', 0.86); } catch (e) { /* no local copy */ }
       const blob = await new Promise((res) => out.toBlob(res, 'image/jpeg', 0.86)); if (!blob) { AV.busy = 0; say('Could not make the picture.', true); $('avSave').disabled = false; return; }
       const j = await api('/api/avatar', { method: 'PUT', body: blob }); AV.busy = 0;
-      if (j) { AV.v = j.v; acAvatarPaint(); say('Saved.'); setTimeout(() => m._close(), 500); } else { say('Could not save. Try again.', true); $('avSave').disabled = false; }
+      if (j) { AV.v = j.v; avCacheSet(dataUrl ? { d: dataUrl, v: j.v, pending: 0 } : null); acAvatarPaint(); say('Saved.'); setTimeout(() => m._close(), 500); }
+      else if (dataUrl && !navigator.onLine) { avCacheSet({ d: dataUrl, pending: 1 }); acAvatarPaint(); say('Saved on this device. It will upload when you are online.'); setTimeout(() => m._close(), 900); }
+      else { say('Could not save. Try again.', true); $('avSave').disabled = false; }
     });
-    $('avRm').addEventListener('click', async () => { if (AV.busy) return; AV.busy = 1; say('Removing...'); const j = await api('/api/avatar/delete', { method: 'POST' }); AV.busy = 0; if (j) { AV.v = 0; AVE.img = null; acAvatarPaint(); say('Back to your default picture.'); setTimeout(() => m._close(), 600); } else say('Could not remove. Try again.', true); });
+    $('avRm').addEventListener('click', async () => { if (AV.busy) return; AV.busy = 1; say('Removing...'); const j = await api('/api/avatar/delete', { method: 'POST' }); AV.busy = 0; if (j) { AV.v = 0; AVE.img = null; avCacheSet(null); acAvatarPaint(); say('Back to your default picture.'); setTimeout(() => m._close(), 600); } else if (!navigator.onLine) { AV.v = 0; AVE.img = null; avCacheSet({ rm: 1, pending: 1 }); acAvatarPaint(); say('Removed on this device. It will sync when you are online.'); setTimeout(() => m._close(), 900); } else say('Could not remove. Try again.', true); });
   }
   function avOpen() { avBuild(); $('avM')._open(); }
+  window.__denAvOpen = avOpen;
   try { if (acct && acct.user) acAvatarPaint(); } catch (e) { /* painted on the next profile refresh */ }
   /* ---- Strip Messages (owner only): list every message on the home banner, one tap to delete. The server answers 404 to anybody who is not the verified owner. ---- */
   const ownStripIc = { note: '\u2728', birthday: '\uD83C\uDF82', love: '\uD83D\uDC8C', shout: '\uD83D\uDCE3' };
@@ -14303,6 +14323,8 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
       $('dpKey').value = ''; msg.textContent = ''; DP.mode = 'base'; plusRefresh(); toast('Den+ is on. Everything is unlocked.');
     });
   }
+  const inStudio = () => document.documentElement.classList.contains('den-studio');
+  const layMax = () => (inStudio() && isPlus() ? Infinity : LAY.MAX);
   const tplFull = (items) => !isPlus() && (items ? items.length : customCount()) >= PLUS.freeTemplates;
   const tplFullMsg = () => { toast(`Free accounts can keep ${PLUS.freeTemplates} templates in total. Get Den+ for unlimited.`); openDenPlus({ feature: 'Unlimited templates' }); };
 
@@ -15049,7 +15071,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     if ($('layoutsView') && !$('layoutsView').hidden && acct.user) renderLayouts();
     if (state.screen === 'edit') { layoutTemplateVisibility(); updateTplGuide(); }
   }
-  function updateLayBadge() { const b = $('acLayBadge'); if (b) b.textContent = `${CONFIG.layouts.filter((l) => l.custom && l.saved).length}/${LAY.MAX}`; }
+  function updateLayBadge() { const b = $('acLayBadge'); if (b) b.textContent = `${CONFIG.layouts.filter((l) => l.custom && l.saved).length}/${layMax() === Infinity ? '\u221e' : LAY.MAX}`; }
 
   async function deleteLayout(id) {
     if (state.layoutId === id && state.photos.some(Boolean)) return toast('This layout is in use right now. Start over first, then delete it.');
@@ -15876,7 +15898,12 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     $('edMenuDup').addEventListener('click', () => edDuplicate(+$('edMenu').dataset.i));
     $('edMenuDel').addEventListener('click', () => edDelete(+$('edMenu').dataset.i));
     const tcv = document.createElement('canvas'); tcv.id = 'edTplCv'; tcv.className = 'ed-tplcv'; tcv.hidden = true; tcv.setAttribute('aria-hidden', 'true'); st.insertBefore(tcv, st.firstChild);
-    $('edTplUp').addEventListener('click', () => $('edTplFile').click());
+    const edBlocked = () => { const old = ED.editId && CONFIG.layouts.find((l) => l.id === ED.editId); return inStudio() && !(old && old.tplId) && tplFull(); };   // replacing this layout's own template never counts twice
+    $('edTplUp').addEventListener('click', () => { if (edBlocked()) return tplFullMsg(); $('edTplFile').click(); });
+    { const b = document.createElement('button'); b.type = 'button'; b.id = 'edPlus'; b.className = 'btn'; b.hidden = true; $('edTplUp').closest('.ed-tools').after(b);
+      b.addEventListener('click', () => openDenPlus({ feature: 'Unlimited templates' }));
+      setInterval(() => { if ($('layoutDlg').hidden) return; const show = inStudio() && !isPlus(); if (b.hidden === show) b.hidden = !show; if (!show) return;
+        const t = `Den+ \u00b7 ${Math.min(customCount(), PLUS.freeTemplates)} of ${PLUS.freeTemplates} free templates used \u00b7 Upgrade`; if (b.textContent !== t) b.textContent = t; }, 500); }
     $('edTplFile').addEventListener('change', async (e) => { const fs = [].slice.call(e.target.files || []); e.target.value = ''; for (let k = 0; k < fs.length; k++) await edSetTemplate(fs[k], { k: k + 1, n: fs.length }); });   // v615: several files are handled one after another, each with its own prompt
     $('edTplRm').addEventListener('click', edTplRemove); $('edTplWin').addEventListener('click', edTplFromWindows); $('edTplMatch').addEventListener('click', edTplMatch);
     $('edOpRange').addEventListener('input', (e) => { ED.tplOp = Math.max(0.05, Math.min(1, Number(e.target.value) / 100)); edTplApply(); });
@@ -16136,8 +16163,9 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
   async function ldSave() {
     if (ED.tplEdit) return edTplEditSave();
     if (!ED.frames.length) return;
+    if (inStudio() && ED.tpl && ED.tpl.changed && tplFull() && !(ED.editId && (CONFIG.layouts.find((l) => l.id === ED.editId) || {}).tplId)) return tplFullMsg();
     const editing = ED.editId, old = editing ? CONFIG.layouts.find((l) => l.id === editing) : null;
-    if (!editing && acct.user && CONFIG.layouts.filter((l) => l.custom && l.saved).length >= LAY.MAX) return msgEl('ldMsg', `You can keep up to ${LAY.MAX} custom layouts. Delete one first.`, true);
+    if (!editing && acct.user && CONFIG.layouts.filter((l) => l.custom && l.saved).length >= layMax()) return msgEl('ldMsg', `You can keep up to ${LAY.MAX} custom layouts. Delete one first.`, true);
     if (editing && state.layoutId === editing && state.photos.some(Boolean)) return msgEl('ldMsg', 'This layout is in use right now. Start over first, then edit it.', true);
     const id = editing || 'u' + Date.now() + Math.random().toString(36).slice(2, 5);
     prCommit(id);
@@ -16321,7 +16349,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
   function renderLayouts() {
     const list = $('lyList'); list.textContent = '';
     const items = CONFIG.layouts.filter((l) => l.custom && l.saved);
-    $('lyCount').textContent = `${items.length}/${LAY.MAX} layouts`; $('lyEmpty').hidden = items.length > 0; $('lyCreate').disabled = items.length >= LAY.MAX; updateLayBadge();
+    $('lyCount').textContent = layMax() === Infinity ? `${items.length} layouts · unlimited` : `${items.length}/${LAY.MAX} layouts`; $('lyEmpty').hidden = items.length > 0; $('lyCreate').disabled = items.length >= layMax(); updateLayBadge();
     items.forEach((l) => {
       const row = document.createElement('div'); row.className = 'ly-row';
       row.innerHTML = `<div class="ly-mini">${miniStrip(l)}</div><div class="ly-info"><b>${esc(l.name || `${fmtN(l.widthIn)}x${fmtN(l.heightIn)} in`)}</b><span>${fmtN(l.widthIn)} × ${fmtN(l.heightIn)} in · ${fmtN(l.widthIn * 2.54)} × ${fmtN(l.heightIn * 2.54)} cm</span><span>${l.count} frame${l.count > 1 ? 's' : ''} · ${CONFIG.templates.filter((t) => t.custom && t.layoutKey === l.id).length} template(s)</span></div>`;
@@ -16814,7 +16842,10 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
       save(); await hydrate(); try { render(); } catch (e) { /* editor closed */ } return true;
     },
     paint: (stage) => paint(stage, false),
-    welcome: () => openEditor(), templates: () => pkOpen(), launch: () => launch()
+    welcome: () => openEditor(), templates: () => pkOpen(), launch: () => launch(),
+    /* v659: Template catalog (/studio) tap = add / remove one template for the active event, the same ev.pick the picker uses */
+    picked: (id) => { try { return new Set(pkTpls(pkOpts())).has(id); } catch (e) { return false; } },
+    pickToggle: (id) => { try { const o = pkOpts(), set = new Set(pkTpls(o)); if (!o.templates.some((t) => t.id === id)) return null; if (set.has(id)) set.delete(id); else set.add(id); pkCommit(o, set, pkIdOn(o)); return set.has(id); } catch (e) { return null; } }
   };
   window.__denWelcomeMedia = {
     all: (who) => mqueue.then(() => mreq('readonly', (st) => st.index('owner').getAll(IDBKeyRange.only(String(who || owner()).toLowerCase())))).then((a) => a || []).catch(() => []),
@@ -17170,10 +17201,27 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
   function pkMsg(t) { const m = $('evPkMsg'); if (m) m.textContent = t || ''; }
   function pkRender() {
     const o = pkOpts(), ts = new Set(pkTpls(o)), q = PK.q.trim().toLowerCase(), hasId = o.layouts.some((l) => l.id === 'idcard');
-    const pill = (id, label, on, tag) => '<label class="evpk-pill"><input type="checkbox" data-t="' + pkEsc(id) + '"' + (on ? ' checked' : '') + '><span>' + pkEsc(label) + (tag || '') + '</span></label>';
+    const COLS = ['#f9c5d1', '#a8c5e0', '#f7e3a1', '#bfe3c8', '#d8c7f0', '#ffb38a', '#9fd8b4', '#7fb7e8'];
+    const slots = (n) => { n = Math.max(1, Math.min(8, n || 4)); let s = '<span class="evpk-sl n' + n + '" aria-hidden="true">'; for (let i = 0; i < n; i++) s += '<i style="background:' + COLS[i % COLS.length] + '">' + (i + 1) + '</i>'; return s + '</span>'; };
+    const pill = (id, label, on, tag, n, lid) => '<label class="evpk-pill"><input type="checkbox" data-t="' + pkEsc(id) + '"' + (on ? ' checked' : '') + '><span class="evpk-c"><span class="evpk-th" data-t="' + pkEsc(id) + '" data-l="' + pkEsc(lid || '') + '">' + slots(n) + '</span><span class="evpk-n"><b>' + pkEsc(label) + '</b>' + (tag || '') + '</span><span class="evpk-ck" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg></span></span></label>';
+    const lcount = (t) => { const l = o.layouts.filter((x) => t.fits && t.fits.indexOf(x.id) >= 0)[0]; return l && l.count; }, lid0 = (t) => (t.fits && t.fits[0]) || '';
     const list = o.templates.filter((t) => !q || pkNoSize(t.label).toLowerCase().indexOf(q) >= 0);
-    const html = (hasId && (!q || 'student id card'.indexOf(q) >= 0) ? pill('idcard', 'Student ID Card', pkIdOn(o), ' <em>new</em>') : '') + list.map((t) => pill(t.id, pkNoSize(t.label) || t.label, ts.has(t.id), t.custom ? ' <em>yours</em>' : t.community ? ' <em>community</em>' : '')).join('');
+    const html = (hasId && (!q || 'student id card'.indexOf(q) >= 0) ? pill('idcard', 'Student ID Card', pkIdOn(o), ' <em>new</em>', 1, '') : '') + list.map((t) => pill(t.id, pkNoSize(t.label) || t.label, ts.has(t.id), t.custom ? ' <em>yours</em>' : t.community ? ' <em>community</em>' : '', lcount(t), lid0(t))).join('');
     $('evPkT').innerHTML = html || '<p class="evpk-empty">No templates match.</p>';
+    pkThumbs();
+  }
+  /* real mini previews: painted a few at a time (never blocks a tap); the numbered-slot diagram stays if a template cannot be drawn yet */
+  const PKC = {};
+  function pkThumbs() {
+    const root = $('evPkT'); if (!root) return; const A = window.__denApp, tok = (PK.tok = (PK.tok || 0) + 1);
+    if (!A || !A.tplThumb || ['edit', 'capture', 'result'].indexOf(document.body.dataset.screen) >= 0) return;
+    const todo = [].slice.call(root.querySelectorAll('.evpk-th[data-l]')).filter((n) => n.dataset.l && n.dataset.t !== 'idcard');
+    const paint = (n) => {
+      const id = n.dataset.t, key = id + '|' + n.dataset.l; let c = PKC[key];
+      if (!c) { c = document.createElement('canvas'); c.setAttribute('aria-hidden', 'true'); try { A.tplThumb(c, n.dataset.l, id, 1); } catch (e) { return; } if (!(c.width > 8 && c.height > 8)) return; PKC[key] = c; }
+      const k = document.createElement('canvas'); k.width = c.width; k.height = c.height; k.getContext('2d').drawImage(c, 0, 0); k.className = 'evpk-cv' + (c.width / c.height < 0.75 ? ' tall' : ''); n.textContent = ''; n.appendChild(k);
+    };
+    requestAnimationFrame(function step() { if (tok !== PK.tok || $('evPkM').hidden) return; const t0 = performance.now(); while (todo.length && performance.now() - t0 < 6) paint(todo.shift()); if (todo.length) requestAnimationFrame(step); });
   }
   function pkBuild() {
     if (PK.built) return; PK.built = true;
@@ -29393,7 +29441,7 @@ html[data-navy] #evModal .ev-sw input[type="checkbox"]:checked{background:#2f7fc
    so nothing ever fires twice. Typing fields, switches, file pickers and sliders are left to the browser. No cookies, tokens, storage or network. */
 (function () {
   'use strict';
-  var SEL = '#evModal button, #evModal summary, #wsEd button, #pinGate button, #qrModal button, #enterBtn, #evScreen, .ev-cd, .ev-cm, .ev-ag-row, .ev-tip-x, .ev-tip-use, .ev-pk button, #evPk button, #screen-landing button:not(.wh-curt), #screen-edit button, #screen-edit .swatch, #screen-edit .tpl, #acctPanel button, .modal button, [role="dialog"] button, .btn, .tool, .acct-item, .chip, .bgr-b, .tp-go, .tip-btn';
+  var SEL = '#stuKiosk button, #stuSheet button, #stuPanel button, #stuLock button, #denHub button, #deskBar button, #deskMenu button, #stl button, #hostMenu button, #fbStudio button, #layoutDlg button, #evModal button, #evModal summary, #wsEd button, #pinGate button, #qrModal button, #enterBtn, #evScreen, .ev-cd, .ev-cm, .ev-ag-row, .ev-tip-x, .ev-tip-use, .ev-pk button, #evPk button, #screen-landing button:not(.wh-curt), #screen-edit button, #screen-edit .swatch, #screen-edit .tpl, #acctPanel button, .modal button, [role="dialog"] button, .btn, .tool, .acct-item, .chip, .bgr-b, .tp-go, .tip-btn';
   var d = null, lastClick = 0, fired = new WeakMap();
   function pick(e) { var t = e.target; if (!t || !t.closest) return null; var b = t.closest(SEL); if (!b || b.disabled || b.hidden) return null; return b; }
   window.addEventListener('click', function (e) {
@@ -32519,13 +32567,12 @@ html body #screen-capture#screen-capture.cam-full #fvHint:empty{display:none}
   var b = document.getElementById('proceedBtn'), tr = document.getElementById('layoutChoices'); if (!b || !tr) return;
   function sync() {
     try {
-      if (!tr.clientWidth || !tr.children.length) return;
+      if (window.__denSelCard || !tr.clientWidth || !tr.children.length) return;
       var mid = tr.scrollLeft + tr.clientWidth / 2, best = null, bd = 1e9, cs = tr.children, i, d;
       for (i = 0; i < cs.length; i++) { d = Math.abs(cs[i].offsetLeft + cs[i].offsetWidth / 2 - mid); if (d < bd) { bd = d; best = cs[i]; } }
       var inp = best && best.querySelector('input[name="layout"]'); if (inp && !inp.checked) inp.checked = true;
     } catch (e) { /* the ticked card is used as before */ }
   }
-  b.addEventListener('click', sync, true);
 })();
 </script>
 <style id="den-p145-css">@media screen{#layoutChoices .choice,#layoutChoices .choice-card,#lcCnt .lc-arr,#proceedBtn,#surpriseBtn,#screen-capture button,#screen-edit button{pointer-events:auto;touch-action:manipulation}}</style>
@@ -32548,12 +32595,24 @@ html body #screen-capture#screen-capture.cam-full #fvHint:empty{display:none}
     if (r && !r.checked) { r.checked = true; try { tr.dispatchEvent(new Event('change')); } catch (e) { /* the pick is still ticked */ } }   // target = the strip itself: remembers the pick, never re-scrolls
     return r;
   }
-  function settle() { clearTimeout(T); T = setTimeout(function () { var L = LCx(); if (window.__denSpinning && window.__denSpinning()) { settle(); return; } if (lock || L.down || !tr.clientWidth) return; tick(mid()); }, 140); }
+  function settle() { if (window.__denSelCard) return; clearTimeout(T); T = setTimeout(function () { var L = LCx(); if (window.__denSpinning && window.__denSpinning()) { settle(); return; } if (lock || L.down || !tr.clientWidth) return; tick(selCard() || mid()); }, 140); }
+  /* v667: the card a person TAPPED is the choice (found again by its own layout + template id). Only a swipe / wheel / arrow hands the choice back to the middle card. */
+  var sel = null, swiped = false, px = 0, py = 0;
+  function selCard() { if (!sel) return null; var cs = tr.children, i, r; for (i = 0; i < cs.length; i++) { r = cs[i].querySelector('input[name="layout"]'); if (r && r.value === sel.lid && (r.getAttribute('data-t') || '') === sel.tid) return cs[i]; } return null; }
+  function moved() { sel = null; swiped = true; }
+  function down(e) { var t = e.touches ? e.touches[0] : e; px = t.clientX; py = t.clientY; }
+  function drag(e) { if (!e.touches && !e.buttons) return; var t = e.touches ? e.touches[0] : e; if (Math.abs(t.clientX - px) > 10 || Math.abs(t.clientY - py) > 10) moved(); }
+  tr.addEventListener('touchstart', down, { passive: true }); tr.addEventListener('mousedown', down);
+  tr.addEventListener('touchmove', drag, { passive: true }); tr.addEventListener('mousemove', drag);
+  tr.addEventListener('wheel', moved, { passive: true });
+  tr.addEventListener('click', function (e) { var c = e.target.closest && e.target.closest('.choice'), r = c && c.querySelector('input[name="layout"]'); if (!r || !e.isTrusted || Math.abs(e.clientX - px) > 10 && e.clientX) return; sel = { lid: r.value, tid: r.getAttribute('data-t') || '' }; swiped = false; tick(c); }, true);
+  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('#lcCnt .lc-arr')) moved(); else if (e.target.closest && e.target.closest('#surpriseBtn')) { sel = null; swiped = false; } }, true);
+  document.addEventListener('keydown', function (e) { if (/^Arrow(Left|Right)$/.test(e.key) && document.body.dataset.screen === 'setup') moved(); }, true);
   tr.addEventListener('scroll', settle, { passive: true }); tr.addEventListener('scrollend', settle, { passive: true });
   function state() { var A = window.__denApp; return A && A.state; }
   function lockNow() {
     try { tr.scrollTo({ left: tr.scrollLeft, behavior: 'instant' }); } catch (e) { /* no glide to stop */ }
-    var r = tick(mid()) || tr.querySelector('input[name="layout"]:checked'); if (!r) return;
+    var ck = tr.querySelector('input[name="layout"]:checked'), r = tick((window.__denSelCard && window.__denSelCard()) || selCard() || mid()); if (!r) return;
     var card = r.closest('.choice'), m = /(\d+)\s*Photo/i.exec((card && card.textContent) || '');
     lock = { lid: r.value, tid: r.getAttribute('data-t') || '', n: m ? +m[1] : 0 }; fixed = 0;
     try { var A0 = window.__denApp, cn = A0 && A0.layoutCount ? A0.layoutCount(r.value) : 0; if (cn) lock.n = cn; } catch (e) { /* the card text count is used */ }
@@ -32574,7 +32633,7 @@ html body #screen-capture#screen-capture.cam-full #fvHint:empty{display:none}
   var b = document.getElementById('proceedBtn');
   if (b) b.addEventListener('click', lockNow, true);
   form.addEventListener('submit', function () { if (!lock) lockNow(); }, true);
-  try { new MutationObserver(function () { if (document.body.dataset.screen === 'setup') { lock = null; fixed = 0; clearTimeout(W); } }).observe(document.body, { attributes: true, attributeFilter: ['data-screen'] }); } catch (e) { /* optional */ }
+  try { new MutationObserver(function () { if (document.body.dataset.screen === 'setup') { lock = null; fixed = 0; sel = null; swiped = false; clearTimeout(W); } }).observe(document.body, { attributes: true, attributeFilter: ['data-screen'] }); } catch (e) { /* optional */ }
 })();
 </script>
 <style id="den-p543-capture-hit">
@@ -34528,23 +34587,28 @@ html body #stuPanel button.x{margin:0;min-width:48px}
 <script id="den-studio">
 (function () {
   if (!document.documentElement.classList.contains('den-studio')) return;
-  var $ = function (id) { return document.getElementById(id); }, chip, panel, web = !document.documentElement.classList.contains('den-studio-tauri');
-  function user() { var u = $('acctUser'); return u && !u.hidden ? { name: ($('acNm') || {}).textContent || '', email: ($('acEm') || {}).textContent || '', av: ($('acAvatar') || {}).innerHTML || 'D', plus: !!$('acPlusBadge') && !$('acPlusBadge').hidden } : null; }
+  var $ = function (id) { return document.getElementById(id); }, chip, panel, lastKey = '', web = !document.documentElement.classList.contains('den-studio-tauri');
+  function user() { var u = $('acctUser'); return u && !u.hidden ? { name: ($('acNm') || {}).textContent || '', email: ($('acEm') || {}).textContent || '', av: avMarkup(), plus: !!$('acPlusBadge') && !$('acPlusBadge').hidden } : null; }
+  var CAM = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
+  function avMarkup() { var a = $('acAvatar'); if (!a) return '<span class="avi">D</span>'; var i = a.querySelector('.av-i'), im = a.querySelector('.av-img'); return '<span class="avi">' + esc(i ? i.textContent : (a.textContent || 'D').trim().charAt(0) || 'D') + '</span>' + (im && im.getAttribute('src') ? '<img alt="" draggable="false" referrerpolicy="no-referrer" src="' + esc(im.getAttribute('src')) + '">' : ''); }
+  function editAv() { if (window.__denAvOpen) window.__denAvOpen(); }
   function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function fill() {
     var u = user(); if (!chip) return;
     chip.hidden = !u; if (!u) { panel.hidden = true; return; }
-    chip.innerHTML = '<span class="av">' + u.av + '</span><span class="tx"><b>' + esc(u.name || 'Operator') + '</b><small>' + esc(u.email) + '</small></span>';
+    var key = JSON.stringify([u.name, u.email, u.av, u.plus]); if (key === lastKey && chip.firstChild) return; lastKey = key;
+    chip.innerHTML = '<span class="avw"><span class="av">' + u.av + '</span><span class="avedit" role="button" tabindex="0" aria-label="Change profile photo">' + CAM + '</span></span><span class="tx"><b>' + esc(u.name || 'Operator') + '</b><small>' + esc(u.email) + '</small></span>';
     if (!panel.hidden) render(u);
   }
   function render(u) {
     panel.innerHTML = '<div class="hd"><h2>Account &amp; Billing</h2><button type="button" class="x" id="stuClose" aria-label="Close">&times;</button></div>' +
-      '<section aria-label="Profile"><h3>Profile</h3><div class="prof"><span class="av">' + u.av + '</span><div><p><b>' + esc(u.name || 'Operator') + '</b></p><p>' + esc(u.email) + '</p></div></div></section>' +
+      '<section aria-label="Profile"><h3>Profile</h3><div class="prof"><span class="avw"><span class="av">' + u.av + '</span><span class="avedit" role="button" tabindex="0" aria-label="Change profile photo">' + CAM + '</span></span><div><p><b>' + esc(u.name || 'Operator') + '</b></p><p>' + esc(u.email) + '</p><div class="btns"><button type="button" class="chg" id="stuAvChg">Change photo</button></div></div></div></section>' +
       '<section aria-label="Den+ subscription"><h3>Den+ subscription &amp; payment</h3><p><span class="st ' + (u.plus ? 'on' : 'off') + '">' + (u.plus ? 'Den+ active' : 'Free plan') + '</span></p>' +
       '<ul><li>Unlimited template uploads ' + (u.plus ? '(included)' : '(with Den+)') + '</li><li>Custom themes, frames and event tools</li></ul>' +
       '<button type="button" id="stuPlus">' + (u.plus ? 'Manage Den+ &amp; payment method' : 'Get Den+ &amp; add payment method') + '</button></section>' +
       '<section aria-label="Session"><h3>Session</h3><p>Signed in on this device. You stay signed in until you log out.</p><button type="button" class="out" id="stuOut">Log out</button></section>';
     $('stuClose').onclick = function () { panel.hidden = true; };
+    $('stuAvChg').onclick = editAv; Array.prototype.forEach.call(panel.querySelectorAll('.avedit'), function (b) { b.onclick = function (e) { e.stopPropagation(); editAv(); }; });
     $('stuPlus').onclick = function () { panel.hidden = true; var a = $('acAvatar'); if (a) a.click(); };
     $('stuOut').onclick = function () { panel.hidden = true; var o = $('acLogout'); if (o) o.click(); };
   }
@@ -34553,7 +34617,8 @@ html body #stuPanel button.x{margin:0;min-width:48px}
     chip = document.createElement('div'); chip.id = 'stuChip'; chip.setAttribute('role', 'button'); chip.tabIndex = 0; chip.setAttribute('aria-label', 'Account and billing'); chip.hidden = true;
     panel = document.createElement('div'); panel.id = 'stuPanel'; panel.hidden = true; panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-modal', 'true'); panel.setAttribute('aria-label', 'Account and billing');
     var open = function () { var u = user(); if (!u) return; render(u); panel.hidden = false; };
-    chip.addEventListener('click', open); chip.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+    chip.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('.avedit')) { e.stopPropagation(); editAv(); return; } open(); });
+    chip.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (e.target.closest && e.target.closest('.avedit')) editAv(); else open(); } });
     bar.insertBefore(chip, bar.firstChild); document.body.appendChild(panel);
   }
   /* Google sign-in in the Studio web app / PWA / APK returns to /studio (not the consumer Home page) */
@@ -34670,7 +34735,7 @@ html.den-studio #stuKioskBtn{display:flex;align-items:center;min-height:48px;pad
       return btn('stu-card', '<b>' + esc(TXT[id]) + '</b><span>' + esc(desc) + '</span>', function () { click(id); if (pa) paint(); else cover(); });
     }
     function card(id) { var c = CARDS.filter(function (x) { return x.id === id; })[0]; return btn('stu-card', '<b>' + esc(c.t) + '</b>' + (c.strong ? '<strong>' + esc(c.strong()) + '</strong>' : '') + '<span>' + esc(c.s()) + '</span>', function () { openCard(c); cover(); }); }
-    [['Event', ['menuEventName', 'menuWelcome', 'menuSessionCode', '@launch']],
+    [['Event', ['menuEventName', 'menuWelcome', 'menuSessionCode']],
      ['Design', ['@frames', '@creator', '@layouts', 'menuTheme']],
      ['Camera & booth', ['menuCamera', '@timer', '@display']],
      ['Printing & photos', ['menuPrint', 'menuPrintAnim', 'menuPhotos']],
@@ -34706,14 +34771,40 @@ html.den-studio #stuKioskBtn{display:flex;align-items:center;min-height:48px;pad
     var id = c.id;
     if (id === 'bg') return click('menuWelcome'); if (id === 'camera') return click('menuCamera'); if (id === 'delivery') return click('menuPhotos'); if (id === 'frames') return click('fbOpen');
     if (id === 'creator') return click('menuLayouts');
+    var pop = /^(timer|display|security)$/.test(id); sheet.classList.toggle('pop', pop); sheet.onclick = pop ? function (ev) { if (ev.target === sheet) $('stuX').click(); } : null;
     shell(c.t, function (bd) {
       var cat = window.__denApp && window.__denApp.catalog ? window.__denApp.catalog() : { templates: [], layouts: [] };
       if (id === 'layouts') {
-        var items = cat.templates.map(function (t) { return { n: t.label || t.id, k: t.community ? 'User upload' : t.custom ? 'Created' : 'Default' }; })
-          .concat(cat.layouts.filter(function (l) { return l.custom; }).map(function (l) { return { n: l.name || l.label || l.id, k: 'Created' }; }));
-        var find = document.createElement('input'); find.type = 'search'; find.placeholder = 'Search ' + items.length + ' templates'; find.setAttribute('aria-label', 'Search templates');
-        var list = document.createElement('div');
-        var draw = function () { var q = find.value.toLowerCase(); list.innerHTML = items.filter(function (x) { return String(x.n).toLowerCase().indexOf(q) > -1; }).map(function (x) { return '<p><b>' + esc(x.n) + '</b><br><small>' + x.k + '</small></p>'; }).join('') || '<p>No templates match.</p>'; };
+        var eo = window.__denApp && window.__denApp.evOptions ? window.__denApp.evOptions() : { layouts: [], templates: [] }, hubA = window.__denHubApi || {}, lcount = function (t) { var l = eo.layouts.filter(function (x) { return (t.fits || []).indexOf(x.id) >= 0; })[0]; return l && l.count ? l.count : 0; };
+        var items = eo.templates.map(function (t) { return { id: t.id, n: String(t.label || t.id).replace(/\s*[\u00b7\-\u2013(]?\s*\b\d+(?:\.\d+)?\s*[x\u00d7]\s*\d+(?:\.\d+)?\b(?:\s*in\b)?\)?/gi, '').replace(/\s+/g, ' ').trim() || t.label, k: t.community ? 'Uploaded' : t.custom ? 'Custom' : 'Default', cnt: lcount(t), lid: (t.fits || [])[0] || '', pk: true }; })
+          .concat(cat.layouts.filter(function (l) { return l.custom; }).map(function (l) { return { id: l.id, n: l.name || l.label || l.id, k: 'Custom', cnt: l.count || 0, lid: '', pk: false, lay: true }; }));
+        var find = document.createElement('input'); find.type = 'search'; find.placeholder = 'Search ' + items.length + ' templates'; find.setAttribute('aria-label', 'Search templates'); find.className = 'cat-q';
+        var list = document.createElement('div'); list.className = 'cat-list'; list.setAttribute('role', 'list');
+        var COLS = ['#f9c5d1', '#a8c5e0', '#f7e3a1', '#bfe3c8', '#d8c7f0', '#ffb38a', '#9fd8b4', '#7fb7e8'];
+        var slots = function (n) { n = Math.max(1, Math.min(8, n || 4)); var h = '<span class="cat-sl n' + n + '" aria-hidden="true">'; for (var i = 0; i < n; i++) h += '<i style="background:' + COLS[i % COLS.length] + '">' + (i + 1) + '</i>'; return h + '</span>'; };
+        var cache = window.__stuCatCache = window.__stuCatCache || {}, io = null, queue = [], busy = 0;
+        var paintOne = function (th) {
+          var key = th.dataset.t + '|' + th.dataset.l, c = cache[key], A = window.__denApp;
+          if (!c) { if (!A || !A.tplThumb) return; c = document.createElement('canvas'); c.setAttribute('aria-hidden', 'true'); try { A.tplThumb(c, th.dataset.l, th.dataset.t, 1); } catch (e) { return; } if (!(c.width > 8 && c.height > 8)) return; cache[key] = c; }
+          var k = document.createElement('canvas'); k.width = c.width; k.height = c.height; k.getContext('2d').drawImage(c, 0, 0); k.className = 'cat-cv' + (c.width / c.height < 0.75 ? ' tall' : ''); th.textContent = ''; th.appendChild(k);
+        };
+        var pump = function () { if (busy) return; busy = 1; (function step() { var t0 = performance.now(); while (queue.length && performance.now() - t0 < 6) { var th = queue.shift(); if (th.isConnected) paintOne(th); } if (queue.length) requestAnimationFrame(step); else busy = 0; })(); };
+        var watch = function (th) { if (!io) { queue.push(th); pump(); } else io.observe(th); };
+        var draw = function () {
+          var q = find.value.toLowerCase(); queue.length = 0; if (io) io.disconnect();
+          if ('IntersectionObserver' in window) io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { io.unobserve(e.target); queue.push(e.target); } }); pump(); }, { root: $('stuBd'), rootMargin: '200px' }); else io = null;
+          var rows = items.filter(function (x) { return String(x.n).toLowerCase().indexOf(q) > -1; });
+          list.textContent = '';
+          if (!rows.length) { var em = document.createElement('p'); em.className = 'cat-empty'; em.textContent = 'No templates match.'; list.appendChild(em); return; }
+          rows.forEach(function (x) {
+            var r = document.createElement('button'); r.type = 'button'; r.className = 'cat-row'; r.setAttribute('role', 'listitem');
+            var on = x.pk && hubA.picked ? !!hubA.picked(x.id) : false;
+            r.setAttribute('aria-pressed', String(on)); if (!x.pk) r.disabled = true;
+            r.innerHTML = '<span class="cat-th" data-t="' + esc(x.id) + '" data-l="' + esc(x.lid) + '">' + slots(x.cnt) + '</span><span class="cat-n"><b>' + esc(x.n) + '</b><span class="cat-m"><em class="cat-b ' + x.k.toLowerCase() + '">' + x.k + '</em>' + (x.cnt ? '<small>' + x.cnt + (x.cnt === 1 ? ' photo' : ' photos') + '</small>' : '') + '</span></span><span class="cat-ck" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg></span><span class="cat-st">' + (x.pk ? (on ? 'In event' : 'Add') : 'Layout') + '</span>';
+            if (x.pk) r.onclick = function () { var v = hubA.pickToggle ? hubA.pickToggle(x.id) : null; if (v === null) { toast('Could not change this event right now.'); return; } r.setAttribute('aria-pressed', String(v)); r.querySelector('.cat-st').textContent = v ? 'In event' : 'Add'; };
+            list.appendChild(r); if (x.pk && x.lid) watch(r.firstChild);
+          });
+        };
         find.oninput = draw; bd.append(find, list); draw();
       } else if (id === 'launch') {
         var a = document.createElement('div'); a.className = 'acts';
@@ -34742,9 +34833,10 @@ html.den-studio #stuKioskBtn{display:flex;align-items:center;min-height:48px;pad
         bd.appendChild(btn('stu-btn', 'Open Print Setup', function () { click('menuPrint'); })).style.marginTop = '14px';
       } else if (id === 'display') {
         select(bd, 'Orientation', 'orient', [['auto', 'Auto'], ['landscape', 'Landscape'], ['portrait', 'Portrait']]);
-        var a3 = document.createElement('div'); a3.className = 'acts'; a3.append(btn('stu-btn', 'Enter kiosk fullscreen', function () { var e = document.documentElement; (e.requestFullscreen || e.webkitRequestFullscreen || function () { toast('Fullscreen is not available here.'); }).call(e); }), btn('stu-btn ghost', 'Exit fullscreen', function () { if (document.fullscreenElement) document.exitFullscreen(); })); bd.appendChild(a3);
+        var fr = document.createElement('label'); fr.className = 'row'; fr.innerHTML = '<input type="checkbox"><span>Kiosk fullscreen</span>'; var fc = fr.firstChild; fc.checked = !!(document.fullscreenElement || document.webkitFullscreenElement); fc.onchange = function () { var d = document, e = d.documentElement, f = fc.checked ? (e.requestFullscreen || e.webkitRequestFullscreen) : (d.exitFullscreen || d.webkitExitFullscreen), r = f && f.call(fc.checked ? e : d); if (r && r.catch) r.catch(function () { fc.checked = !fc.checked; }); if (!f) fc.checked = false; }; bd.appendChild(fr); 
       } else if (id === 'timer') {
-        select(bd, 'Delay before each photo', 'delay', [[1, '1 second'], [2, '2 seconds'], [3, '3 seconds'], [4, '4 seconds'], [5, '5 seconds']]);
+        var dl = document.createElement('label'); dl.textContent = 'Delay before each photo'; var seg = document.createElement('div'); seg.className = 'seg'; [1, 2, 3, 4, 5].forEach(function (v) { var b = btn('stu-btn ghost', v + 's', function () { chg('delay', v); [].forEach.call(seg.children, function (x) { x.setAttribute('aria-pressed', String(x === b)); }); }); b.setAttribute('aria-pressed', String(+D.delay === v)); seg.appendChild(b); }); bd.append(dl, seg);
+        var ea = $('camsEach'); if (ea) { var er = document.createElement('label'); er.className = 'row'; er.innerHTML = '<input type="checkbox"><span>Display each photo</span>'; var ec = er.firstChild; ec.checked = +ea.value > 0; ec.onchange = function () { var prev = 1; try { if (!ec.checked) localStorage.setItem('den.each.prev', ea.value); else prev = +localStorage.getItem('den.each.prev') || 1; } catch (x) { /* default */ } ea.value = ec.checked ? prev : 0; ea.dispatchEvent(new Event('input', { bubbles: true })); ea.dispatchEvent(new Event('change', { bubbles: true })); }; bd.appendChild(er); }
       } else if (id === 'pricing') {
         num(bd, 'Price per session (\u20B1)', 'price', 0, 100000); num(bd, 'Price per extra print (\u20B1)', 'priceExtra', 0, 100000);
         num(bd, 'Standard booth tier (\u20B1)', 'tierStd', 0, 100000); num(bd, 'Premium booth tier (\u20B1)', 'tierPrem', 0, 100000);
@@ -34832,6 +34924,15 @@ html:root:root body #stl .p button:not(.end):not(.pend):not(#xw1):not(#xw2):not(
 html:root:root body #stl .p :is(button.end,button.pend):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){color:#8C1D18!important;-webkit-text-fill-color:#8C1D18!important;background:#FDECEC!important;border:2px solid #B3261E!important}
 html:root:root body #stl .p button:hover:not(.end):not(.pend):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){background:#EAF1F7!important}
 html:root:root body #stl .p button:active:not(.end):not(.pend):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){background:#DCE7F2!important}
+/* v655: ONE menu on the launched event screen (the top sheet). The old right-hand host menu, the original X blob and the two blank bottom-right pills are gone. */
+html.den-studio body.ev-live :is(#hostMenu,#evExit,#stl .c):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){display:none!important;visibility:hidden!important;pointer-events:none!important}
+html body #stl{--stl-top:max(34px,calc(env(safe-area-inset-top,0px) + 14px));--stl-side:max(16px,env(safe-area-inset-left,0px))}
+html body #stl :is(.x,.r){position:fixed;top:var(--stl-top);width:48px;height:48px;min-height:48px;min-width:48px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;background:#FFFFFF;border:1px solid #C6D4E1;box-shadow:0 4px 14px rgba(6,43,77,.28);pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:pointer;font:600 22px/1 system-ui,sans-serif}
+html body #stl .r{right:max(16px,env(safe-area-inset-right,0px));left:auto}
+html body #stl .x{left:var(--stl-side);right:auto;z-index:2}
+html body #stl .p{padding-top:var(--stl-top)}
+html:root:root body #stl .x:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){color:#062B4D!important;-webkit-text-fill-color:#062B4D!important;background:#FFFFFF!important}
+html body #stl .p .ph{padding-right:68px}
 </style>
 <script id="stl-js">(function(){
 if(!(/^\/studio/.test(location.pathname)||/app=studio/.test(location.search)||window.__TAURI__||window.__TAURI_INTERNALS__))return;
@@ -34865,18 +34966,7 @@ if(!cam){cam=document.createElement('video');cam.id='stlCam';cam.className='m';c
 busy=true;navigator.mediaDevices.getUserMedia({video:{facingMode:'user'}}).then(function(m){busy=false;stream=m;cam.srcObject=m;cam.hidden=false;sync()}).catch(function(){busy=false;want=false;q('.on').textContent='Camera on'})}
 document.body.appendChild(root);if($('evScreen'))new MutationObserver(sync).observe($('evScreen'),{attributes:true,attributeFilter:['hidden']});setInterval(sync,500);sync();
 })();</script>
-<script id="stu-tap">(function(){
-if(!(/^\/studio/.test(location.pathname)||/app=studio/.test(location.search)||window.__TAURI__||window.__TAURI_INTERNALS__))return;
-var st=null,lastScroll=0;
-document.addEventListener('scroll',function(){lastScroll=Date.now()},{capture:true,passive:true});
-function hit(n){return n&&n.closest&&n.closest('button,[role=button],[role=tab],[role=radio],summary')}
-window.addEventListener('touchstart',function(e){var t=e.touches[0],b=hit(e.target);st=b&&e.touches.length===1&&Date.now()-lastScroll>120?{b:b,x:t.clientX,y:t.clientY,t:Date.now()}:null},{passive:true});
-window.addEventListener('touchcancel',function(){st=null},{passive:true});
-window.addEventListener('touchend',function(e){var s=st;st=null;if(!s||e.defaultPrevented||!e.cancelable)return;var t=e.changedTouches[0];
-if(Math.hypot(t.clientX-s.x,t.clientY-s.y)>10||Date.now()-s.t>600)return;
-var b=s.b.isConnected?s.b:hit(document.elementFromPoint(t.clientX,t.clientY));if(!b||b.disabled)return;
-e.preventDefault();b.click()},{passive:false});
-})();</script>
+<!-- v660: the second "instant tap" script (stu-tap) was removed: together with den-first-tap-v2 it clicked every button twice per tap -->
 <style id="den-v651-studio-palette">
 /* /studio only: white + #062B4D, soft pill fills, no holiday decoration */
 html.den-studio :is(#den-xmas,#xmasPop,#xmasConfetti){display:none!important}
@@ -34991,6 +35081,43 @@ html[data-den-off~=print] #actPrint{display:none!important}
     });
     if (!box.firstChild) box.appendChild(el('p', null, 'No events match.'));
   }
+  function tplCard(e) {
+    var o = window.__denApp.evOptions ? window.__denApp.evOptions() : { layouts: [], templates: [] }, pick = e.snap.pick || {}, cfg = {};
+    try { cfg = JSON.parse(localStorage.getItem('den.studio.cfg.v1')) || {}; } catch (x) { /* defaults */ }
+    var T = o.templates.filter(function (t) { return (pick.templates || []).indexOf(t.id) >= 0; }), L = o.layouts.filter(function (l) { return (pick.layouts || []).indexOf(l.id) >= 0; });
+    var card = el('div', 'card tcard'), manage = function () { away = true; api().templates(); sync(); };
+    var all = !T.length && !L.length; if (all) T = o.templates.filter(function (t) { return t.id !== 'idcard'; });
+    card.appendChild(el('h3', null, 'Templates & layouts'));
+    card.setAttribute('role', 'group'); card.setAttribute('aria-label', 'Templates and layouts. Tap to choose.'); card.tabIndex = 0;
+    card.onclick = function (ev) { if (!ev.target.closest('button')) manage(); };
+    card.onkeydown = function (ev) { if (ev.target === card && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); manage(); } };
+    var wrap = el('div', 'crw'), crs = el('div', 'crs'), prev = btn('\u2039', function () { crs.scrollBy({ left: -crs.clientWidth * .8, behavior: 'smooth' }); }, 'cr cp'), next = btn('\u203a', function () { crs.scrollBy({ left: crs.clientWidth * .8, behavior: 'smooth' }); }, 'cr cn');
+    prev.setAttribute('aria-label', 'Previous'); next.setAttribute('aria-label', 'Next'); crs.setAttribute('role', 'list'); crs.setAttribute('aria-label', all ? 'All templates' : 'Templates and layouts for this event');
+    var add = function (it, kind) {
+      var fits = kind === 'Layout' ? [it.id] : it.fits, lid = fits[0] || '__orphan', tid = it.id;
+      if (kind === 'Layout') { var f = o.templates.filter(function (t) { return t.fits.indexOf(it.id) >= 0; })[0]; tid = f ? f.id : ''; }
+      var l = o.layouts.filter(function (x) { return x.id === lid; })[0], th = el('span', 'tpv');
+      var b = btn('', manage, 'ti'); b.setAttribute('role', 'listitem'); b.title = it.label; b.append(th, el('b', null, it.label)); crs.appendChild(b);
+      thumbs.push({ th: th, lid: lid, tid: tid, n: Math.max(1, Math.min(8, (l && l.count) || 4)), tries: 0 });
+    };
+    var thumbs = [];
+    T.forEach(function (t) { add(t, 'Template'); }); L.forEach(function (x) { add(x, 'Layout'); });
+    var paint = function (j) {
+      var c = document.createElement('canvas'), ok = false; c.setAttribute('data-lcs', ''); c.setAttribute('aria-hidden', 'true');
+      try { if (j.tid && window.__denApp.tplThumb) { window.__denApp.tplThumb(c, j.lid, j.tid, 1); ok = c.width > 8 && c.height > 8; } } catch (x) { ok = false; }
+      j.th.textContent = '';
+      if (ok) { j.th.appendChild(c); return; }
+      var m = el('span', 'tmini'); for (var i = 0; i < j.n; i++) m.appendChild(el('i')); j.th.appendChild(m);
+      if (j.tries++ < 3) setTimeout(function () { if (j.th.isConnected) paint(j); }, 1200 * j.tries);
+    };
+    var io = window.IntersectionObserver ? new IntersectionObserver(function (es) { es.forEach(function (en) { if (!en.isIntersecting) return; io.unobserve(en.target); var j = thumbs.filter(function (x) { return x.th === en.target; })[0]; if (j) requestAnimationFrame(function () { paint(j); }); }); }, { rootMargin: '200px' }) : null;
+    thumbs.forEach(function (j) { if (io) io.observe(j.th); else paint(j); });
+    var fade = function () { var m = crs.scrollWidth - crs.clientWidth > 4; prev.hidden = !m || crs.scrollLeft < 4; next.hidden = !m || crs.scrollLeft > crs.scrollWidth - crs.clientWidth - 4; };
+    crs.addEventListener('scroll', fade, { passive: true }); setTimeout(fade, 0); setTimeout(fade, 400); window.addEventListener('resize', fade);
+    wrap.append(crs, prev, next); card.appendChild(wrap);
+    var ft = el('div', 'tft'); ft.append(el('span', null, all ? 'All templates (' + T.length + ')' : T.length + ' template' + (T.length === 1 ? '' : 's') + (L.length ? ' \u00b7 ' + L.length + ' layout' + (L.length === 1 ? '' : 's') : '') + ' for this event'), btn('Choose templates', manage), btn('Create template', function () { manage(); setTimeout(function () { var x = $('fbOpen'); if (x) x.click(); }, 400); })); card.appendChild(ft);
+    return card;
+  }
   function draw() {
     if (!root || !data) return; var e = cur(), body = $('hubBody'), top = body.scrollTop; root.classList.toggle('detail', detail); list(); body.textContent = '';
     var head = el('div', 'head'), t = el('div');
@@ -35010,10 +35137,8 @@ html[data-den-off~=print] #actPrint{display:none!important}
     }
     body.appendChild(head);
     var w = btn('', function () { away = true; api().welcome(); sync(); }, 'card'); w.setAttribute('aria-label', 'Edit the Welcome Screen');
-    var th = el('span', 'thumb wsstage'); w.append(el('h3', null, 'Start screen'), th, el('span', null, 'Tap to edit the Welcome Screen'));
-    var st = strips(e), p = btn('', function () { away = true; api().templates(); sync(); }, 'card'), cfg = {}; try { cfg = JSON.parse(localStorage.getItem('den.studio.cfg.v1')) || {}; } catch (x) { /* defaults */ }
-    var pill = el('span', 'chips'); pill.appendChild(el('span', 'chip', 'Paper ' + (cfg.paper || '4x6')));
-    p.append(el('h3', null, 'Print \u00b7 Templates & layouts'), st.box, el('span', null, st.text), pill);
+    var th = el('span', 'thumb wsstage'); w.append(el('h3', null, 'Welcome screen'), th, el('span', null, 'Tap to edit the Welcome Screen'));
+    var p = tplCard(e);
     var cap = el('div', 'card'), cc = el('div', 'chips'); ['Photo', 'GIF', 'Flipbook (6x3)'].forEach(function (m) { cc.appendChild(el('span', 'chip', m)); }); cap.append(el('h3', null, 'Capture'), cc, el('p', null, 'Guests choose the mode at the booth.'));
     var sh = el('div', 'card'), sc = el('div', 'chips'); SHARE.forEach(function (x) { var b = btn(x[1] + (e.share[x[0]] ? ' \u00b7 On' : ' \u00b7 Off'), function () { e.share[x[0]] = !e.share[x[0]]; store(); draw(); }); b.setAttribute('aria-pressed', String(!!e.share[x[0]])); sc.appendChild(b); }); sh.append(el('h3', null, 'Sharing'), sc);
     var msg = el('p'); msg.id = 'hubMsg'; msg.setAttribute('role', 'status'); msg.style.gridColumn = '1/-1';
@@ -35052,6 +35177,288 @@ html[data-den-off~=print] #actPrint{display:none!important}
     H.classList.toggle('den-editing', editing);
   }
   setInterval(sync, 350);
+})();
+</script>
+<style id="den-v656-studio-tokens">
+/* v656: /studio light surface tokens. White canvas, navy text, soft cards; the dark surfaces stay only on Set up layout / Capture / Editing / Final. */
+html.den-studio{--studio-bg:#FFFFFF;--studio-text:#062B4D;--studio-text-muted:#334E68;--studio-card-bg:#F4F7FA;--studio-card-border:#C6D4E1;--studio-surface-active:#E6EEF6;--studio-active-border:#9FB6CC;--studio-pill-bg:#EAF1F7;--studio-pill-text:#062B4D;--studio-pill-border:#B8C9DA;--studio-primary-bg:#0F3A63;--studio-primary-text:#F4F8FB;--studio-danger-bg:#B42318;--studio-danger-text:#FFFFFF}
+html.den-studio :is(#acctPanel,#photosView,#themeView,#templatesView,#layoutsView,#viewMain,#ownM,.own-m){--ink:#062B4D;--paper:#FFFFFF;--s-bg:#FFFFFF;--s-ink:#062B4D}
+html.den-studio:root body #fbStudio#fbStudio{--s-bg:#FFFFFF;--s-ink:#062B4D;--s-soft:#F4F7FA;--s-line:#C6D4E1;--s-grid:rgba(6,43,77,.08);--s-accent:#0F3A63;--s-panel:#F4F7FA;background:#FFFFFF;color:#062B4D}
+html.den-studio:root body #photosView:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html.den-studio:root body #themeView:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html.den-studio:root body #templatesView:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html.den-studio:root body #layoutsView:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html.den-studio:root body #viewMain:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html.den-studio:root body #acctPanel:not(.guest):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){background:#FFFFFF!important;color:#062B4D!important}
+html.den-studio:root body #photosView :is(h1,h2,h3,h4,p,label,span,small,b,strong,li,legend):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html.den-studio:root body #themeView :is(h1,h2,h3,h4,p,label,span,small,b,strong,li,legend):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html.den-studio:root body #templatesView :is(h1,h2,h3,h4,p,label,span,small,b,strong,li,legend):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html.den-studio:root body #layoutsView :is(h1,h2,h3,h4,p,label,span,small,b,strong,li,legend):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html.den-studio:root body #viewMain :is(h1,h2,h3,h4,p,label,span,small,b,strong,li,legend):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){color:#062B4D!important;-webkit-text-fill-color:#062B4D!important;-webkit-text-stroke:0!important;text-shadow:none!important;mix-blend-mode:normal!important}
+html.den-studio:root body #photosView :is(.acct-msg,small,.acct-note,.muted,#acCount,#acEmpty):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html.den-studio:root body #themeView :is(.acct-msg,small,.acct-note,.muted,#acCount,#acEmpty):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html.den-studio:root body #templatesView :is(.acct-msg,small,.acct-note,.muted,#acCount,#acEmpty):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html.den-studio:root body #layoutsView :is(.acct-msg,small,.acct-note,.muted,#acCount,#acEmpty):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html.den-studio:root body #viewMain :is(.acct-msg,small,.acct-note,.muted,#acCount,#acEmpty):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){color:#334E68!important;-webkit-text-fill-color:#334E68!important}
+html.den-studio:root body #photosView .btn:not(.btn--primary):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html.den-studio:root body #themeView .btn:not(.btn--primary):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html.den-studio:root body #templatesView .btn:not(.btn--primary):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html.den-studio:root body #layoutsView .btn:not(.btn--primary):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html.den-studio:root body #viewMain .btn:not(.btn--primary):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html.den-studio:root body #photosView .btn.btn--ghost:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html.den-studio:root body #themeView .btn.btn--ghost:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html.den-studio:root body #templatesView .btn.btn--ghost:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html.den-studio:root body #layoutsView .btn.btn--ghost:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html.den-studio:root body #viewMain .btn.btn--ghost:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){background:#EAF1F7!important;color:#062B4D!important;-webkit-text-fill-color:#062B4D!important;border:1px solid #B8C9DA!important}
+html.den-studio:root body #photosView .btn.btn--primary:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html.den-studio:root body #themeView .btn.btn--primary:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html.den-studio:root body #templatesView .btn.btn--primary:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html.den-studio:root body #layoutsView .btn.btn--primary:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html.den-studio:root body #viewMain .btn.btn--primary:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){background:#0F3A63!important;color:#F4F8FB!important;-webkit-text-fill-color:#F4F8FB!important;border:1px solid #0F3A63!important}
+html.den-studio:root body #photosView .btn.btn--primary :is(span,b,svg):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html.den-studio:root body #themeView .btn.btn--primary :is(span,b,svg):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html.den-studio:root body #templatesView .btn.btn--primary :is(span,b,svg):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html.den-studio:root body #layoutsView .btn.btn--primary :is(span,b,svg):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html.den-studio:root body #viewMain .btn.btn--primary :is(span,b,svg):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){color:#F4F8FB!important;-webkit-text-fill-color:#F4F8FB!important}
+html.den-studio:root body #photosView :is(.acct-ph,.th-card,.theme-card,.card,.lay-card,.tpl-card):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html.den-studio:root body #themeView :is(.acct-ph,.th-card,.theme-card,.card,.lay-card,.tpl-card):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html.den-studio:root body #templatesView :is(.acct-ph,.th-card,.theme-card,.card,.lay-card,.tpl-card):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html.den-studio:root body #layoutsView :is(.acct-ph,.th-card,.theme-card,.card,.lay-card,.tpl-card):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html.den-studio:root body #viewMain :is(.acct-ph,.th-card,.theme-card,.card,.lay-card,.tpl-card):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){background:#F4F7FA!important;border:1px solid #C6D4E1!important;color:#062B4D!important}
+html.den-studio:root body #photosView .bd-count:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html.den-studio:root body #photosView .bd-qr:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){background:#062B4D!important;color:#F8FAFC!important;-webkit-text-fill-color:#F8FAFC!important;border:1.5px solid #F8FAFC!important}
+html.den-studio:root body #ownM:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html.den-studio:root body #ownM .own-box:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html.den-studio:root body #ownM .own-hd:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){background:#FFFFFF!important;color:#062B4D!important;-webkit-text-fill-color:#062B4D!important}
+html.den-studio:root body #ownM :is(h1,h2,h3,p,span,label,b,small,li,td,th):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){color:#062B4D!important;-webkit-text-fill-color:#062B4D!important}
+html.den-studio:root body #ownM .own-card:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html.den-studio:root body #ownM section:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html.den-studio:root body #ownM .own-btn:not(.own-pri):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){background:#F4F7FA!important;border:1px solid #C6D4E1!important;color:#062B4D!important}
+/* single-tap + hit target on every studio control */
+html.den-studio:root body #acctPanel :is(button,label,select,input[type=checkbox],summary):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html.den-studio:root body #fbStudio button:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8),
+html.den-studio:root body #ownM button:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){touch-action:manipulation;-webkit-tap-highlight-color:transparent;min-height:44px}
+html.den-studio:root body #fbStudio .fbp-sig:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){background:#0F3A63!important;color:#F4F8FB!important;-webkit-text-fill-color:#F4F8FB!important}
+</style>
+<style id="den-v657-hub-avatar">
+/* Templates & layouts carousel (Events Hub) */
+html.den-studio body #denHub .tcard{gap:10px}
+html.den-studio body #denHub .tcard .thd{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:nowrap;min-width:0}
+html.den-studio body #denHub .tcard .thd h3{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html.den-studio body #denHub .tcard .thd .chip{flex:none;align-self:center;min-height:0;height:auto;line-height:1.2;padding:5px 12px;font-size:13px;white-space:nowrap}
+#denHub .crw{position:relative;min-width:0}
+#denHub .crs{display:flex;gap:10px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;touch-action:pan-x pan-y;padding:2px 2px 8px;scrollbar-width:none}
+#denHub .crs::-webkit-scrollbar{display:none}
+html.den-studio body #denHub .crs .ti{flex:0 0 112px;scroll-snap-align:start;display:flex;flex-direction:column;align-items:center;gap:4px;height:auto;padding:8px 6px;text-align:center;touch-action:manipulation;overflow:hidden}
+#denHub .crs .ti .strip{height:clamp(120px,22vh,190px);width:52px}
+#denHub .crs .ti b{max-width:100%;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#denHub .crs .ti small{font-size:11px;font-weight:600}
+html.den-studio body #denHub .crw .cr{position:absolute;top:50%;transform:translateY(-60%);width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;display:grid;place-items:center;font:700 26px/1 system-ui;background:#FFFFFF!important;box-shadow:0 2px 8px rgba(6,43,77,.18)}
+#denHub .crw .cp{left:-6px}#denHub .crw .cn{right:-6px}
+#denHub .crw .cr[hidden]{display:none!important}
+#denHub .tft{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#denHub .tft span{flex:1 1 140px;min-width:0;font-size:13px;font-weight:600}
+html.den-studio body #denHub .tempty{display:flex;flex-direction:column;gap:10px;padding:16px 12px;border:1px dashed #9FB6CC;border-radius:12px;background:#F4F7FA}
+#denHub .tempty b{font-size:15px}#denHub .tempty span{font-size:13px;color:#334E68!important;-webkit-text-fill-color:#334E68!important}
+html.den-studio body #denHub .tempty .pri{background:#0F3A63!important;color:#F4F8FB!important;-webkit-text-fill-color:#F4F8FB!important;border-color:#0F3A63!important}
+/* Account avatar (chip + Account & Billing) */
+#stuChip .avw,#stuPanel .avw{position:relative;flex:none;display:inline-block}
+#stuChip .av,#stuPanel .av{position:relative}
+#stuChip .av .avi,#stuPanel .av .avi{position:relative;z-index:0}
+#stuChip .av img,#stuPanel .av img{position:absolute;inset:0;z-index:1}
+#stuChip .avedit,#stuPanel .avedit{position:absolute;right:-4px;bottom:-4px;z-index:3;width:20px;height:20px;display:grid;place-items:center;border-radius:50%;background:#fff;color:#062B4D;border:1px solid #9FB6CC;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#stuChip .avedit::after,#stuPanel .avedit::after{content:"";position:absolute;inset:-12px;border-radius:50%}
+#stuChip .avedit svg,#stuPanel .avedit svg{width:12px;height:12px;stroke:#062B4D;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#stuPanel .prof .avedit{width:26px;height:26px}#stuPanel .prof .avedit svg{width:15px;height:15px}
+#stuPanel .prof .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+html body :is(#stuChip,#stuPanel) .avedit{min-height:0!important;min-width:0!important;width:20px!important;height:20px!important;padding:0!important;box-sizing:border-box!important;background:#FFFFFF!important}
+html body #stuPanel .prof .avedit{width:26px!important;height:26px!important}
+html body #stuPanel .prof button.chg{min-height:44px;padding:0 14px;font-size:14px}
+html.den-studio body .av-m .av-c{background:#FFFFFF!important;color:#062B4D!important;border:1px solid #C6D4E1!important}
+html.den-studio body .av-m .av-c :is(h3,p,.av-ph,.av-msg){color:#062B4D!important;-webkit-text-fill-color:#062B4D!important}
+html.den-studio body .av-m .av-b button{min-height:44px;background:#EAF1F7!important;color:#062B4D!important;-webkit-text-fill-color:#062B4D!important;border:1px solid #B8C9DA!important;touch-action:manipulation}
+html.den-studio body .av-m .av-b button.p{background:#0F3A63!important;color:#F4F8FB!important;-webkit-text-fill-color:#F4F8FB!important;border-color:#0F3A63!important}
+html.den-studio body .av-m .av-b button:disabled{opacity:.55}
+html.den-studio body .av-m .av-st{background:#F4F7FA!important;border-color:#C6D4E1!important}
+</style>
+<style id="den-v658-pk">
+/* Templates for this event: white sheet, navy text, selectable cards with a mini preview */
+html body #evPkScrim{background:rgba(6,43,77,.32)!important}
+html body #evPkM#evPkM{background:#FFFFFF!important;color:#062B4D!important;border:1px solid #C6D4E1!important;border-radius:18px;box-shadow:0 12px 36px rgba(6,43,77,.2)!important;width:min(640px,calc(100vw - 24px));max-height:calc(100dvh - 24px)}
+html body #evPkM :is(h2,h3,.evpk-h,b,label){color:#062B4D!important;-webkit-text-fill-color:#062B4D!important;text-shadow:none!important}
+html body #evPkM :is(.evpk-p,.evpk-msg,.evpk-empty,.evpk-h small){color:#334E68!important;-webkit-text-fill-color:#334E68!important;opacity:1!important}
+html body #evPkM .evpk-x{color:#062B4D!important;-webkit-text-fill-color:#062B4D!important;background:transparent!important;border:0!important;font-size:1.9rem}
+html body #evPkM .evpk-bar input{background:#F4F7FA!important;border:1px solid #C6D4E1!important;color:#062B4D!important;-webkit-text-fill-color:#062B4D!important;border-radius:999px;box-shadow:none!important}
+html body #evPkM .evpk-bar input::placeholder{color:#627D98!important;-webkit-text-fill-color:#627D98!important;opacity:1}
+html body #evPkM .ev-b{background:#EAF1F7!important;border:1px solid #B8C9DA!important;color:#062B4D!important;-webkit-text-fill-color:#062B4D!important;box-shadow:none!important;border-radius:999px;min-height:44px}
+html body #evPkM .ev-b.pri{background:#0F3A63!important;border-color:#0F3A63!important;color:#F4F8FB!important;-webkit-text-fill-color:#F4F8FB!important}
+html body #evPkM .evpk-scroll{max-height:min(48vh,420px)}
+html body #evPkM .evpk-pills{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+html body #evPkM .evpk-pill{display:block;min-width:0}
+html body #evPkM .evpk-pill .evpk-c{display:flex;align-items:center;gap:10px;min-height:68px;padding:8px 10px;border:1px solid #C6D4E1;border-radius:12px;background:#FFFFFF;color:#062B4D;box-shadow:none;box-sizing:border-box;font-weight:600;font-size:.88rem;line-height:1.25;touch-action:manipulation}
+html body #evPkM .evpk-pill .evpk-c::before{display:none!important;content:none!important}
+html body #evPkM .evpk-pill input:checked+.evpk-c{background:#E6EEF6;border:1px solid #0F3A63;box-shadow:none;color:#062B4D}
+html body #evPkM .evpk-pill input:focus-visible+.evpk-c{outline:2px solid #0F3A63;outline-offset:2px}
+#evPkM .evpk-pill span:not(.evpk-c){min-height:0;padding:0;box-shadow:none;gap:0;background-image:none}
+#evPkM .evpk-pill :is(.evpk-n,.evpk-sl){border:0;background:none;border-radius:0}
+#evPkM .evpk-th{flex:none;position:relative;width:56px;height:56px;border-radius:8px;border:1px solid #C6D4E1;background:#F4F7FA;overflow:hidden;display:grid;place-items:center}
+#evPkM .evpk-cv{width:100%;height:100%;object-fit:cover;display:block}#evPkM .evpk-cv.tall{object-fit:contain}
+#evPkM .evpk-sl{display:flex;flex-direction:column;gap:2px;width:22px;height:48px}
+#evPkM .evpk-sl.n1{width:34px;height:44px}#evPkM .evpk-sl:is(.n2,.n3,.n4){flex-direction:column}
+#evPkM .evpk-sl:is(.n5,.n6,.n7,.n8){width:44px;flex-direction:row;flex-wrap:wrap;align-content:stretch}
+#evPkM .evpk-sl:is(.n5,.n6,.n7,.n8) i{flex:1 1 40%}
+#evPkM .evpk-sl i{flex:1;min-height:0;display:grid;place-items:center;border-radius:2px;font:700 8px system-ui;font-style:normal;color:#062B4D}
+#evPkM .evpk-n{gap:2px!important;flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;overflow:hidden}
+#evPkM .evpk-n b{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+html body #evPkM .evpk-n em{color:#334E68!important;-webkit-text-fill-color:#334E68!important;font-style:normal;font-size:.68rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;opacity:1}
+#evPkM .evpk-ck{flex:none;width:24px;height:24px;border-radius:50%;border:1px solid #9FB6CC;background:#FFFFFF;display:grid;place-items:center}
+#evPkM .evpk-ck svg{width:14px;height:14px;fill:none;stroke:#FFFFFF;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;opacity:0}
+#evPkM .evpk-pill input:checked+.evpk-c .evpk-ck{background:#0F3A63;border-color:#0F3A63}
+#evPkM .evpk-pill input:checked+.evpk-c .evpk-ck svg{opacity:1}
+/* v658: beat the global navy modal/white-text rules */
+html:root:root[data-navy] body #evPkM.ev-modal:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){background:#FFFFFF!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;color:#062B4D!important;color-scheme:light}
+html:root:root body #evPkM.ev-modal:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){background:#FFFFFF!important;color-scheme:light}
+html:root:root body #evPkM :is(h2,h3,.evpk-h,.evpk-n b,.evpk-x):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){color:#062B4D!important;-webkit-text-fill-color:#062B4D!important}
+html:root:root body #evPkM :is(.evpk-p,.evpk-msg,.evpk-empty,.evpk-h small,.evpk-n em):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){color:#334E68!important;-webkit-text-fill-color:#334E68!important}
+html:root:root body #evPkM .evpk-bar input:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){background:#F4F7FA!important;color:#062B4D!important;-webkit-text-fill-color:#062B4D!important;border:1px solid #C6D4E1!important}
+html:root:root body #evPkM .ev-b:not(.pri):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){background:#EAF1F7!important;color:#062B4D!important;-webkit-text-fill-color:#062B4D!important;border:1px solid #B8C9DA!important}
+html:root:root body #evPkM .ev-b.pri:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){background:#0F3A63!important;color:#F4F8FB!important;-webkit-text-fill-color:#F4F8FB!important;border:1px solid #0F3A63!important}
+html:root:root body #evPkM .evpk-pill input[type=checkbox]:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;margin:0!important;opacity:0!important;-webkit-appearance:none;appearance:none;background:transparent!important;border:0!important}
+html:root:root body #evPkM .evpk-pill .evpk-c:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){background:#FFFFFF!important;color:#062B4D!important;-webkit-text-fill-color:#062B4D!important;border:1px solid #C6D4E1!important}
+html:root:root body #evPkM .evpk-pill input:checked+.evpk-c:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){background:#E6EEF6!important;border:1px solid #0F3A63!important}
+html:root:root body #evPkM .evpk-pill :is(.evpk-ck):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){background:#FFFFFF!important;border:1px solid #9FB6CC!important}
+html:root:root body #evPkM .evpk-pill input:checked+.evpk-c .evpk-ck:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){background:#0F3A63!important;border-color:#0F3A63!important}
+html:root:root body #evPkM .evpk-th:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){background:#F4F7FA!important;border:1px solid #C6D4E1!important}
+html:root:root body #evPkM .evpk-sl i:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){color:#062B4D!important;-webkit-text-fill-color:#062B4D!important}
+html:root:root body #evPkM .evpk-ck svg:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){stroke:#FFFFFF!important}
+html:root:root body #evPkM .evpk-pill span:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8)::before,html:root:root body #evPkM .evpk-pill span:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8)::after{display:none!important;content:none!important}
+html:root:root body #evPkM .evpk-n:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){text-align:left!important;align-items:flex-start}
+</style>
+<style id="den-v659-catalog">
+/* Template catalog (/studio Kiosk Settings): thumbnail rows, white + navy */
+html.den-studio body #stuSheet .hd{padding-top:max(8px,env(safe-area-inset-top,0px))}
+html.den-studio body #stuSheet .cat-q{display:block;width:100%;box-sizing:border-box;min-height:48px;margin:0 0 10px;padding:0 14px;border-radius:999px;font:600 16px system-ui,sans-serif;background:#F4F7FA!important;border:1px solid #C6D4E1!important;color:#062B4D!important;-webkit-text-fill-color:#062B4D!important}
+html body #stuSheet .cat-q::placeholder{color:#627D98!important;-webkit-text-fill-color:#627D98!important;opacity:1}
+#stuSheet .cat-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px;min-width:0}
+html body #stuSheet button.cat-row{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:12px;min-height:72px;padding:8px 12px;border:1px solid #C6D4E1;border-radius:12px;background:#FFFFFF;color:#062B4D;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;min-width:0;width:100%}
+html body #stuSheet button.cat-row[aria-pressed=true]{background:#E6EEF6;border:1px solid #0F3A63}
+html body #stuSheet button.cat-row:disabled{cursor:default;background:#F4F7FA}
+html body #stuSheet button.cat-row:focus-visible{outline:2px solid #0F3A63;outline-offset:2px}
+html body #stuSheet button.cat-row:active{background:#DCE7F2}
+#stuSheet .cat-th{flex:none;position:relative;width:72px;height:72px;box-sizing:border-box;border-radius:8px;border:1px solid #C6D4E1;background:#F4F7FA;overflow:hidden;display:grid;place-items:center}
+#stuSheet .cat-cv{width:100%;height:100%;object-fit:cover;display:block}#stuSheet .cat-cv.tall{object-fit:contain}
+#stuSheet .cat-sl{display:flex;flex-direction:column;gap:2px;width:24px;height:60px}
+#stuSheet .cat-sl.n1{width:40px;height:52px}
+#stuSheet .cat-sl:is(.n5,.n6,.n7,.n8){width:52px;height:56px;flex-direction:row;flex-wrap:wrap}
+#stuSheet .cat-sl:is(.n5,.n6,.n7,.n8) i{flex:1 1 40%}
+#stuSheet .cat-sl i{flex:1;min-height:0;display:grid;place-items:center;border-radius:2px;font:700 8px system-ui;font-style:normal;color:#062B4D}
+#stuSheet .cat-n{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;text-align:left}
+#stuSheet .cat-n b{font-size:15px;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+#stuSheet .cat-m{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+#stuSheet .cat-b{font-style:normal;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 8px;border-radius:999px;background:#EAF1F7;border:1px solid #B8C9DA;color:#062B4D}
+#stuSheet .cat-m small{font-size:12px;font-weight:600;color:#334E68}
+#stuSheet .cat-ck{flex:none;width:24px;height:24px;border-radius:50%;border:1px solid #9FB6CC;background:#FFFFFF;display:grid;place-items:center}
+#stuSheet .cat-ck svg{width:14px;height:14px;fill:none;stroke:#FFFFFF;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;opacity:0}
+#stuSheet button[aria-pressed=true] .cat-ck{background:#0F3A63;border-color:#0F3A63}#stuSheet button[aria-pressed=true] .cat-ck svg{opacity:1}
+#stuSheet .cat-st{flex:none;min-width:56px;text-align:right;font-size:12px;font-weight:700;color:#334E68}
+#stuSheet .cat-empty{grid-column:1/-1;margin:8px 0}
+@media (max-width:420px){#stuSheet .cat-st{display:none}#stuSheet .cat-list{grid-template-columns:minmax(0,1fr)}}
+</style>
+<style id="den-v660-taps">
+/* the Analyze / Skip prompt must sit above the Layout Creator and Create your frame (they use 2147482500) */
+html body .aid-ov{z-index:2147483400}
+html.den-studio :is(#deskBar,#deskMenu,#denHub,#stuKiosk,#stuSheet,#stuLock,#stuPanel,#stuChip,#stl,#hostMenu,#layoutDlg,#fbStudio,#templatesView,.aid-ov,.modal,[role=dialog]) :is(button,[role=button],[role=tab],select,summary,label){touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+html.den-studio :is(#deskBar,#deskMenu,#denHub,#stuKiosk,#stuSheet,#stuPanel,#stl,#hostMenu,#layoutDlg,#fbStudio,#templatesView,.aid-ov) :is(button,[role=tab],select,label.fbp-file){min-height:44px}
+</style>
+<style id="den-v661-plus">
+#edPlus[hidden]{display:none!important}
+html.den-studio body #edPlus{display:block;width:100%;min-height:44px;margin:8px 0 0;padding:8px 14px;white-space:normal;line-height:1.3;background:#DCE7F2!important;border:1px solid #0F3A63!important;color:#062B4D!important;-webkit-text-fill-color:#062B4D!important;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+/* the upgrade sheet and messages must open above the Layout Creator */
+html.den-studio body #denPlus#denPlus#denPlus:not(#z1):not(#z2):not(#z3){z-index:2147483300!important}
+html.den-studio .toast{z-index:2147483450}
+</style>
+<style id="den-v663-tpv">
+#denHub .tcard{cursor:pointer;touch-action:manipulation;min-width:0}
+#denHub .tft button{min-height:44px;touch-action:manipulation}
+#denHub .tpv{display:flex;align-items:center;justify-content:center;width:100%;height:170px}
+#denHub .tpv canvas{max-width:100%;max-height:100%;width:auto!important;height:auto!important;border:1px solid #C6D4E1;border-radius:4px}
+#denHub .tmini{display:flex;flex-direction:column;gap:3px;width:54px;height:100%;box-sizing:border-box;padding:4px 4px 14px;background:#FFFFFF;border:2px solid #062B4D;border-radius:4px}
+#denHub .tmini i{flex:1;background:#D6E2EE;border-radius:2px}
+</style>
+<style id="den-ic-css">
+.dic{display:inline-block;width:18px;height:18px;flex-shrink:0;vertical-align:-4px;margin-inline-end:8px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none;-webkit-text-fill-color:initial}
+html.den-studio input[type=file]::file-selector-button{min-height:44px;padding:0 12px 0 36px;border:1px solid #B8C9DA;border-radius:999px;background:#EAF1F7 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23062B4D' stroke-width='2'%3E%3Cpath d='M12 16V4M7 9l5-5 5 5M4 20h16'/%3E%3C/svg%3E") no-repeat 12px center/16px 16px;color:#062B4D;touch-action:manipulation}.dic+*{min-width:0}html.den-studio body #fbStudio #fbDl{height:auto;white-space:normal;padding-inline:8px}html.den-studio body #fbStudio input[type=text]{color:#062B4D!important;-webkit-text-fill-color:#062B4D!important}.dic.lg{width:22px;height:22px;vertical-align:-5px}.dic.solo{margin:0;width:20px;height:20px}
+</style>
+<script id="den-ic">(function(){
+if(!(/^\/studio/.test(location.pathname)||/app=studio/.test(location.search)||window.__TAURI__||window.__TAURI_INTERNALS__))return;
+var P={user:'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0',crown:'M3 7l4 4 5-7 5 7 4-4-2 12H5z',card:'M3 5h18v14H3zM3 10h18',out:'M9 4H5v16h4M15 8l4 4-4 4M19 12H9',search:'M11 18a7 7 0 100-14 7 7 0 000 14zM16 16l5 5',plus:'M12 5v14M5 12h14',edit:'M4 20h4L19 9l-4-4L4 16z',trash:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',monitor:'M3 4h18v12H3zM8 21h8M12 16v5',grid:'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',layers:'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5',camera:'M3 7h4l2-3h6l2 3h4v13H3zM12 17a3.5 3.5 0 100-7 3.5 3.5 0 000 7z',film:'M3 4h18v16H3zM7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4',qr:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2M20 14v6h-6',box:'M3 4h18v4H3zM5 8v12h14V8M9 12h6',share:'M12 15V3M8 7l4-4 4 4M5 12v8h14v-8',print:'M6 9V3h12v6M6 18H3V9h18v9h-3M6 14h12v7H6z',copy:'M8 8h12v12H8zM16 8V4H4v12h4',bolt:'M13 2L4 14h7l-1 8 9-12h-7z',back:'M19 12H5M11 6l-6 6 6 6',next:'M9 6l6 6-6 6',prev:'M15 6l-6 6 6 6',down:'M6 9l6 6 6-6',up:'M6 15l6-6 6 6',x:'M6 6l12 12M18 6L6 18',upload:'M12 16V4M7 9l5-5 5 5M4 20h16',dl:'M12 4v12M7 11l5 5 5-5M4 20h16',undo:'M9 7L4 12l5 5M4 12h10a6 6 0 016 6',redo:'M15 7l5 5-5 5M20 12H10a6 6 0 00-6 6',restart:'M4 12a8 8 0 108-8H7M10 1L7 4l3 3',image:'M3 4h18v16H3zM3 16l5-5 5 5 3-3 5 5M15 9h.01',text:'M5 6V4h14v2M12 4v16M9 20h6',smile:'M12 21a9 9 0 100-18 9 9 0 000 18zM8 14s1.500 2 4 2 4-2 4-2M9 9h.01M15 9h.01',sliders:'M4 7h16M4 17h16M9 4v6M15 14v6',palette:'M12 3a9 9 0 100 18c3 0 0-4 3-5s6 1 6-4a9 9 0 00-9-9zM7 11h.01M10 7h.01M15 7h.01',sound:'M4 9v6h4l5 5V4L8 9zM17 9a4 4 0 010 6',check:'M5 12l5 5 9-10',eye:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7zM12 15a3 3 0 100-6 3 3 0 000 6z',lock:'M5 11h14v10H5zM8 11V7a4 4 0 018 0v4',shield:'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z',peso:'M7 21V4h5a5 5 0 010 10H7M4 8h16M4 11h16',chart:'M4 20V4M4 20h16M8 16v-5M13 16V7M18 16v-8',cal:'M4 6h16v15H4zM4 10h16M8 3v5M16 3v5',timer:'M12 21a8 8 0 100-16 8 8 0 000 16zM12 9v4l3 2M9 2h6',msg:'M4 4h16v12H9l-5 4z',power:'M12 3v9M7 6a8 8 0 1010 0',key:'M8 19a4 4 0 100-8 4 4 0 000 8zM11 12l9-9M16 7l3 3',on:'M8 6h8a6 6 0 010 12H8A6 6 0 018 6zM16 15a3 3 0 100-6 3 3 0 000 6z',off:'M8 6h8a6 6 0 010 12H8A6 6 0 018 6zM8 15a3 3 0 100-6 3 3 0 000 6z',dot:'M5 12h14M13 6l6 6-6 6'};
+var R=[[/end event|power/,'power'],[/log ?out|sign ?out/,'out'],[/den\+|upgrade|subscri/,'crown'],[/owner/,'key'],[/account|profile|avatar/,'user'],[/payment|billing|booth mode/,'card'],[/copy/,'copy'],[/delete|remove|trash|clear/,'trash'],[/restart|reset|retake/,'restart'],[/undo/,'undo'],[/redo/,'redo'],[/back$|^back|previous/,'back'],[/close|cancel|dismiss|not now/,'x'],[/upload|choose .*(png|file|photo|image)|change photo|restore/,'upload'],[/download|png|jpe?g|export/,'dl'],[/publish/,'share'],[/\+|new |add |create layout/,'plus'],[/rename|edit/,'edit'],[/search|find/,'search'],[/welcome/,'monitor'],[/flip ?book|gif/,'film'],[/qr|session code|gate/,'qr'],[/archive|photos/,'box'],[/print/,'print'],[/airdrop|share|sharing/,'share'],[/launch/,'bolt'],[/design layout|catalog|templates? ?(&|\/)|choose templates|pick templates|^templates/,'grid'],[/layer/,'layers'],[/layout|strip|grid|polaroid|scrapbook|id card/,'grid'],[/frame|template/,'image'],[/capture|camera|^photo$|booth/,'camera'],[/sticker/,'smile'],[/theme|colou?r|paper|look/,'palette'],[/text|font|event name|details/,'text'],[/sound|music|audio/,'sound'],[/motion|animation/,'film'],[/filter|setting|manage|adjust/,'sliders'],[/security|pin|lock/,'shield'],[/pric/,'peso'],[/sales/,'chart'],[/event/,'cal'],[/timer|countdown/,'timer'],[/feedback|message|send|email/,'msg'],[/display|screen/,'monitor'],[/preview|view|show/,'eye'],[/save|done|apply|ok$|confirm|use |select|continue/,'check'],[/log ?in|password|sign ?in/,'lock']];
+var G={'‹':'prev','›':'next','×':'x','✕':'x','←':'back','→':'next','⌄':'down','⌃':'up','v':'down','^':'up','+':'plus'};
+var ROOT='body',SKIP='#screen-capture,#screen-edit,#screen-result,#screen-setup,#evScreen,#stuChip';
+var SEL='label:has(input[type=checkbox]),button,[role=button]:not(.tcard),[role=switch],summary,h2,h3,.chip,label.btn';
+function svg(n,c){var e=document.createElementNS('http://www.w3.org/2000/svg','svg');e.setAttribute('viewBox','0 0 24 24');e.setAttribute('aria-hidden','true');e.setAttribute('class','dic'+(c?' '+c:''));e.setAttribute('data-n',n);var p=document.createElementNS(e.namespaceURI,'path');p.setAttribute('d',P[n]);e.appendChild(p);return e}
+function ink(h){var m=h.querySelector(':scope>.dic');if(!m)return;var cs=getComputedStyle(h),c=cs.webkitTextFillColor||cs.color;if(m.style.stroke!==c)m.style.setProperty('stroke',c,'important')}
+function deco(el){
+if(el.matches('.ti,.tcard,.evpk-pill')||el.closest(SKIP))return;
+var card=el.matches('.stu-card,.card'),host=card?el.querySelector('b,h3'):el;if(!host)return;
+var box=el.matches('label')&&el.querySelector('input[type=checkbox]');var sw=box?(box.checked?'on':'off'):el.getAttribute('role')==='switch'?(el.getAttribute('aria-checked')==='true'?'on':'off'):null;
+var mine=host.querySelector(':scope>.dic');
+if(mine){if(sw&&mine.getAttribute('data-n')!==sw){mine.remove()}else{ink(host);return}}
+if(el.querySelector('svg:not(.dic),img,canvas,.ico,.dic'))return;
+var t=host.textContent.trim(),lead=null,gm=/^([←↺↻×✕+＋])\s*(?=\S)/.exec(t);
+if(gm){var w=document.createTreeWalker(host,NodeFilter.SHOW_TEXT),tn;while((tn=w.nextNode())&&!tn.nodeValue.trim());if(tn&&tn.nodeValue.trim().indexOf(gm[1])===0){tn.nodeValue=tn.nodeValue.replace(gm[1],'').replace(/^\s+/,'');lead={'←':'back','↺':'restart','↻':'restart','×':'x','✕':'x','+':'plus','＋':'plus'}[gm[1]];t=host.textContent.trim()}}
+if(G[t]&&!card){if(!el.getAttribute('aria-label'))el.setAttribute('aria-label',G[t]);host.textContent='';host.appendChild(svg(G[t],'solo'));ink(host);return}
+if(!t||/^[\d\s.:]+s?$/.test(t))return;
+var k=(t+' ').toLowerCase().trim(),n=sw||lead;
+for(var i=0;!n&&i<R.length;i++)if(R[i][0].test(k))n=R[i][1];
+host.insertBefore(svg(n||'dot',card||el.matches('#stl .p button')?'lg':''),host.firstChild);ink(host)}
+var q=0;function run(){q=0;document.querySelectorAll(ROOT).forEach(function(r){if(r.matches(SEL))deco(r);r.querySelectorAll(SEL+',.stu-card').forEach(deco)})}
+function later(){if(!q)q=requestAnimationFrame(run)}
+document.addEventListener('change',later,true);new MutationObserver(later).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['aria-checked','hidden']});later();
+})();</script>
+<style id="den-v666-pop">
+html body #stuSheet#stuSheet#stuSheet.pop{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;background:rgba(6,43,77,.32)!important;padding:16px!important;box-sizing:border-box;overflow:auto}
+html body #stuSheet#stuSheet#stuSheet#stuSheet.pop[hidden]{display:none!important}
+html body #stuSheet.pop>:is(.hd,.bd){width:min(420px,100%);flex:none!important;box-sizing:border-box;background:#FFFFFF!important;color:#062B4D!important;border:1px solid #C6D4E1!important;margin:0!important}
+html body #stuSheet.pop>.hd{position:static;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px!important;border-bottom:0!important;border-radius:18px 18px 0 0}
+html body #stuSheet.pop>.bd{display:flex;flex-direction:column;gap:10px;height:auto!important;min-height:0;max-height:70dvh;overflow:auto;padding:4px 16px 16px!important;border-top:0!important;border-radius:0 0 18px 18px;box-shadow:0 14px 30px rgba(6,43,77,.2)}
+html body #stuSheet.pop #stuBack{display:none!important}
+html body #stuSheet.pop :is(h2,label,span,p){color:#062B4D!important;-webkit-text-fill-color:#062B4D!important}
+html body #stuSheet#stuSheet.pop input[type=checkbox]{appearance:auto!important;-webkit-appearance:checkbox!important;color-scheme:light;background:#FFFFFF!important;accent-color:#0F3A63;width:22px!important;height:22px!important;min-height:0!important;flex:none}
+html body #stuSheet.pop h2{margin:0;font-size:18px;order:-1}
+html body #stuSheet.pop :is(button,select,label.row,input:not([type=checkbox])){min-height:44px;touch-action:manipulation}
+html body #stuSheet.pop .seg{display:flex;gap:6px}html body #stuSheet.pop .seg button{flex:1;min-width:0;padding:0 4px}
+html body #stuSheet.pop .seg button[aria-pressed=true]{background:#0F3A63!important;color:#F4F8FB!important;-webkit-text-fill-color:#F4F8FB!important}
+</style>
+<style id="den-v668-sel">
+html body #screen-setup #layoutChoices .choice[data-sel="1"] .choice-card{box-shadow:0 0 0 3px #fff,0 0 18px 5px rgba(255,255,255,.55)!important}
+</style>
+<script id="den-v668-selected">
+(function () {
+  'use strict';
+  /* v668: ONE selection. The card with data-sel carries the light highlight AND is what Proceed to Shoot opens. */
+  var tr = document.getElementById('layoutChoices'), form = document.getElementById('setupForm'); if (!tr || !form) return;
+  var cur = null, raf = 0, pin = 0;                                  // cur = { lid, tid } by immutable id, never by position
+  var idOf = function (c) { var r = c && c.querySelector('input[name="layout"]'); return r ? { lid: r.value, tid: r.getAttribute('data-t') || '' } : null; };
+  var find = function () { if (!cur) return null; return Array.prototype.find.call(tr.children, function (c) { var i = idOf(c); return i && i.lid === cur.lid && i.tid === cur.tid; }) || null; };
+  function mid() { var m = tr.scrollLeft + tr.clientWidth / 2; return Array.prototype.reduce.call(tr.children, function (a, c) { return !a || Math.abs(c.offsetLeft + c.offsetWidth / 2 - m) < Math.abs(a.offsetLeft + a.offsetWidth / 2 - m) ? c : a; }, null); }
+  function paint() { var c = find(); Array.prototype.forEach.call(tr.children, function (x) { var i = idOf(x); if (i) x.setAttribute('data-template-id', i.tid || i.lid); if (x === c) x.setAttribute('data-sel', '1'); else x.removeAttribute('data-sel'); }); return c; }
+  function select(c) { var i = idOf(c); if (!i) return; cur = i; var r = c.querySelector('input'); if (!r.checked) { r.checked = true; tr.dispatchEvent(new Event('change')); } paint(); }
+  function follow() { if (raf) return; raf = requestAnimationFrame(function () { raf = 0; if (document.body.dataset.screen === 'setup' && tr.clientWidth && Date.now() > pin) select(mid()); }); }
+  window.__denSelCard = function () { return find(); };
+  tr.addEventListener('scroll', follow, { passive: true });
+  ['touchstart', 'wheel'].forEach(function (t) { tr.addEventListener(t, function () { pin = 0; }, { passive: true }); });
+  tr.addEventListener('click', function (e) { var c = e.target.closest && e.target.closest('.choice'); if (c && e.isTrusted) { pin = Date.now() + 900; select(c); } });   // a tapped card stays chosen while the strip glides to it
+  tr.addEventListener('change', function (e) { if (e.target !== tr && e.target.checked) { cur = idOf(e.target.closest('.choice')); paint(); } });   // Surprise me / keyboard
+  new MutationObserver(function () { if (!find()) { var k = tr.querySelector('input[name="layout"]:checked'); cur = k ? idOf(k.closest('.choice')) : null; } paint(); }).observe(tr, { childList: true });
+  function commit(e) {
+    if (e.type === 'click' ? !(e.target.closest && e.target.closest('#proceedBtn')) : e.target !== form) return;
+    var c = find() || mid(); if (!c) return; select(c);
+    window.__denPick = { lid: cur.lid, tid: cur.tid, at: Date.now() };
+    try { ['editingTemplateId', 'draftTemplateId', 'activeTemplateId', 'idCard'].forEach(function (k) { sessionStorage.removeItem(k); }); sessionStorage.setItem('den.selectedTemplateId', cur.tid || cur.lid); } catch (er) { /* memory only */ }
+  }
+  window.addEventListener('click', commit, true); window.addEventListener('submit', commit, true);   // runs before the ID card / FLIPBOOK / camera handlers read the choice
+  var k = tr.querySelector('input[name="layout"]:checked'); if (k) { cur = idOf(k.closest('.choice')); paint(); }
 })();
 </script>
 </body></html>
@@ -35352,3 +35759,15 @@ body:has(.sc:not([hidden])) #den-xmas,body:has(.sc:not([hidden])) #xmasPop{displ
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 </script>
+
+<style id="den-v667-thumb">
+/* Template catalog + Templates for this event: the whole design, never cropped */
+html body :is(#stuSheet .cat-th,#evPkM#evPkM .evpk-th){box-sizing:border-box!important;padding:4px!important;border:1px solid #C6D4E1!important;border-radius:8px!important;background:#F4F7FA!important;overflow:hidden!important;display:grid!important;place-items:center!important}
+html body :is(#stuSheet .cat-th canvas,#evPkM#evPkM .evpk-th canvas){width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important;transform:none!important}
+</style>
+<script id="den-v667-thumbjs">(function(){
+/* each preview frame takes the shape of its own design (strip, 4x6, square, landscape) */
+function fit(cv){var f=cv.parentElement;if(!f||!cv.width||!cv.height)return;var r=cv.width/cv.height,w=Math.min(96,112*r),h=w/r;f.style.setProperty('width',Math.round(w+10)+'px','important');f.style.setProperty('height',Math.round(h+10)+'px','important');}
+function id(f){if(f.dataset.t!=='idcard'&&!(f.closest('[data-t="idcard"]')))return;if(f.querySelector('canvas')||!window.DenIdCard||!window.DenIdCard.preview)return;try{var c=window.DenIdCard.preview(0,0.3);c.setAttribute('aria-hidden','true');c.className=f.classList.contains('cat-th')?'cat-cv':'evpk-cv';f.textContent='';f.appendChild(c)}catch(e){}}
+new MutationObserver(function(ms){ms.forEach(function(m){[].forEach.call(m.addedNodes,function(n){if(n.nodeType!==1)return;if(n.matches('.cat-cv,.evpk-cv'))fit(n);else{[].forEach.call(n.querySelectorAll('.cat-cv,.evpk-cv'),fit);[].forEach.call(n.querySelectorAll('.cat-th,.evpk-th'),id)}})})}).observe(document.documentElement,{childList:true,subtree:true});
+})();</script>
