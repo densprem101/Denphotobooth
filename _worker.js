@@ -1321,6 +1321,9 @@ export default {
       const pg = await env.ASSETS.fetch(new Request(url.origin + '/', { method: 'GET', headers: req.headers })), out = new Response(pg.body, { status: pg.status, headers: pg.headers }); out.headers.set('Cache-Control', 'no-cache'); return out;
     }
     if ((req.method === 'GET' || req.method === 'HEAD') && env.ASSETS && /^\/(other-half|duo-booth|group-booth)(\/[A-Za-z0-9]{4,8})?$/i.test(path)) return boothSharePage(req, env, url, path);   // booth-named invite links: same app, booth-specific link preview
+    if ((req.method === 'GET' || req.method === 'HEAD') && env.ASSETS && /^\/studio\/[a-z0-9-]+$/i.test(path)) {   // Studio sub-pages (/studio/settings): the Studio page itself, so reloads and bookmarks never 404
+      const pg = await env.ASSETS.fetch(new Request(url.origin + '/studio/', { method: 'GET', headers: req.headers })), out = new Response(pg.body, { status: pg.status, headers: pg.headers }); out.headers.set('Cache-Control', 'no-cache'); return out;
+    }
     if (!path.startsWith('/api/')) return env.ASSETS ? env.ASSETS.fetch(req) : new Response('Not found', { status: 404 });   // everything that is not /api is the normal website
     try {
       const c = cfg(env), storage = !!(env.DB && env.FILES && c.secret);
