@@ -4814,7 +4814,7 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
           <div class="tpl-toggle-row">
             <button type="button" class="tpl-toggle" id="tplToggle" aria-expanded="false" aria-controls="tplMore"><span id="tplToggleText">Show more</span><svg class="tpl-caret" viewBox="0 0 12 8" width="10" height="7" aria-hidden="true"><path d="M1.5 1.5 6 6l4.5-4.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           </div>
-          <input type="file" id="tplFile" accept="image/png,image/webp" hidden />
+          <input type="file" id="tplFile" accept="image/png,image/webp,image/jpeg" hidden />
         </fieldset>
 
         <fieldset>
@@ -13118,7 +13118,7 @@ html[data-navy] .den-pose-chip{background:#0b3a63;color:#f4f8fc;border-color:#f4
       wrap.append(h, grid);
     });
   }
-  function tplUploadState(items) { $('tpUpload').disabled = tplFull(items); }
+  function tplUploadState(items) { $('tpUpload').disabled = false; $('tpUpload').removeAttribute('aria-disabled'); }   // v680: never a dead button; a free account at its limit gets the Den+ prompt on tap
 
   /* ---------- Full-view modal with zoom (pinch, wheel, double-tap, buttons) ---------- */
   const view = { url: null, z: 1, bw: 0, bh: 0, cfg: null, opener: null };
@@ -34775,7 +34775,7 @@ html.den-studio #stuKioskBtn{display:flex;align-items:center;min-height:48px;pad
   }
   function secOpen() {
     var o = secBox('<h2>Security</h2><label for="secPin">Operator Security PIN (4 to 6 digits)</label><div class="pw"><input id="secPin" type="password" inputmode="numeric" maxlength="6" autocomplete="off"><button type="button" class="eye" aria-label="Show or hide PIN">👁</button></div>'
-      + '<label class="sw"><input type="checkbox" data-k="pinMenu"><span>🔒 Require PIN for dropdown menu</span></label><label class="sw"><input type="checkbox" data-k="pinWel"><span>🛡️ Require PIN on Welcome Screen</span></label><label class="sw"><input type="checkbox" data-k="pinOn"><span>🔑 Require PIN to open Studio on this device</span></label>');
+      + '<label class="sw"><input type="checkbox" data-k="pinMenu"><span>Require PIN for dropdown menu</span></label><label class="sw"><input type="checkbox" data-k="pinWel"><span>Require PIN on Welcome Screen</span></label><label class="sw"><input type="checkbox" data-k="pinOn"><span>Require PIN to open Studio on this device</span></label>');
     var pin = o.querySelector('#secPin'), err = o.querySelector('.err'), boxes = o.querySelectorAll('[data-k]');
     o.querySelector('.yes').textContent = '✓ Save'; pin.placeholder = CFG.pinHash ? 'Leave empty to keep the current PIN' : 'Choose a PIN';
     [].forEach.call(boxes, function (b) { b.checked = !!CFG[b.getAttribute('data-k')]; });
@@ -34888,7 +34888,7 @@ html.den-studio #stuKioskBtn{display:flex;align-items:center;min-height:48px;pad
   function pricingUI(bd, cat) {
     var q = '', tab = 'all', tiles = [], groups = {};
     var el = function (t, c, h) { var e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; };
-    var root = el('div', 'pz'), bar = el('div', 'pz-bar'), sr = el('div', 'pz-search', '<span aria-hidden="true">🔍</span><input type="search" placeholder="Search layout or template price..." aria-label="Search layout or template price"><button type="button" aria-label="Clear search">×</button>');
+    var root = el('div', 'pz'), bar = el('div', 'pz-bar'), sr = el('div', 'pz-search', '<svg class="dic" viewBox="0 0 24 24" aria-hidden="true" data-n="search"><path d="M11 18a7 7 0 100-14 7 7 0 000 14zM16 16l5 5"/></svg><input type="search" placeholder="Search layout or template price..." aria-label="Search layout or template price"><button type="button" aria-label="Clear search">×</button>');
     var si = sr.querySelector('input'); si.oninput = function () { q = si.value.trim().toLowerCase(); show(); }; sr.querySelector('button').onclick = function () { si.value = q = ''; show(); };
     var tabs = el('div', 'pz-tabs'), reset = el('button', 'pz-reset', '↺ Reset overrides'); reset.type = 'button';
     [['all', 'All'], ['base', 'Base & Tiers'], ['strip', '2x6 Strips'], ['grid', '4x6 / Grids'], ['land', 'Landscape'], ['custom', 'Custom / Uploaded'], ['mod', 'Modified Only']].forEach(function (t) {
@@ -34897,8 +34897,8 @@ html.den-studio #stuKioskBtn{display:flex;align-items:center;min-height:48px;pad
     });
     bar.append(sr, tabs, reset);
     var base = el('div', 'pz-base');
-    [['💳', 'Price per session (₱)', 'price'], ['🖨️', 'Price per extra print (₱)', 'priceExtra'], ['⭐', 'Standard booth tier (₱)', 'tierStd'], ['👑', 'Premium booth tier (₱)', 'tierPrem']].forEach(function (f) {
-      var l = el('label', '', '<span>' + f[0] + ' ' + f[1] + '</span>'), i = el('input'); i.type = 'number'; i.inputMode = 'numeric'; i.min = 0; i.value = D[f[2]];
+    [['', 'Price per session (₱)', 'price'], ['', 'Price per extra print (₱)', 'priceExtra'], ['', 'Standard booth tier (₱)', 'tierStd'], ['', 'Premium booth tier (₱)', 'tierPrem']].forEach(function (f) {
+      var l = el('label', '', '<span>' + f[1] + '</span>'), i = el('input'); i.type = 'number'; i.inputMode = 'numeric'; i.min = 0; i.value = D[f[2]];
       i.oninput = function () { chg(f[2], Math.max(0, Math.min(100000, Math.round(+i.value || 0)))); if (f[2] === 'price') tiles.forEach(function (t) { t.i.placeholder = D.price; }); }; l.appendChild(i); base.appendChild(l);
     });
     base.appendChild(el('p', '', 'Layouts left blank automatically inherit <b>Price per session (₱)</b>.'));
@@ -35132,7 +35132,7 @@ html[data-den-off~=print] #actPrint{display:none!important}
 (function () {
   if (!document.documentElement.classList.contains('den-studio')) return;
   var H = document.documentElement, $ = function (id) { return document.getElementById(id); }, root, data = null, who = '', editing = false, busy = false, renaming = false, detail = false, armDel = 0, q = '', applied = false, away = false;
-  var SHARE = [['qr', 'QR code'], ['archive', 'Photo Archive (24-hour event QR)'], ['share', 'AirDrop / Share'], ['print', 'Print']], COL = ['#DCE7F2', '#CFE8DD', '#F3E6C4', '#E4DDF2', '#D5E6F5', '#E9E2D6'];
+  var deep = /^\/studio\/settings\/?$/i.test(location.pathname), SHARE = [['qr', 'QR code'], ['archive', 'Photo Archive (24-hour event QR)'], ['share', 'AirDrop / Share'], ['print', 'Print']], COL = ['#DCE7F2', '#CFE8DD', '#F3E6C4', '#E4DDF2', '#D5E6F5', '#E9E2D6'];
   function api() { return window.__denHubApi; }
   function email() { var u = $('acctUser'), e = $('acEm'); return u && !u.hidden && e ? e.textContent.trim().toLowerCase() : ''; }
   function db(mode, fn) { return new Promise(function (res, rej) { var r = indexedDB.open('den-studio-hub', 1); r.onupgradeneeded = function () { r.result.createObjectStore('kv'); }; r.onerror = function () { rej(r.error); }; r.onsuccess = function () { var d = r.result, t = d.transaction('kv', mode), q2 = fn(t.objectStore('kv')); t.oncomplete = function () { res(q2.result); d.close(); }; t.onerror = t.onabort = function () { rej(t.error); d.close(); }; }; }); }
@@ -35269,6 +35269,7 @@ html[data-den-off~=print] #actPrint{display:none!important}
     if (live) { var off = ''; try { off = localStorage.getItem('den.hub.off') || ''; } catch (x) { /* ignore */ } H.setAttribute('data-den-off', off); } else H.removeAttribute('data-den-off');
     if (!me) { H.classList.remove('den-editing'); data = null; who = ''; editing = false; if (root) root.hidden = true; H.classList.remove('den-hub-on'); return; }
     build(); if (who !== me) { load(me); return; }
+    if (deep && data) { deep = false; editing = true; }
     var covered = OVER.some(shown), on = !!data && !live && !editing && !covered && document.body.dataset.screen === 'set';
     if (on && away) { away = false; capture(); draw(); }
     var was = root.hidden; root.hidden = !on; H.classList.toggle('den-hub-on', on);
@@ -35276,6 +35277,7 @@ html[data-den-off~=print] #actPrint{display:none!important}
     H.classList.toggle('den-editing', editing);
   }
   setInterval(sync, 350);
+  window.addEventListener('popstate', function () { editing = /^\/studio\/settings\/?$/i.test(location.pathname); sync(); });
 })();
 </script>
 <style id="den-v656-studio-tokens">
@@ -35401,7 +35403,7 @@ html body #evPkM .evpk-pill input:focus-visible+.evpk-c{outline:2px solid #0F3A6
 #evPkM .evpk-pill span:not(.evpk-c){min-height:0;padding:0;box-shadow:none;gap:0;background-image:none}
 #evPkM .evpk-pill :is(.evpk-n,.evpk-sl){border:0;background:none;border-radius:0}
 #evPkM .evpk-th{flex:none;position:relative;width:56px;height:56px;border-radius:8px;border:1px solid #C6D4E1;background:#F4F7FA;overflow:hidden;display:grid;place-items:center}
-#evPkM .evpk-cv{width:100%;height:100%;object-fit:cover;display:block}#evPkM .evpk-cv.tall{object-fit:contain}
+#evPkM .evpk-cv{width:100%;height:100%;object-fit:contain;display:block}#evPkM .evpk-cv.tall{object-fit:contain}
 #evPkM .evpk-sl{display:flex;flex-direction:column;gap:2px;width:22px;height:48px}
 #evPkM .evpk-sl.n1{width:34px;height:44px}#evPkM .evpk-sl:is(.n2,.n3,.n4){flex-direction:column}
 #evPkM .evpk-sl:is(.n5,.n6,.n7,.n8){width:44px;flex-direction:row;flex-wrap:wrap;align-content:stretch}
@@ -35445,7 +35447,7 @@ html body #stuSheet button.cat-row:disabled{cursor:default;background:#F4F7FA}
 html body #stuSheet button.cat-row:focus-visible{outline:2px solid #0F3A63;outline-offset:2px}
 html body #stuSheet button.cat-row:active{background:#DCE7F2}
 #stuSheet .cat-th{flex:none;position:relative;width:72px;height:72px;box-sizing:border-box;border-radius:8px;border:1px solid #C6D4E1;background:#F4F7FA;overflow:hidden;display:grid;place-items:center}
-#stuSheet .cat-cv{width:100%;height:100%;object-fit:cover;display:block}#stuSheet .cat-cv.tall{object-fit:contain}
+#stuSheet .cat-cv{width:100%;height:100%;object-fit:contain;display:block}#stuSheet .cat-cv.tall{object-fit:contain}
 #stuSheet .cat-sl{display:flex;flex-direction:column;gap:2px;width:24px;height:60px}
 #stuSheet .cat-sl.n1{width:40px;height:52px}
 #stuSheet .cat-sl:is(.n5,.n6,.n7,.n8){width:52px;height:56px;flex-direction:row;flex-wrap:wrap}
@@ -35462,6 +35464,42 @@ html body #stuSheet button.cat-row:active{background:#DCE7F2}
 #stuSheet .cat-st{flex:none;min-width:56px;text-align:right;font-size:12px;font-weight:700;color:#334E68}
 #stuSheet .cat-empty{grid-column:1/-1;margin:8px 0}
 @media (max-width:420px){#stuSheet .cat-st{display:none}#stuSheet .cat-list{grid-template-columns:minmax(0,1fr)}}
+</style>
+<style id="den-v680-studio-polish">
+/* v680: /studio only. Uniform pills, 1-tap on every control, uncropped previews, single scroll owner. */
+html.den-studio:root body #denHub .chips{display:flex;flex-wrap:wrap;gap:8px}
+html.den-studio:root body #denHub .chips .chip:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 14px;border-radius:9999px;font-size:14px;font-weight:700;line-height:1.1;white-space:nowrap;flex:0 0 auto}
+html.den-studio:root body #denHub .chips .chip svg{flex:0 0 auto;width:18px;height:18px}
+html.den-studio:root body #denHub .card .chips > button:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:9999px;font-size:14px;font-weight:700;white-space:nowrap;flex:0 0 auto;max-width:100%}
+html.den-studio:root body #denHub :is(.pri,.del,.back,button):not(.ti):not(.card):not(.cr):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){min-height:44px}
+html.den-studio:root body #denHub button svg{flex:0 0 auto}
+html.den-studio #denHub .crs .ti{min-height:44px}
+html.den-studio #denHub .crs .ti img,html.den-studio #denHub .crs .ti canvas,html.den-studio #denHub .crs .ti .strip{object-fit:contain}
+/* touch: native taps, no tap flash, no blockers */
+html.den-studio :is(button,[role=button],[role=tab],[role=switch],summary,select,label[for],input[type=checkbox],input[type=radio],input[type=range],input[type=file],a[href],.btn,.acct-item,.stu-card,.cat-row,.ev-b,.fbp-chip,.fbp-tab,.evpk-pill,.ti){touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+html.den-studio :is(#deskBar,#stuKiosk,#stuSheet,#stuPanel,#stl,#denHub,#evPkM,#acctPanel,#layoutDlg) :is(button,[role=button],[role=tab],select,summary,.btn):not(.avedit):not(.cr):not(.evpk-x):not(.x):not(.r){min-height:44px}
+html.den-studio #fbStudio .fbp-file{position:relative;overflow:hidden;touch-action:manipulation;min-height:44px}
+html.den-studio #fbStudio .fbp-file input,html.den-studio #fbStudio .fbp-bgup input{position:absolute;inset:0;width:100%;height:100%;opacity:0;z-index:2;pointer-events:auto;touch-action:manipulation;font-size:16px}
+html.den-studio :is(#stl,#stuSheet,#evPkM,#stuPanel)::before,html.den-studio :is(#stl,#stuSheet,#evPkM,#stuPanel)::after{pointer-events:none}
+/* scroll panes: one owner, vertical pan */
+html.den-studio :is(#stuSheet .bd,#denHub .pane,#stuKiosk,#evPkM .evpk-scroll,#acctPanel){touch-action:pan-y;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+html.den-studio #denHub .crs{touch-action:pan-x pan-y}
+html.den-studio [hidden]{pointer-events:none}
+</style>
+<style id="den-v681-pop-icons">
+/* v681: pop-ups, toasts and status messages in /studio are white + navy; only icons that match their control are kept */
+html.den-studio:root body :is(#toast,.toast,.ev-toast,#stuToast,#stuAuto):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){background:#FFFFFF!important;color:#062B4D!important;-webkit-text-fill-color:#062B4D!important;border:1px solid #062B4D!important;box-shadow:0 6px 20px rgba(6,43,77,.2)!important;text-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;opacity:1}
+html.den-studio:root body :is(#toast,.toast,.ev-toast,#stuToast) *:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){color:#062B4D!important;-webkit-text-fill-color:#062B4D!important}
+html.den-studio:root body :is(#toast,.toast)[hidden]{display:none!important}
+html.den-studio:root body :is(#pinGate,#qrModal,#evModal,#ppModal,#tipModal,#bdModal,#denPlus):not(#fbStudio):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){color:#062B4D}
+/* Theme: the look / motion / sound options are plain text choices, a camera or printer glyph on them means nothing */
+html.den-studio body #themeView :is(#thLook,#thMotion,#thSound) button > svg:not(.dic){display:none!important}
+html.den-studio body #themeView :is(#thLook,#thMotion,#thSound) button > svg.dic{display:none!important}
+/* pricing: filter pills and field labels are text only */
+html.den-studio body #stuSheet .pz-bar button .dic,html.den-studio body #stuSheet .pz-bar [role=tab] .dic{display:none!important}
+html.den-studio body #stuSheet .pz-search .dic{width:18px;height:18px;flex:0 0 18px;margin:0 8px 0 0}
+/* Undo / Redo already carry an arrow glyph in their text: drop the second one */
+html.den-studio body #wsEd :is(#wsUndo,#wsRedo) .dic{display:none!important}
 </style>
 <style id="den-v660-taps">
 /* the Analyze / Skip prompt must sit above the Layout Creator and Create your frame (they use 2147482500) */
@@ -35498,7 +35536,8 @@ var SEL='label:has(input[type=checkbox]),button,[role=button]:not(.tcard),[role=
 function svg(n,c){var e=document.createElementNS('http://www.w3.org/2000/svg','svg');e.setAttribute('viewBox','0 0 24 24');e.setAttribute('aria-hidden','true');e.setAttribute('class','dic'+(c?' '+c:''));e.setAttribute('data-n',n);var p=document.createElementNS(e.namespaceURI,'path');p.setAttribute('d',P[n]);e.appendChild(p);return e}
 function ink(h){var m=h.querySelector(':scope>.dic');if(!m)return;var cs=getComputedStyle(h),c=cs.webkitTextFillColor||cs.color;if(m.style.stroke!==c)m.style.setProperty('stroke',c,'important')}
 function deco(el){
-if(el.matches('.ti,.tcard,.evpk-pill')||el.closest(SKIP))return;
+if(el.matches('.ti,.tcard,.evpk-pill')||el.closest(SKIP)||el.closest('.secm,#wsStkPick,.ws-tabs'))return;
+if(/^\s*✓/.test(el.textContent)||el.querySelector('input[type=checkbox]'))return;
 var card=el.matches('.stu-card,.card'),host=card?el.querySelector('b,h3'):el;if(!host)return;
 var box=el.matches('label')&&el.querySelector('input[type=checkbox]');var sw=box?(box.checked?'on':'off'):el.getAttribute('role')==='switch'?(el.getAttribute('aria-checked')==='true'?'on':'off'):null;
 var mine=host.querySelector(':scope>.dic');
@@ -35510,7 +35549,7 @@ if(G[t]&&!card){if(!el.getAttribute('aria-label'))el.setAttribute('aria-label',G
 if(!t||/^[\d\s.:]+s?$/.test(t))return;
 var k=(t+' ').toLowerCase().trim(),n=sw||lead;
 for(var i=0;!n&&i<R.length;i++)if(R[i][0].test(k))n=R[i][1];
-host.insertBefore(svg(n||'dot',card||el.matches('#stl .p button')?'lg':''),host.firstChild);ink(host)}
+if(!n)return;host.insertBefore(svg(n,card||el.matches('#stl .p button')?'lg':''),host.firstChild);ink(host)}
 var q=0;function run(){q=0;document.querySelectorAll(ROOT).forEach(function(r){if(r.matches(SEL))deco(r);r.querySelectorAll(SEL+',.stu-card').forEach(deco)})}
 var mv=0;['scroll','touchmove','wheel'].forEach(function(n){document.addEventListener(n,function(){mv=Date.now()},{capture:true,passive:true})});function later(){if(!q)q=setTimeout(function w(){if(Date.now()-mv<250){q=setTimeout(w,250);return}run()},120)}
 document.addEventListener('change',later,true);new MutationObserver(later).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['aria-checked','hidden']});later();
@@ -35599,7 +35638,7 @@ html.den-studio.den-studio .crs{overflow-x:auto!important;-webkit-overflow-scrol
     var open = !k.hidden;
     if (!$('stuBackEv')) { var a = document.createElement('button'); a.type = 'button'; a.id = 'stuBackEv'; a.textContent = '\u2190 Events'; a.onclick = function () { want = false; wasOpen = false; go('/studio'); if (!k.hidden && b) b.click(); }; k.prepend(a); }
     if (want && !open && b && !b.hidden) { b.click(); return; }        // deep link: waits for sign-in, then opens Kiosk Settings
-    if (open) { if (!onSet()) go('/studio/settings'); want = false; }
+    if (open) { if (!onSet() && (want || document.documentElement.classList.contains('den-editing'))) go('/studio/settings'); want = false; }
     else if (wasOpen && onSet()) go('/studio');
     wasOpen = open;
   }, 300);
@@ -35694,6 +35733,91 @@ document.addEventListener('touchstart',function(e){for(var n=e.target;n&&n!==doc
 ['click','keyup','popstate','hashchange','pageshow','visibilitychange','transitionend','orientationchange'].forEach(function(n){addEventListener(n,soon,true)});
 new MutationObserver(soon).observe(document.body,{attributes:true,subtree:true,attributeFilter:['hidden','class','aria-hidden']});setInterval(sync,1500);sync();
 })();</script>
+<style id="den-audit-css">
+html.den-studio body #themeView#themeView#themeView .dic.dic,html.den-studio body #themeView#themeView#themeView .dic.dic path{fill:none!important;background:none!important}
+html.den-studio body #themeView#themeView#themeView :is(.th-sw.th-sw,.th-sw.th-sw::before,.th-sw.th-sw::after){background:none!important;box-shadow:none!important;border-color:transparent!important;outline:0!important}
+
+html.den-studio body #themeView#themeView#themeView :is([aria-checked="true"],[aria-pressed="true"],[aria-selected="true"]){background:#E6EEF6!important;border:1.5px solid #062B4D!important;box-shadow:none!important;opacity:1!important;filter:none!important}
+html.den-studio body #themeView#themeView#themeView :is([aria-checked="true"],[aria-pressed="true"],[aria-selected="true"]) :not(i){background-color:transparent!important;color:#062B4D!important;-webkit-text-fill-color:#062B4D!important}
+html.den-studio body #themeView#themeView#themeView :is([aria-checked="true"],[aria-pressed="true"],[aria-selected="true"]) .dic{stroke:#062B4D!important}
+html.den-studio body #themeView#themeView#themeView :is([aria-checked="true"],[aria-pressed="true"],[aria-selected="true"])::before,html.den-studio body #themeView#themeView#themeView :is([aria-checked="true"],[aria-pressed="true"],[aria-selected="true"])::after{background:transparent!important}
+
+html.den-studio #denHub :is(.cr.cp,.cr.cn){display:none!important}
+html.den-studio body :is(button,[role=button],[role=switch],label){touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+html.den-studio body :is(.stu-btn,.ev-b,#denHub button:not(.ti),#themeView button){min-height:40px}
+html.den-studio body #stuSheet#stuSheet#stuSheet.pop:focus-within{justify-content:flex-start!important}
+html.den-studio body .dic{background:transparent!important}
+html.den-studio body #themeView .th-sw{background:transparent!important}
+</style>
+<script id="den-contrast">(function(){
+if(!(/^\/studio(\/|$)/.test(location.pathname)||/app=studio/.test(location.search)||window.__TAURI__||window.__TAURI_INTERNALS__))return;
+var ROOT='#denHub,#stuKiosk,#stuSheet,#stuLock,#acctPanel,#chatPanel,#themeView,#evPkM,#stuPanel,#stl .p,[aria-modal="true"]';
+var SKIP='canvas,svg,img,video,#wsStage,.ws-g,.tpv,.evpk-th,#evScreen,#screen-capture,#screen-edit,#screen-result,#screen-setup,#fbStage,.fb-stage,[class*="avatar"],[style*="gradient"]';
+var CTA=/^(?:✓\s*)?(launch event|save|save name|set up & launch event)$/i;
+function rgb(c){var m=c.match(/[\d.]+/g);return m?{r:+m[0],g:+m[1],b:+m[2],a:m.length>3?+m[3]:1}:{r:0,g:0,b:0,a:0}}
+function lum(c){return [c.r,c.g,c.b].reduce(function(t,v,i){v/=255;v=v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4);return t+v*[.2126,.7152,.0722][i]},0)}
+function set(e,p,v){e.style.setProperty(p,v,'important')}
+function ground(e){for(;e&&e.nodeType===1;e=e.parentElement){var c=getComputedStyle(e),b=rgb(c.backgroundColor);if(b.a>.6)return{e:e,c:b,img:c.backgroundImage};if(c.backgroundImage!=='none')return{e:e,c:null,img:c.backgroundImage}}return{e:null,c:{r:255,g:255,b:255,a:1},img:'none'}}
+function white(e){set(e,'color','#FFFFFF');set(e,'-webkit-text-fill-color','#FFFFFF');e.querySelectorAll('*').forEach(function(k){set(k,'color','#FFFFFF');set(k,'-webkit-text-fill-color','#FFFFFF');if(k.matches('.dic'))set(k,'stroke','#FFFFFF')})}
+function fix(e){
+if(e.closest(SKIP)||!e.getClientRects().length)return;
+var btn=e.closest('button,[role=button]');
+if(btn&&CTA.test(btn.textContent.trim())){if(e===btn){set(btn,'background','#062B4D');set(btn,'border','1px solid #062B4D');white(btn)}return}
+if(![].some.call(e.childNodes,function(n){return n.nodeType===3&&n.nodeValue.trim()})&&!e.matches('button,input,select,textarea'))return;
+var g=ground(e);
+if(g.c&&lum(g.c)<.22&&g.e!==document.body){var on=g.e.matches('[aria-pressed="true"],[aria-selected="true"],[aria-checked="true"],.sel,.on,.active');if(g.e.matches('button,li,tr,div,[role],input,select,textarea')){set(g.e,'background',on?'#E6EEF6':'#FFFFFF');set(g.e,'border',on?'1.5px solid #062B4D':'1px solid #C6D4E1')}else set(g.e,'background','transparent');g=ground(e)}
+else if(!g.c&&/gradient/.test(g.img)&&g.e.matches('button,[role=button],li,tr')){set(g.e,'background','#FFFFFF');set(g.e,'border','1px solid #C6D4E1');g=ground(e)}
+if(!g.c)return;
+var cs=getComputedStyle(e),f=rgb(cs.webkitTextFillColor||cs.color),a=lum(f),b=lum(g.c);
+if(f.a<.7||(Math.max(a,b)+.05)/(Math.min(a,b)+.05)<4.5){set(e,'color','#062B4D');set(e,'-webkit-text-fill-color','#062B4D');var i=e.querySelector(':scope>.dic');if(i)set(i,'stroke','#062B4D');if(f.a<.7)set(e,'opacity','1')}}
+var q=0,mv=0;function run(){q=0;if(Date.now()-mv<250){soon();return}document.querySelectorAll('#themeView .th-sw').forEach(function(w){if(w.style.background!=='transparent')set(w,'background','transparent')});document.querySelectorAll('#themeView .dic').forEach(function(d){if(d.style.stroke!=='rgb(6, 43, 77)'){set(d,'stroke','#062B4D');set(d,'background','transparent');set(d,'fill','none')}});document.querySelectorAll('#themeView .th-sw i').forEach(function(i){if(i.style.getPropertyPriority('background-color')!=='important')set(i,'background-color',i.style.backgroundColor)});document.querySelectorAll(ROOT).forEach(function(r){if(!r.getClientRects().length)return;fix(r);r.querySelectorAll('*').forEach(fix)})}
+function soon(){if(!q)q=setTimeout(run,150)}
+['scroll','touchmove'].forEach(function(n){document.addEventListener(n,function(){mv=Date.now()},{capture:true,passive:true})});
+new MutationObserver(soon).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','class','aria-pressed','aria-selected','aria-checked']});
+document.addEventListener('click',soon,true);soon();window.__denContrast=run;
+})();</script>
+<style id="den-v679-studio-audit">
+html.den-studio.den-studio #stuBackEv{display:none!important}
+/* selected = light fill + navy border; primary = navy with pure white */
+html.den-studio.den-studio body :is(.acct-tab,#stuSheet .seg button,#stuSheet .pz-tabs button):is([aria-selected=true],[aria-pressed=true],.is-on,.on,.active){background:#E6EEF6!important;border:1.5px solid #062B4D!important;color:#062B4D!important;-webkit-text-fill-color:#062B4D!important}
+html.den-studio.den-studio body .acct-tab, html.den-studio.den-studio body .acct-tab *{color:#062B4D!important;-webkit-text-fill-color:#062B4D!important}
+html.den-studio.den-studio body :is(#stuSheet .pz-tabs button,#stuSheet .seg button)[aria-pressed=true] *{color:#062B4D!important;-webkit-text-fill-color:#062B4D!important}
+html.den-studio.den-studio body :is(#denHub#denHub button.pri,.secm button.yes,.btn--primary){background:#062B4D!important;border-color:#062B4D!important;opacity:1}
+html.den-studio.den-studio body :is(#denHub#denHub button.pri,.secm button.yes,.btn--primary),html.den-studio.den-studio body :is(#denHub#denHub button.pri,.secm button.yes,.btn--primary) *{color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important}
+html.den-studio.den-studio body :is(#denHub button.pri,.secm button.yes,.btn--primary) .dic{stroke:#FFFFFF!important}
+/* Security: real light checkboxes, visible PIN box, always reachable above the keyboard */
+html.den-studio.den-studio body .secm.secm{align-items:safe center;overflow:auto}
+html.den-studio.den-studio body .secm .sw input[type=checkbox]{appearance:auto!important;-webkit-appearance:checkbox!important;color-scheme:light;background:#FFFFFF!important;accent-color:#062B4D;width:22px!important;height:22px!important;min-height:0!important;padding:0!important}
+html.den-studio.den-studio body .secm .pw input{border:1.5px solid #062B4D!important;background:#FFFFFF!important;min-height:44px}
+html.den-studio.den-studio body .secm .act{position:sticky;bottom:-18px;background:#FFFFFF;padding:8px 0}
+/* Welcome editor tabs: one icon each, no overlapping preview text */
+html.den-studio.den-studio body #wsEd .ws-tab .ws-tn{font-size:0!important}
+html.den-studio.den-studio body #wsEd .ws-tab .ws-tn>:not(svg){display:none!important}
+html.den-studio.den-studio body .secm.secm #secPin#secPin{display:block!important;width:100%;min-width:0;border:1.5px solid #062B4D!important;background:#FFFFFF!important;border-radius:12px!important;opacity:1!important;visibility:visible!important}
+html.den-studio.den-studio body .secm.secm .act button.yes.yes{background:#062B4D!important;border:1px solid #062B4D!important;color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important}
+#denSaved{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:2147483640;padding:12px 22px;border:1.5px solid #062B4D;border-radius:999px;background:#E6EEF6;color:#062B4D;-webkit-text-fill-color:#062B4D;font:700 15px system-ui,sans-serif;pointer-events:none}
+</style>
+<script id="den-v679-studio-js">
+(function () {
+  if (!document.documentElement.classList.contains('den-studio')) return;
+  // "← Events" in the top bar also closes Kiosk Settings and returns the address to /studio
+  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('#deskEvents') && location.pathname !== '/studio') history.pushState(history.state, '', '/studio'); }, true);
+  // "Saved" after the Security sheet closes from its Save button (not from Cancel)
+  document.addEventListener('submit', function (e) {
+    var m = e.target.closest && e.target.closest('.secm'); if (!m) return;
+    setTimeout(function () { if (m.isConnected) return; var n = document.createElement('div'); n.id = 'denSaved'; n.setAttribute('role', 'status'); n.textContent = 'Saved'; document.body.appendChild(n); setTimeout(function () { n.remove(); }, 1800); }, 150);
+  }, true);
+})();
+</script>
+<script id="den-v680-scroll">
+/* v680: if a modal or drawer closes (or the address changes) and left a scroll lock behind, release it so the page always scrolls */
+(function(){'use strict';if(!/^\/studio(\/|$)/.test(location.pathname)&&!/app=studio/.test(location.search))return;
+  function open(){return !!document.querySelector('#evPkM:not([hidden]),#stuSheet:not([hidden]),#fbStudio:not([hidden]),#layoutDlg:not([hidden]),#avM:not([hidden]),.lay-modal:not([hidden]),[role=dialog]:not([hidden])');}
+  function release(){ if(open())return; var h=document.documentElement,b=document.body; if(h.style.overflow==='hidden'&&!document.querySelector('.den-editing'))h.style.overflow=''; if(b.style.overflow==='hidden')b.style.overflow=''; if(b.style.position==='fixed'){var t=parseInt(b.style.top||'0',10)||0;b.style.position='';b.style.top='';b.style.width='';if(t)window.scrollTo(0,-t);} }
+  window.addEventListener('popstate',function(){setTimeout(release,60);});window.addEventListener('pageshow',release);
+  setInterval(release,2500);
+})();
+</script>
 </body></html>
 
 <style id="den-session-css">
