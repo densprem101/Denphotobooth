@@ -31960,7 +31960,7 @@ p.textContent='Quality check: your latest strip is kept privately for 7 days so 
   }
   function busy() {
     var sc = D.body && D.body.dataset ? D.body.dataset.screen : '';
-    return D.hidden || sc === 'capture' || D.documentElement.classList.contains('xp-open') || !!(el && el.firstChild);
+    return D.hidden || sc !== 'landing' || D.documentElement.classList.contains('xp-open') || !!(el && el.firstChild);   /* v682: Home only. Flying over Set up / Templates / Capture made scrolling stutter (an animation restyles the page every frame). */
   }
   function fly() {
     if (gone) return;
@@ -31984,6 +31984,7 @@ p.textContent='Quality check: your latest strip is kept privately for 7 days so 
   if (D.readyState === 'complete') go(); else window.addEventListener('load', go, { once: true });
   D.addEventListener('visibilitychange', function () { if (D.hidden && el && el.firstChild) { try { el.textContent = ''; } catch (e) { /* ignore */ } next(); } });   // v544: nothing keeps flying behind a hidden tab
   window.addEventListener('den-reindeer-test', function () { fly(); });
+  setInterval(function () { if (el && el.firstChild && (D.hidden || (D.body.dataset.screen || '') !== 'landing')) { try { el.textContent = ''; } catch (e) { /* ignore */ } next(); } }, 400);   /* v682: leaving Home ends the flight at once */
 })();
 </script>
 <style id="den-xmas-badge-css">
@@ -32059,7 +32060,7 @@ html[data-navy] :is(.lc-bd.bd-new,.lc-bd.bd-trend,.lc-bd.bd-special,.tp-bd.bd-ne
   'use strict';
   /* Deep Navy: the browser bar (theme-color) and the html/body edge (overscroll / safe areas) are exactly #062B4D on every page. Only reads/writes colours; never touches storage, cookies, tokens or sessions. */
   var NAVY = '#062B4D', H = document.documentElement, busy = false;
-  var on = function () { var sc = document.body && document.body.dataset ? document.body.dataset.screen : ''; return H.hasAttribute('data-navy') && !(document.body && document.body.classList.contains('ev-live')) && !(sc === 'setup' || sc === 'capture' || sc === 'edit' || sc === 'result'); };   // v538: the 4 booth pages stay charcoal, never navy
+  var on = function () { var sc = document.body && document.body.dataset ? document.body.dataset.screen : ''; return !H.classList.contains('den-studio') && H.hasAttribute('data-navy') && !(document.body && document.body.classList.contains('ev-live')) && !(sc === 'setup' || sc === 'capture' || sc === 'edit' || sc === 'result'); };   // v538: the 4 booth pages stay charcoal, never navy
   function sync() {
     if (busy || !on()) return; busy = true;
     try {
@@ -34529,10 +34530,6 @@ html.den-desk body.den-gate #acctPanel#acctPanel :is(.acct-guest-menu,.acct-top-
     btn(bar, 'deskAcct', 'Account', function () { who.textContent = [($('acNm') || {}).textContent, ($('acEm') || {}).textContent].filter(Boolean).join(' · '); menu.hidden = !menu.hidden; });
     btn(bar, 'deskHome', '\u2190 Console', function () { app().show('set'); });
     var sp = document.createElement('span'); sp.className = 'sp'; bar.appendChild(sp);
-    btn(bar, 'deskTpl', 'Templates / layouts', function () { app().show('tpl'); });
-    btn(bar, 'deskFrame', 'Create your frame', function () { var b = $('fbOpen'); if (b) b.click(); });
-    btn(bar, 'deskLaunch', 'Launch event', function () { var b = $('menuWelcome'); if (b) b.click(); });
-    btn(bar, 'deskGateCode', 'Launch gate code', function () { var b = $('menuSessionCode'); if (b) b.click(); });
     document.body.append(bar, menu);
   }
   function sync() {
@@ -34586,6 +34583,9 @@ html body #stuPanel button.out{background:#C62828!important;color:#fff!important
 html body #stuPanel button.x{margin:0;min-width:48px}
 </style>
 <script id="den-studio">
+/* v683: one shared "is the operator signed in" test. The app hides #acctUser while a full-screen sub-view is open; that must not look like a sign-out. */
+window.__stuAuthOn = function () { var u = document.getElementById('acctUser'); if (u && !u.hidden) return true; var e = document.getElementById('acEm'); return !!(e && (e.textContent || '').trim()) && document.documentElement.hasAttribute('data-stu-over'); };
+
 (function () {
   if (!document.documentElement.classList.contains('den-studio')) return;
   var $ = function (id) { return document.getElementById(id); }, chip, panel, lastKey = '', web = !document.documentElement.classList.contains('den-studio-tauri');
@@ -34691,8 +34691,14 @@ html.den-studio #stuKioskBtn{display:flex;align-items:center;min-height:48px;pad
   function sha(t) { return crypto.subtle.digest('SHA-256', new TextEncoder().encode('den-studio:' + t)).then(function (b) { return Array.prototype.map.call(new Uint8Array(b), function (x) { return x.toString(16).padStart(2, '0'); }).join(''); }); }
   function click(id) { var b = $(id); if (b) b.click(); }
   function count(id) { var b = $(id); var m = b && /(\d+)\s*\/\s*(\d+)/.exec(b.textContent); return m ? m[1] + ' of ' + m[2] + ' used' : ''; }
-  function signed() { var u = $('acctUser'); return !!u && !u.hidden; }
-  function owner() { var b = $('menuOwner'); return !!b && !b.hidden && b.offsetParent !== null || (!!b && !b.hidden && getComputedStyle(b).display !== 'none'); }
+  function signed() { return !!(window.__stuAuthOn && window.__stuAuthOn()); }   // v683: stays true while a full-screen sub-view (Theme & fonts, Layouts...) hides the account row, so Back lands on Settings, not the Events hub
+  function ownerMail() { var e = $('acEm'); return !!e && (e.textContent || '').trim().toLowerCase() === 'densprem02@gmail.com'; }   // v682: only decides whether the row is SHOWN; the Owner panel's data stays gated by the server
+  function owner() { var b = $('menuOwner'); return (!!b && !b.hidden && b.offsetParent !== null || (!!b && !b.hidden && getComputedStyle(b).display !== 'none')) || (signed() && ownerMail()); }
+  function openOwner(after) {                         // v682: one tap. If the server check has not finished (or had a hiccup) it is re-run right now and the panel opens as soon as the server says yes.
+    var b = $('menuOwner'); if (b && !b.hidden) { b.click(); if (after) after(); return; }
+    toast('Checking owner access\u2026'); try { window.dispatchEvent(new Event('focus')); } catch (e) { /* optional */ }
+    var n = 0, t = setInterval(function () { var q = $('menuOwner'); if (q && !q.hidden) { clearInterval(t); q.click(); if (after) after(); } else if (++n > 28) { clearInterval(t); toast('Owner access could not be confirmed. Check your connection, then tap again.'); } }, 250);
+  }
 
   /* ---------- the 11 kiosk cards ---------- */
   var CARDS = [
@@ -34700,6 +34706,7 @@ html.den-studio #stuKioskBtn{display:flex;align-items:center;min-height:48px;pad
     { id: 'booth', t: 'Booth mode & QR', s: function () { return (CFG.mode === 'paid' ? 'Paid booth' : 'Free booth') + ' \u00b7 ' + (CFG.payName || 'No payment method') + (CFG.gcashQr ? ' \u00b7 QR saved' : ' \u00b7 no QR yet'); } },
     { id: 'sales', t: 'Sales tracker', s: function () { var d = today(); return d.paid + ' paid sessions \u00b7 ' + d.prints + ' prints'; }, strong: function () { return peso(today().total); } },
     { id: 'display', t: 'Display', s: function () { return 'Orientation: ' + CFG.orient + ' \u00b7 kiosk fullscreen'; } },
+    { id: 'remote', t: 'Remote Control', s: function () { return window.__denRemote ? window.__denRemote.status() + ' \u00b7 control this booth from a phone' : 'Off'; } },
     { id: 'timer', t: 'Countdown timer', s: function () { return CFG.delay + ' second delay'; } },
     { id: 'pricing', t: 'Pricing', s: function () { return 'Per session ' + peso(CFG.price) + ' \u00b7 extra print ' + peso(CFG.priceExtra); } },
     { id: 'creator', t: 'Layouts', s: function () { return 'Layout Creator / Editor ' + count('menuLayouts'); } },
@@ -34733,12 +34740,12 @@ html.den-studio #stuKioskBtn{display:flex;align-items:center;min-height:48px;pad
     var DESC = { menuEventName: 'Event title, dates, templates and host PIN', menuWelcome: 'The greeting guests see before they start', menuSessionCode: 'Make guest codes and QR slips, then lock the booth', menuTheme: 'Colours and lettering of the booth', menuCamera: 'Camera, mirror and background options', menuPrint: 'Printer, paper size and copies', menuPhotos: 'View and download saved sessions', menuOwner: 'Verified owner only', menuFeedback: 'Send a message or report a problem' };
     function sec(id) {
       var pa = id === 'menuPrintAnim' && $(id), desc = pa ? (pa.getAttribute('aria-checked') === 'false' ? 'OFF \u00b7 tap to turn on' : 'ON \u00b7 tap to turn off') : DESC[id] || '';
-      return btn('stu-card', '<b>' + esc(TXT[id]) + '</b><span>' + esc(desc) + '</span>', function () { click(id); if (pa) paint(); else cover(); });
+      return btn('stu-card', '<b>' + esc(TXT[id]) + '</b><span>' + esc(desc) + '</span>', function () { if (id === 'menuOwner') { openOwner(cover); return; } click(id); if (pa) paint(); else cover(); });
     }
     function card(id) { var c = CARDS.filter(function (x) { return x.id === id; })[0]; return btn('stu-card', '<b>' + esc(c.t) + '</b>' + (c.strong ? '<strong>' + esc(c.strong()) + '</strong>' : '') + '<span>' + esc(c.s()) + '</span>', function () { openCard(c); cover(); }); }
     [['Event', ['menuEventName', 'menuWelcome', 'menuSessionCode']],
      ['Design', ['@frames', '@creator', '@layouts', 'menuTheme']],
-     ['Camera & booth', ['menuCamera', '@timer', '@display']],
+     ['Camera & booth', ['menuCamera', '@timer', '@display', '@remote']],
      ['Printing & photos', ['menuPrint', 'menuPrintAnim', 'menuPhotos']],
      ['Payments', ['@booth', '@pricing', '@sales']],
      ['Security & admin', ['@security', 'menuOwner']],
@@ -34813,8 +34820,10 @@ html.den-studio #stuKioskBtn{display:flex;align-items:center;min-height:48px;pad
     var id = c.id;
     if (id === 'bg') return click('menuWelcome'); if (id === 'camera') return click('menuCamera'); if (id === 'delivery') return click('menuPhotos'); if (id === 'frames') return click('fbOpen');
     if (id === 'creator') return click('menuLayouts');
+    sheet.classList.toggle('rem', id === 'remote');
     var pop = /^(timer|display|security)$/.test(id); sheet.classList.toggle('pop', pop); sheet.onclick = pop ? function (ev) { if (ev.target === sheet) $('stuX').click(); } : null;
     shell(c.t, function (bd) {
+      if (id === 'remote') { if (window.__denRemote) window.__denRemote.panel(bd); return; }
       var cat = window.__denApp && window.__denApp.catalog ? window.__denApp.catalog() : { templates: [], layouts: [] };
       if (id === 'layouts') {
         var eo = window.__denApp && window.__denApp.evOptions ? window.__denApp.evOptions() : { layouts: [], templates: [] }, hubA = window.__denHubApi || {}, lcount = function (t) { var l = eo.layouts.filter(function (x) { return (t.fits || []).indexOf(x.id) >= 0; })[0]; return l && l.count ? l.count : 0; };
@@ -34847,7 +34856,11 @@ html.den-studio #stuKioskBtn{display:flex;align-items:center;min-height:48px;pad
             list.appendChild(r); if (x.pk && x.lid) watch(r.firstChild);
           });
         };
-        find.oninput = draw; bd.append(find, list); draw();
+        find.oninput = draw;
+        var tb = document.createElement('div'); tb.className = 'cat-tools';
+        var tbtn = function (t, fn) { var b = document.createElement('button'); b.type = 'button'; b.className = 'cat-tool'; b.textContent = t; b.onclick = fn; return b; };
+        tb.append(tbtn('Templates & layouts page', function () { sheet.hidden = true; window.__denApp.show('tpl'); }), tbtn('Layout Creator', function () { click('menuLayouts'); cover(); }));
+        bd.append(tb, find, list); draw();
       } else if (id === 'launch') {
         var a = document.createElement('div'); a.className = 'acts';
         a.append(btn('stu-btn', 'Set up & launch event', function () { sheet.hidden = true; click('menuEventName'); }), btn('stu-btn ghost', 'Log out', function () { if (window.confirm('Log out of Studio?')) { sheet.hidden = true; click('acLogout'); } }));
@@ -34937,6 +34950,7 @@ html.den-studio #stuKioskBtn{display:flex;align-items:center;min-height:48px;pad
   }
   /* ---------- PIN lock ---------- */
   function needLock() { var ok = false; try { ok = sessionStorage.getItem(unlockedKey) === '1'; } catch (e) { /* ignore */ } return CFG.pinOn && CFG.pinHash && !ok; }
+  window.__stuLockNow = function () { if (!CFG.pinHash) return false; showLock(); return true; };
   function showLock() {
     var v = ''; lock.hidden = false;
     lock.innerHTML = '<h2 style="margin:0;color:#fff">Enter PIN</h2><div class="dots" id="stuDots" aria-live="polite"></div><p id="stuLockMsg" role="status"></p><div class="pad">' + '123456789'.split('').concat(['C', '0', '\u232B']).map(function (k) { return '<button type="button" class="stu-btn" data-k="' + k + '">' + k + '</button>'; }).join('') + '</div>';
@@ -35134,13 +35148,37 @@ html[data-den-off~=print] #actPrint{display:none!important}
   var H = document.documentElement, $ = function (id) { return document.getElementById(id); }, root, data = null, who = '', editing = false, busy = false, renaming = false, detail = false, armDel = 0, q = '', applied = false, away = false;
   var deep = /^\/studio\/settings\/?$/i.test(location.pathname), SHARE = [['qr', 'QR code'], ['archive', 'Photo Archive (24-hour event QR)'], ['share', 'AirDrop / Share'], ['print', 'Print']], COL = ['#DCE7F2', '#CFE8DD', '#F3E6C4', '#E4DDF2', '#D5E6F5', '#E9E2D6'];
   function api() { return window.__denHubApi; }
-  function email() { var u = $('acctUser'), e = $('acEm'); return u && !u.hidden && e ? e.textContent.trim().toLowerCase() : ''; }
+  function email() { var e = $('acEm'); return window.__stuAuthOn && window.__stuAuthOn() && e ? e.textContent.trim().toLowerCase() : ''; }
   function db(mode, fn) { return new Promise(function (res, rej) { var r = indexedDB.open('den-studio-hub', 1); r.onupgradeneeded = function () { r.result.createObjectStore('kv'); }; r.onerror = function () { rej(r.error); }; r.onsuccess = function () { var d = r.result, t = d.transaction('kv', mode), q2 = fn(t.objectStore('kv')); t.oncomplete = function () { res(q2.result); d.close(); }; t.onerror = t.onabort = function () { rej(t.error); d.close(); }; }; }); }
   function vids() { var ids = []; data.events.forEach(function (e) { (e.snap.layers || []).forEach(function (l) { if (l.type === 'video') ids.push(l.id); }); }); try { localStorage.setItem('den.hub.vids', JSON.stringify(ids)); } catch (x) { /* full */ } }
   function store() { vids(); return db('readwrite', function (s) { return s.put(data, who); }).catch(function () { alertLine('Could not save the events on this device.'); }); }
   function cur() { return data.events.filter(function (e) { return e.id === data.sel; })[0] || data.events[0]; }
   function newId() { return 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
   function today() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  /* v685: "+ New event" asks for the event name first. Nothing is created until a name is entered and Create event is tapped. */
+  function newEventModal() {
+    if (document.getElementById('stuNewEv')) return;
+    var wrap = document.createElement('div'); wrap.id = 'stuNewEv'; wrap.setAttribute('role', 'dialog'); wrap.setAttribute('aria-modal', 'true'); wrap.setAttribute('aria-labelledby', 'stuNewEvT');
+    wrap.innerHTML = '<div class="ne-card"><div class="ne-hd"><h2 id="stuNewEvT">Create new event</h2><button type="button" class="ne-x" aria-label="Close">\u00d7</button></div>' +
+      '<label for="stuNewEvIn">Event name / title</label><input id="stuNewEvIn" type="text" maxlength="80" autocomplete="off" enterkeyhint="done" placeholder="e.g., Ana\u2019s 18th Birthday">' +
+      '<p class="ne-err" role="alert" hidden>Please enter an event name to continue.</p>' +
+      '<div class="ne-act"><button type="button" class="ne-cancel">Cancel</button><button type="button" class="ne-ok">Create event</button></div></div>';
+    document.body.appendChild(wrap);
+    var inp = wrap.querySelector('input'), err = wrap.querySelector('.ne-err'), vv = window.visualViewport;
+    function lift() { if (vv) wrap.style.setProperty('--kb', Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)) + 'px'); }
+    function close() { if (vv) vv.removeEventListener('resize', lift); wrap.remove(); }
+    async function create() {
+      var name = inp.value.replace(/\s+/g, ' ').trim();
+      if (!name) { err.hidden = false; inp.setAttribute('aria-invalid', 'true'); inp.focus(); return; }
+      close(); await capture(); var e = make(name); data.events.unshift(e); detail = true; renaming = false; await use(e.id);
+    }
+    wrap.querySelector('.ne-ok').onclick = create; wrap.querySelector('.ne-cancel').onclick = close; wrap.querySelector('.ne-x').onclick = close;
+    wrap.addEventListener('click', function (x) { if (x.target === wrap) close(); });
+    wrap.addEventListener('keydown', function (x) { if (x.key === 'Escape') close(); if (x.key === 'Enter' && x.target === inp) { x.preventDefault(); create(); } });
+    inp.addEventListener('input', function () { if (inp.value.trim()) { err.hidden = true; inp.removeAttribute('aria-invalid'); } });
+    if (vv) { vv.addEventListener('resize', lift); lift(); }
+    setTimeout(function () { inp.focus(); }, 50);
+  }
   function make(name, snap) { var s = snap ? JSON.parse(JSON.stringify(snap)) : { layers: [] }; s.name = name; s.date = s.date || today(); return { id: newId(), snap: s, share: { qr: true, archive: true, share: true, print: true }, device: /iPad|Macintosh.*Mobile/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.userAgent)) ? 'iPad' : /Android/.test(navigator.userAgent) ? 'Android' : /Windows/.test(navigator.userAgent) ? 'Windows' : 'This device' }; }
   function capture() { var e = data && cur(); if (!e || !applied || api().live() || !api().ready()) return; var s = api().snapshot(); s.name = e.snap.name; s.date = s.date || e.snap.date; e.snap = s; return store(); }
   async function use(id) { if (busy) return; busy = true; try { if (applied && data.sel !== id) await capture(); data.sel = id; var e = cur(); applied = await api().apply(e.id, e.snap); await store(); } finally { busy = false; } draw(); }
@@ -35201,7 +35239,7 @@ html[data-den-off~=print] #actPrint{display:none!important}
     var fade = function () { var m = crs.scrollWidth - crs.clientWidth > 4; prev.hidden = !m || crs.scrollLeft < 4; next.hidden = !m || crs.scrollLeft > crs.scrollWidth - crs.clientWidth - 4; };
     crs.addEventListener('scroll', fade, { passive: true }); setTimeout(fade, 0); setTimeout(fade, 400); window.addEventListener('resize', fade);
     wrap.append(crs, prev, next); card.appendChild(wrap);
-    var ft = el('div', 'tft'); ft.append(el('span', null, all ? 'All templates (' + T.length + ')' : T.length + ' template' + (T.length === 1 ? '' : 's') + (L.length ? ' \u00b7 ' + L.length + ' layout' + (L.length === 1 ? '' : 's') : '') + ' for this event'), btn('Choose templates', manage), btn('Create template', function () { manage(); setTimeout(function () { var x = $('fbOpen'); if (x) x.click(); }, 400); })); card.appendChild(ft);
+    var ft = el('div', 'tft'), fr = el('div', 'tfr'); ft.append(el('span', null, all ? 'All templates (' + T.length + ')' : T.length + ' template' + (T.length === 1 ? '' : 's') + (L.length ? ' \u00b7 ' + L.length + ' layout' + (L.length === 1 ? '' : 's') : '') + ' for this event')); fr.append(btn('Choose templates', manage), btn('Create template', function () { manage(); setTimeout(function () { var x = $('fbOpen'); if (x) x.click(); }, 400); })); ft.appendChild(fr); card.appendChild(ft);
     return card;
   }
   var renDraft = null, clip = null; try { clip = JSON.parse(sessionStorage.getItem('den.hub.clip')); } catch (x) { /* none */ }
@@ -35212,7 +35250,7 @@ html[data-den-off~=print] #actPrint{display:none!important}
     if (renaming) {
       var inp = el('input'); inp.id = 'hubName'; inp.value = renDraft == null ? e.snap.name : renDraft; inp.maxLength = 60; inp.setAttribute('aria-label', 'Event name'); inp.oninput = function () { renDraft = inp.value; }; t.appendChild(inp);
       var done = async function () { if (!renaming) return; var v = inp.value.trim(); renaming = false; renDraft = null; if (!v) { draw(); return; } await capture(); e.snap.name = v; draw(); alertLine('Saved'); applied = await api().apply(e.id, e.snap); await store(); };
-      var sv = btn('Save name', done, 'pri'); ['pointerdown', 'mousedown'].forEach(function (ev) { sv.addEventListener(ev, function (x) { x.preventDefault(); }); });
+      var sv = btn('Save name', done, 'pri');
       inp.addEventListener('keydown', function (k) { if (k.key === 'Enter') done(); }); head.append(t, sv);
     } else {
       t.append(el('h2', null, e.snap.name), el('p', null, nice(e.snap.date) + ' \u00b7 ' + e.device)); head.append(t,
@@ -35227,7 +35265,7 @@ html[data-den-off~=print] #actPrint{display:none!important}
     var w = btn('', function () { away = true; api().welcome(); sync(); }, 'card'); w.setAttribute('aria-label', 'Edit the Welcome Screen');
     var th = el('span', 'thumb wsstage'); w.append(el('h3', null, 'Welcome screen'), th, el('span', null, 'Tap to edit the Welcome Screen'));
     var p = tplCard(e);
-    var cap = el('div', 'card'), cc = el('div', 'chips'); ['Photo', 'GIF', 'Flipbook (6x3)'].forEach(function (m) { cc.appendChild(el('span', 'chip', m)); }); cap.append(el('h3', null, 'Capture'), cc, el('p', null, 'Guests choose the mode at the booth.'));
+    var cap = el('div', 'card'), cc = el('div', 'chips'); ['Photo', 'GIF', 'Flipbook (6x3)'].forEach(function (m) { cc.appendChild(el('span', 'chip', m)); }); cap.append(el('h3', null, 'Capture'), cc);
     var sh = el('div', 'card'), sc = el('div', 'chips'); SHARE.forEach(function (x) { var b = btn(x[1] + (e.share[x[0]] ? ' \u00b7 On' : ' \u00b7 Off'), function () { e.share[x[0]] = !e.share[x[0]]; store(); draw(); }); b.setAttribute('aria-pressed', String(!!e.share[x[0]])); sc.appendChild(b); }); sh.append(el('h3', null, 'Sharing'), sc);
     var msg = el('p'); msg.id = 'hubMsg'; msg.setAttribute('role', 'status'); msg.style.gridColumn = '1/-1';
     body.append(w, p, cap, sh, msg); try { api().paint(th); } catch (x) { /* preview only */ }
@@ -35239,7 +35277,7 @@ html[data-den-off~=print] #actPrint{display:none!important}
     root = el('div'); root.id = 'denHub'; root.hidden = true; root.setAttribute('role', 'region'); root.setAttribute('aria-label', 'Events');
     var l = el('div', 'l'), search = el('input'); search.type = 'search'; search.placeholder = 'Search events'; search.setAttribute('aria-label', 'Search events'); search.addEventListener('input', function () { q = search.value.trim().toLowerCase(); list(); });
     var lst = el('div', 'list'); lst.id = 'hubList';
-    l.append(el('h1', null, 'Events'), search, lst, btn('+ New event', async function () { await capture(); var e = make('New event'); data.events.unshift(e); detail = true; renaming = true; await use(e.id); }, 'pri'));
+    l.append(el('h1', null, 'Events'), search, lst, btn('+ New event', function () { newEventModal(); }, 'pri'));
     var r = el('div', 'r'), body = el('div', 'body'); body.id = 'hubBody';
     var foot = el('div', 'foot'), from = el('select'); from.id = 'hubFrom'; from.hidden = true; from.setAttribute('aria-label', 'Copy settings from');
     from.addEventListener('change', async function () { var src = data.events.filter(function (x) { return x.id === from.value; })[0], e = cur(); if (!src) return; var keep = { name: e.snap.name, date: e.snap.date }; applied = false; e.snap = Object.assign(JSON.parse(JSON.stringify(src.snap)), keep); e.share = Object.assign({}, src.share); await use(e.id); alertLine('Copied from ' + src.snap.name + '.'); });
@@ -35529,7 +35567,7 @@ html.den-studio input[type=file]::file-selector-button{min-height:44px;padding:0
 <script id="den-ic">(function(){
 if(!(/^\/studio/.test(location.pathname)||/app=studio/.test(location.search)||window.__TAURI__||window.__TAURI_INTERNALS__))return;
 var P={user:'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0',crown:'M3 7l4 4 5-7 5 7 4-4-2 12H5z',card:'M3 5h18v14H3zM3 10h18',out:'M9 4H5v16h4M15 8l4 4-4 4M19 12H9',search:'M11 18a7 7 0 100-14 7 7 0 000 14zM16 16l5 5',plus:'M12 5v14M5 12h14',edit:'M4 20h4L19 9l-4-4L4 16z',trash:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',monitor:'M3 4h18v12H3zM8 21h8M12 16v5',grid:'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',layers:'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5',camera:'M3 7h4l2-3h6l2 3h4v13H3zM12 17a3.5 3.5 0 100-7 3.5 3.5 0 000 7z',film:'M3 4h18v16H3zM7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4',qr:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2M20 14v6h-6',box:'M3 4h18v4H3zM5 8v12h14V8M9 12h6',share:'M12 15V3M8 7l4-4 4 4M5 12v8h14v-8',print:'M6 9V3h12v6M6 18H3V9h18v9h-3M6 14h12v7H6z',copy:'M8 8h12v12H8zM16 8V4H4v12h4',bolt:'M13 2L4 14h7l-1 8 9-12h-7z',back:'M19 12H5M11 6l-6 6 6 6',next:'M9 6l6 6-6 6',prev:'M15 6l-6 6 6 6',down:'M6 9l6 6 6-6',up:'M6 15l6-6 6 6',x:'M6 6l12 12M18 6L6 18',upload:'M12 16V4M7 9l5-5 5 5M4 20h16',dl:'M12 4v12M7 11l5 5 5-5M4 20h16',undo:'M9 7L4 12l5 5M4 12h10a6 6 0 016 6',redo:'M15 7l5 5-5 5M20 12H10a6 6 0 00-6 6',restart:'M4 12a8 8 0 108-8H7M10 1L7 4l3 3',image:'M3 4h18v16H3zM3 16l5-5 5 5 3-3 5 5M15 9h.01',text:'M5 6V4h14v2M12 4v16M9 20h6',smile:'M12 21a9 9 0 100-18 9 9 0 000 18zM8 14s1.500 2 4 2 4-2 4-2M9 9h.01M15 9h.01',sliders:'M4 7h16M4 17h16M9 4v6M15 14v6',palette:'M12 3a9 9 0 100 18c3 0 0-4 3-5s6 1 6-4a9 9 0 00-9-9zM7 11h.01M10 7h.01M15 7h.01',sound:'M4 9v6h4l5 5V4L8 9zM17 9a4 4 0 010 6',check:'M5 12l5 5 9-10',eye:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7zM12 15a3 3 0 100-6 3 3 0 000 6z',lock:'M5 11h14v10H5zM8 11V7a4 4 0 018 0v4',shield:'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z',peso:'M7 21V4h5a5 5 0 010 10H7M4 8h16M4 11h16',chart:'M4 20V4M4 20h16M8 16v-5M13 16V7M18 16v-8',cal:'M4 6h16v15H4zM4 10h16M8 3v5M16 3v5',timer:'M12 21a8 8 0 100-16 8 8 0 000 16zM12 9v4l3 2M9 2h6',msg:'M4 4h16v12H9l-5 4z',power:'M12 3v9M7 6a8 8 0 1010 0',key:'M8 19a4 4 0 100-8 4 4 0 000 8zM11 12l9-9M16 7l3 3',on:'M8 6h8a6 6 0 010 12H8A6 6 0 018 6zM16 15a3 3 0 100-6 3 3 0 000 6z',off:'M8 6h8a6 6 0 010 12H8A6 6 0 018 6zM8 15a3 3 0 100-6 3 3 0 000 6z',dot:'M5 12h14M13 6l6 6-6 6'};
-var R=[[/end event|power/,'power'],[/log ?out|sign ?out/,'out'],[/den\+|upgrade|subscri/,'crown'],[/owner/,'key'],[/account|profile|avatar/,'user'],[/payment|billing|booth mode/,'card'],[/copy/,'copy'],[/delete|remove|trash|clear/,'trash'],[/restart|reset|retake/,'restart'],[/undo/,'undo'],[/redo/,'redo'],[/back$|^back|previous/,'back'],[/close|cancel|dismiss|not now/,'x'],[/upload|choose .*(png|file|photo|image)|change photo|restore/,'upload'],[/download|png|jpe?g|export/,'dl'],[/publish/,'share'],[/\+|new |add |create layout/,'plus'],[/rename|edit/,'edit'],[/search|find/,'search'],[/welcome/,'monitor'],[/flip ?book|gif/,'film'],[/qr|session code|gate/,'qr'],[/archive|photos/,'box'],[/print/,'print'],[/airdrop|share|sharing/,'share'],[/launch/,'bolt'],[/design layout|catalog|templates? ?(&|\/)|choose templates|pick templates|^templates/,'grid'],[/layer/,'layers'],[/layout|strip|grid|polaroid|scrapbook|id card/,'grid'],[/frame|template/,'image'],[/capture|camera|^photo$|booth/,'camera'],[/sticker/,'smile'],[/theme|colou?r|paper|look/,'palette'],[/text|font|event name|details/,'text'],[/sound|music|audio/,'sound'],[/motion|animation/,'film'],[/filter|setting|manage|adjust/,'sliders'],[/security|pin|lock/,'shield'],[/pric/,'peso'],[/sales/,'chart'],[/event/,'cal'],[/timer|countdown/,'timer'],[/feedback|message|send|email/,'msg'],[/display|screen/,'monitor'],[/preview|view|show/,'eye'],[/save|done|apply|ok$|confirm|use |select|continue/,'check'],[/log ?in|password|sign ?in/,'lock']];
+var R=[[/\bpin\b|lock\b|security/,'lock'],[/end event|power/,'power'],[/log ?out|sign ?out/,'out'],[/den\+|upgrade|subscri/,'crown'],[/owner/,'key'],[/account|profile|avatar/,'user'],[/payment|billing|booth mode/,'card'],[/copy/,'copy'],[/delete|remove|trash|clear/,'trash'],[/restart|reset|retake/,'restart'],[/undo/,'undo'],[/redo/,'redo'],[/back$|^back|previous/,'back'],[/close|cancel|dismiss|not now/,'x'],[/upload|choose .*(png|file|photo|image)|change photo|restore/,'upload'],[/download|png|jpe?g|export/,'dl'],[/publish/,'share'],[/\+|new |add |create layout/,'plus'],[/rename|edit/,'edit'],[/search|find/,'search'],[/welcome/,'monitor'],[/flip ?book|gif/,'film'],[/qr|session code|gate/,'qr'],[/archive|photos/,'box'],[/print/,'print'],[/airdrop|share|sharing/,'share'],[/launch/,'bolt'],[/design layout|catalog|templates? ?(&|\/)|choose templates|pick templates|^templates/,'grid'],[/layer/,'layers'],[/layout|strip|grid|polaroid|scrapbook|id card/,'grid'],[/frame|template/,'image'],[/capture|camera|^photo$|booth/,'camera'],[/sticker/,'smile'],[/theme|colou?r|paper|look/,'palette'],[/text|font|event name|details/,'text'],[/sound|music|audio/,'sound'],[/motion|animation/,'film'],[/filter|setting|manage|adjust/,'sliders'],[/security|pin|lock/,'shield'],[/pric/,'peso'],[/sales/,'chart'],[/event/,'cal'],[/timer|countdown/,'timer'],[/feedback|message|send|email/,'msg'],[/display|screen/,'monitor'],[/preview|view|show/,'eye'],[/save|done|apply|ok$|confirm|use |select|continue/,'check'],[/log ?in|password|sign ?in/,'lock']];
 var G={'‹':'prev','›':'next','×':'x','✕':'x','←':'back','→':'next','⌄':'down','⌃':'up','v':'down','^':'up','+':'plus'};
 var ROOT='body',SKIP='#screen-capture,#screen-edit,#screen-result,#screen-setup,#evScreen,#stuChip';
 var SEL='label:has(input[type=checkbox]),button,[role=button]:not(.tcard),[role=switch],summary,h2,h3,.chip,label.btn';
@@ -35549,7 +35587,12 @@ if(G[t]&&!card){if(!el.getAttribute('aria-label'))el.setAttribute('aria-label',G
 if(!t||/^[\d\s.:]+s?$/.test(t))return;
 var k=(t+' ').toLowerCase().trim(),n=sw||lead;
 for(var i=0;!n&&i<R.length;i++)if(R[i][0].test(k))n=R[i][1];
-if(!n)return;host.insertBefore(svg(n,card||el.matches('#stl .p button')?'lg':''),host.firstChild);ink(host)}
+if(!n)return;
+/* v682 icon audit: icons only where they carry meaning (Back, Close, Save, Rename, Delete, Lock/PIN/Owner key, Camera, Print, Archive, QR, Upload, Search, switch state). Plain labels, counters, captions and headings get none. */
+var AL={back:1,x:1,trash:1,camera:1,print:1,qr:1,upload:1,search:1,key:1,lock:1,save:1,on:1,off:1,edit:/rename/,box:/archive/,camera2:0},al=AL[n];
+if(!al||(al!==1&&!al.test(k)))return;
+if(!card&&el.matches('h2,h3,h4,.chip,small,.acct-tab,[role=tab],label.btn:not(:has(input))'))return;
+host.insertBefore(svg(n,card||el.matches('#stl .p button')?'lg':''),host.firstChild);ink(host)}
 var q=0;function run(){q=0;document.querySelectorAll(ROOT).forEach(function(r){if(r.matches(SEL))deco(r);r.querySelectorAll(SEL+',.stu-card').forEach(deco)})}
 var mv=0;['scroll','touchmove','wheel'].forEach(function(n){document.addEventListener(n,function(){mv=Date.now()},{capture:true,passive:true})});function later(){if(!q)q=setTimeout(function w(){if(Date.now()-mv<250){q=setTimeout(w,250);return}run()},120)}
 document.addEventListener('change',later,true);new MutationObserver(later).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['aria-checked','hidden']});later();
@@ -35579,9 +35622,18 @@ html body #screen-setup #layoutChoices .choice[data-sel="1"] .choice-card{box-sh
   var cur = null, raf = 0, pin = 0;                                  // cur = { lid, tid } by immutable id, never by position
   var idOf = function (c) { var r = c && c.querySelector('input[name="layout"]'); return r ? { lid: r.value, tid: r.getAttribute('data-t') || '' } : null; };
   var find = function () { if (!cur) return null; return Array.prototype.find.call(tr.children, function (c) { var i = idOf(c); return i && i.lid === cur.lid && i.tid === cur.tid; }) || null; };
-  function mid() { var m = tr.scrollLeft + tr.clientWidth / 2; return Array.prototype.reduce.call(tr.children, function (a, c) { return !a || Math.abs(c.offsetLeft + c.offsetWidth / 2 - m) < Math.abs(a.offsetLeft + a.offsetWidth / 2 - m) ? c : a; }, null); }
-  function paint() { var c = find(); Array.prototype.forEach.call(tr.children, function (x) { var i = idOf(x); if (i) x.setAttribute('data-template-id', i.tid || i.lid); if (x === c) x.setAttribute('data-sel', '1'); else x.removeAttribute('data-sel'); }); return c; }
-  function select(c) { var i = idOf(c); if (!i) return; cur = i; var r = c.querySelector('input'); if (!r.checked) { r.checked = true; tr.dispatchEvent(new Event('change')); } paint(); }
+  function mid() { var G = window.__denLCG; if (G && G.width && G.width()) { var ix = G.mid(); if (ix >= 0 && tr.children[ix]) return tr.children[ix]; }   /* v682: cached card centres, no layout read per card */
+    var m = tr.scrollLeft + tr.clientWidth / 2; return Array.prototype.reduce.call(tr.children, function (a, c) { return !a || Math.abs(c.offsetLeft + c.offsetWidth / 2 - m) < Math.abs(a.offsetLeft + a.offsetWidth / 2 - m) ? c : a; }, null); }
+  var prevSel = null;
+  function paint() {                                                  /* v682: touches only what changed (it used to rewrite 120 cards on every scroll frame) */
+    var c = find(), k = tr.children, i, x, id;
+    for (i = 0; i < k.length; i++) { x = k[i]; if (x.__tid === undefined || !x.hasAttribute('data-template-id')) { id = idOf(x); if (id) { x.__tid = id.tid || id.lid; x.setAttribute('data-template-id', x.__tid); } } }
+    if (prevSel && prevSel !== c && prevSel.hasAttribute('data-sel')) prevSel.removeAttribute('data-sel');
+    if (c && !c.hasAttribute('data-sel')) c.setAttribute('data-sel', '1');
+    Array.prototype.forEach.call(tr.querySelectorAll('.choice[data-sel]'), function (y) { if (y !== c) y.removeAttribute('data-sel'); });
+    prevSel = c; return c;
+  }
+  function select(c) { var i = idOf(c); if (!i) return; if (cur && cur.lid === i.lid && cur.tid === i.tid && c === prevSel) return; cur = i; var r = c.querySelector('input'); if (!r.checked) { r.checked = true; tr.dispatchEvent(new Event('change')); } paint(); }
   function follow() { if (raf) return; raf = requestAnimationFrame(function () { raf = 0; if (document.body.dataset.screen === 'setup' && tr.clientWidth && Date.now() > pin) select(mid()); }); }
   window.__denSelCard = function () { return find(); };
   tr.addEventListener('scroll', follow, { passive: true });
@@ -35753,7 +35805,7 @@ html.den-studio body #themeView .th-sw{background:transparent!important}
 if(!(/^\/studio(\/|$)/.test(location.pathname)||/app=studio/.test(location.search)||window.__TAURI__||window.__TAURI_INTERNALS__))return;
 var ROOT='#denHub,#stuKiosk,#stuSheet,#stuLock,#acctPanel,#chatPanel,#themeView,#evPkM,#stuPanel,#stl .p,[aria-modal="true"]';
 var SKIP='canvas,svg,img,video,#wsStage,.ws-g,.tpv,.evpk-th,#evScreen,#screen-capture,#screen-edit,#screen-result,#screen-setup,#fbStage,.fb-stage,[class*="avatar"],[style*="gradient"]';
-var CTA=/^(?:✓\s*)?(launch event|save|save name|set up & launch event)$/i;
+var CTA=/^(?:✓\s*)?(launch event|save|save name|create event|allow|set up & launch event)$/i;
 function rgb(c){var m=c.match(/[\d.]+/g);return m?{r:+m[0],g:+m[1],b:+m[2],a:m.length>3?+m[3]:1}:{r:0,g:0,b:0,a:0}}
 function lum(c){return [c.r,c.g,c.b].reduce(function(t,v,i){v/=255;v=v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4);return t+v*[.2126,.7152,.0722][i]},0)}
 function set(e,p,v){e.style.setProperty(p,v,'important')}
@@ -35818,6 +35870,514 @@ html.den-studio.den-studio body .secm.secm .act button.yes.yes{background:#062B4
   setInterval(release,2500);
 })();
 </script>
+<style id="den-v682-studio">
+/* v682: /studio and /studio/settings only (every rule starts with html.den-studio). The booth screens Set up / Capture / Editing / Final keep their dark look. */
+html.den-studio #denHub,html.den-studio #stuKiosk,html.den-studio #stuSheet,html.den-studio #stuLock,html.den-studio #stuPanel{--stu-ink:#062B4D;--stu-cap:#2B4C7E;--stu-line:#C6D4E1;--stu-on:#E6EEF6}
+/* Events Hub > SHARING: every chip stays inside its card */
+html.den-studio #denHub .card{min-width:0;max-width:100%;overflow:hidden;box-sizing:border-box}
+html.den-studio #denHub .chips{min-width:0;max-width:100%}
+html.den-studio #denHub .chips button,html.den-studio #denHub .chips .chip{min-width:0;max-width:100%;box-sizing:border-box;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-height:40px;padding-inline:14px;border-radius:999px;border:1px solid #C6D4E1;background:#FFFFFF;color:#062B4D}
+html.den-studio body #denHub .chips button[aria-pressed=true]{background:#E6EEF6!important;border:1.5px solid #062B4D!important;color:#062B4D!important}
+/* Owner panel > Who visited / Strip messages: crisp rows, readable badges */
+html.den-studio .own-row{background:#FFFFFF!important;border:1px solid #C6D4E1!important;color:#062B4D!important;min-width:0}
+html.den-studio .own-row:nth-child(even){background:#F4F7FA!important}
+html.den-studio .own-row *,html.den-studio .own-n,html.den-studio .own-em,html.den-studio .own-loc{color:#062B4D!important;opacity:1!important;-webkit-text-stroke:0}
+html.den-studio .own-row small,html.den-studio .own-loc{color:#2B4C7E!important}
+html.den-studio .own-use{display:inline-flex;align-items:center;min-height:28px;padding:2px 10px;border-radius:999px;font-weight:700;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;border:1px solid #062B4D}
+html.den-studio .own-use.is-pr{background:#062B4D!important;color:#FFFFFF!important;border-color:#062B4D}
+html.den-studio .own-use.is-sh{background:#E6EEF6!important;color:#062B4D!important}
+html.den-studio .own-use.is-jv{background:#FFFFFF!important;color:#2B4C7E!important;border-color:#C6D4E1}
+html.den-studio .own-use.is-pr *{color:#FFFFFF!important}
+/* primary CTAs only: navy fill, white text AND white icon strokes on every child */
+html.den-studio #stuLaunch,html.den-studio .stu-btn.primary,html.den-studio #hubLaunch,html.den-studio #stuSave{background:#062B4D!important;color:#FFFFFF!important;border:1px solid #062B4D!important}
+html.den-studio #stuLaunch *,html.den-studio .stu-btn.primary *,html.den-studio #hubLaunch *,html.den-studio #stuSave *{color:#FFFFFF!important;stroke:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important}
+/* one control height and radius for pills inside the Studio panels */
+html.den-studio #stuKiosk :is(.stu-btn,.chip,.pill),html.den-studio #stuSheet :is(.stu-btn,.chip,.pill){min-height:40px;max-height:44px;border-radius:999px;box-sizing:border-box}
+html.den-studio #stuToast{background:#FFFFFF!important;color:#062B4D!important;border:1px solid #C6D4E1!important}
+/* white boot / loading states on /studio (the dark booth screens are not boot screens and are untouched) */
+html.den-studio.den-route-boot,html.den-studio.den-route-boot body{background:#FFFFFF!important;color:#062B4D!important}
+html.den-studio .dic{fill:none!important}
+</style>
+<style id="den-v683-studio-lock">
+/* v683: /studio Theme & fonts: choices keep their White / Blue colours the instant they are tapped (no navy flash, no fade through navy). */
+html.den-studio:root body #themeView button[role="radio"]:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){background-color:#F3F7FB!important;color:#062B4D!important;-webkit-text-fill-color:#062B4D!important;border:1.5px solid #C6D4E1!important;transition:none!important;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+html.den-studio:root body #themeView button[role="radio"][aria-checked="true"]:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){background-color:#E6EEF6!important;border:1.5px solid #062B4D!important}
+html.den-studio:root body #themeView button[role="radio"] :is(small,b,strong,em,span:not(.th-sw),div):not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){color:#062B4D!important;-webkit-text-fill-color:#062B4D!important;transition:none!important}
+html.den-studio:root body #themeView button[role="radio"] *:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){transition:none!important;animation:none!important}
+</style>
+<style id="den-v684-studio-compact">
+/* v684: /studio only. Compact Settings top bar, clean Events hub. */
+html.den-hub-on:not(.den-editing) #deskBar{display:none!important}
+html.den-studio #deskBar{flex-wrap:nowrap!important;gap:8px;align-items:center;padding:max(6px,env(safe-area-inset-top,0px)) 12px 6px!important;background:#FFFFFF!important;border-bottom:1px solid #C6D4E1!important;min-height:0}
+html.den-studio #deskBar #stuChip{flex:1 1 0;min-width:0;max-width:none}
+html.den-studio #deskBar #stuChip *{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html.den-studio #deskBar #deskEvents{flex:0 0 auto;min-height:44px;white-space:nowrap}
+html.den-studio #deskBar .sp{display:none}
+html body #denHub .tft{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:8px!important}
+html body #denHub .tft>span{flex:none;width:100%}
+html body #denHub .tft .tfr{display:flex;flex-wrap:nowrap;gap:8px;width:100%}
+html body #denHub .tft .tfr>button{flex:1 1 0%!important;min-width:0;min-height:44px;display:inline-flex;align-items:center;justify-content:center;padding:0 10px;border-radius:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stuSheet .cat-tools{display:flex;gap:8px;margin:0 0 8px}
+#stuSheet .cat-tool{flex:1 1 0%;min-width:0;min-height:44px;padding:0 10px;border:1px solid #C6D4E1;border-radius:12px;background:#F4F7FA;color:#062B4D;font:700 14px system-ui,sans-serif;touch-action:manipulation;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+</style>
+<style id="den-remote-css">
+/* v686: Remote Control + Mirrored Booth View. /studio only. White + Deep Navy. */
+html body .rm-pn,html body #rmtCtl,html body #rmtModal .rm-card{--rb:#FFFFFF;--rl:#C6D4E1;--rt:#062B4D;--rh:#2B4C7E;--ra:#E6EEF6;color:var(--rt);font-family:inherit}
+.rm-pn{display:grid;gap:12px;background:#FFFFFF;color:#062B4D;padding:2px}
+.rm-pn *{box-sizing:border-box}
+.rm-row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;padding:10px 12px;border:1px solid #C6D4E1;border-radius:12px;background:#FFFFFF}
+.rm-row b{font-size:15px}
+.rm-sw{position:relative;flex:0 0 auto;width:56px;height:48px;border:0;background:transparent;padding:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.rm-sw::before{content:"";position:absolute;left:0;top:10px;width:56px;height:28px;border-radius:14px;background:#FFFFFF;border:1.5px solid #062B4D}
+.rm-sw::after{content:"";position:absolute;left:5px;top:15px;width:18px;height:18px;border-radius:50%;background:#062B4D;transition:transform .12s}
+.rm-sw[aria-checked="true"]::before{background:#E6EEF6}
+.rm-sw[aria-checked="true"]::after{transform:translateX(28px)}
+.rm-pill{display:inline-block;max-width:100%;padding:6px 12px;border:1px solid #C6D4E1;border-radius:999px;background:#FFFFFF;color:#062B4D;font-weight:700;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rm-pill.on{background:#E6EEF6;border:1.5px solid #062B4D}
+.rm-code{font:800 34px/1.1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.18em;text-align:center;padding:10px 0;color:#062B4D;user-select:all}
+.rm-qr{display:flex;justify-content:center}.rm-qr canvas{width:min(220px,70vw);height:auto;border:1px solid #C6D4E1;border-radius:12px;background:#FFFFFF;image-rendering:pixelated}
+.rm-url{font-size:12px;color:#2B4C7E;text-align:center;overflow-wrap:anywhere;margin:0}
+.rm-help{color:#2B4C7E;font-size:13px;line-height:1.45}.rm-help h4{margin:0 0 6px;font-size:14px;color:#062B4D}.rm-help ol{margin:0;padding-left:20px}.rm-help li{margin:4px 0}
+.rm-acts{display:flex;gap:8px;flex-wrap:wrap}
+html body .rm-b{flex:1 1 0%;min-width:120px;min-height:48px;padding:0 14px;border:1px solid #C6D4E1!important;border-radius:12px;background:#EAF1F7!important;color:#062B4D!important;-webkit-text-fill-color:#062B4D!important;font:700 15px system-ui,sans-serif;touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:pointer}
+html body .rm-b.pri{background:#062B4D!important;border-color:#062B4D!important;color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important}
+html body .rm-b.pri *{color:#FFFFFF!important;stroke:#FFFFFF!important}
+html body .rm-b:disabled{opacity:.55}
+.rm-dev{display:flex;justify-content:space-between;gap:8px;padding:8px 12px;border:1px solid #C6D4E1;border-radius:12px;font-size:14px}
+.rm-dev span:last-child{color:#2B4C7E;white-space:nowrap}
+#rmtModal{position:fixed;inset:0;z-index:2147482500;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(6,43,77,.35);overflow-y:auto;touch-action:manipulation}
+#rmtModal .rm-card{width:min(440px,100%);max-height:calc(100dvh - 32px);overflow-y:auto;background:#FFFFFF;border:1px solid #C6D4E1;border-radius:16px;box-shadow:0 12px 40px rgba(6,43,77,.22);padding:14px;margin:auto}
+#rmtModal .rm-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}#rmtModal h2{margin:0;font-size:19px;color:#062B4D}
+html body #stuSheet#stuSheet.rem{--kb:#FFFFFF;--kc:#F4F7FA;--kt:#062B4D;--kl:#C6D4E1;--kbb:#062B4D;--kbt:#FFFFFF;--kbl:#062B4D;background:#FFFFFF!important}
+html body :is(#rmtCtl,#rmtModal)#rmtCtl#rmtCtl :is(h1,h2,h3,h4,p,label,span,div,li,b,ol,strong),html body #rmtModal#rmtModal#rmtModal :is(h1,h2,h3,h4,p,label,span,div,li,b,ol,strong){color:#062B4D!important;-webkit-text-fill-color:#062B4D!important}
+html body :is(#rmtCtl#rmtCtl#rmtCtl,#rmtModal#rmtModal#rmtModal) :is(.rm-help,.rm-help li,.rm-help ol,.rm-url,.meta,.rm-dev span:last-child){color:#2B4C7E!important;-webkit-text-fill-color:#2B4C7E!important}
+html body :is(#rmtCtl#rmtCtl#rmtCtl,#rmtModal#rmtModal#rmtModal) .err{color:#991B1B!important;-webkit-text-fill-color:#991B1B!important}
+html body :is(#rmtCtl#rmtCtl#rmtCtl,#rmtModal#rmtModal#rmtModal) input{color:#062B4D!important;-webkit-text-fill-color:#062B4D!important;background:#FFFFFF!important;border:1px solid #C6D4E1!important}
+html body #rmtCtl#rmtCtl#rmtCtl .rm-b.pri,html body #rmtModal#rmtModal#rmtModal .rm-b.pri{color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;background:#062B4D!important}
+html body #rmtCtl#rmtCtl#rmtCtl .rm-mir .cnt{color:#062B4D!important}
+/* controller */
+html.den-remote body>*:not(#rmtCtl):not(#rmtModal):not(script):not(style):not(link){display:none!important}
+html.den-remote,html.den-remote body{background:#FFFFFF!important}
+#rmtCtl{position:fixed;inset:0;z-index:2147483000;background:#FFFFFF;color:#062B4D;overflow-y:auto;overscroll-behavior:contain;padding:max(10px,env(safe-area-inset-top)) 14px max(16px,env(safe-area-inset-bottom));touch-action:pan-y;-webkit-tap-highlight-color:transparent}
+#rmtCtl .in{max-width:560px;margin:0 auto;display:grid;gap:12px}
+#rmtCtl h1{margin:4px 0 0;font-size:22px}
+#rmtCtl label{display:block;font-weight:700;font-size:13px;margin-bottom:6px}
+#rmtCtl input{width:100%;min-height:48px;padding:0 12px;border:1px solid #C6D4E1;border-radius:12px;background:#FFFFFF;color:#062B4D;font-size:18px;touch-action:manipulation}
+#rmtCtl input.code{text-transform:uppercase;letter-spacing:.25em;text-align:center;font:800 24px ui-monospace,Menlo,monospace}
+#rmtCtl .err{color:#991B1B;font-weight:600;font-size:14px;margin:0}
+#rmtCtl .bar{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.rm-mir{border:1px solid #C6D4E1;border-radius:14px;padding:10px;background:#FFFFFF;display:grid;gap:8px}
+.rm-mir .top{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.rm-mir .snap{position:relative;width:100%;aspect-ratio:4/3;max-height:34dvh;border:1px solid #C6D4E1;border-radius:10px;background:#F4F7FA;display:flex;align-items:center;justify-content:center;overflow:hidden;color:#2B4C7E;font-size:13px}
+.rm-mir .snap img{width:100%;height:100%;object-fit:contain}
+.rm-mir .cnt{position:absolute;right:8px;bottom:6px;font:800 34px/1 system-ui;color:#062B4D;background:rgba(255,255,255,.9);border-radius:10px;padding:2px 12px;border:1px solid #C6D4E1}
+.rm-mir .cnt:empty{display:none}
+.rm-mir .meta{font-size:13px;color:#2B4C7E;margin:0;overflow-wrap:anywhere}
+.rm-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.rm-grid .wide{grid-column:1/-1}
+.rm-grid .rm-b{min-width:0}
+.rm-tm{display:flex;gap:8px}.rm-tm .rm-b{min-width:0}
+.rm-tm .rm-b[aria-pressed="true"]{background:#E6EEF6!important;border:1.5px solid #062B4D!important}
+</style>
+<script id="den-ws">
+/* Live link for Remote Control. Falls back to the HTTP relay whenever the socket is not usable. */
+window.__denLocal = function () { try { return localStorage.getItem('den.rmt.local') !== '0'; } catch (e) { return true; } };
+window.__denWs = function (who, onMsg, wake, post) {
+  var pc = null, dc = null, made = 0, ask = 0;
+  function p2p() { return !!dc && dc.readyState === 'open'; }
+  function note() { wake(); try { document.dispatchEvent(new CustomEvent('den-link')); } catch (e) { /* ok */ } }
+  function signal(o) { var t = JSON.stringify({ _rtc: o }); if (ws && ws.readyState === 1 && peer) ws.send(t); else Promise.resolve(post(t)).catch(function () { /* asked again later */ }); }
+  function drop() { var p = pc; pc = null; dc = null; if (p) p.close(); }
+  function bind(c) { dc = c; c.onopen = note; c.onclose = function () { if (dc === c) { dc = null; note(); } }; c.onmessage = function (e) { var m; try { m = JSON.parse(e.data); } catch (x) { return; } onMsg(m); }; }
+  function ready(p) { return new Promise(function (ok) { if (p.iceGatheringState === 'complete') return ok(); var t = setTimeout(ok, 1500); p.onicegatheringstatechange = function () { if (p.iceGatheringState === 'complete') { clearTimeout(t); ok(); } }; }); }
+  function fresh() { drop(); made = Date.now(); pc = new RTCPeerConnection({ iceServers: [] }); var p = pc; p.onconnectionstatechange = function () { if (pc === p && /failed|closed/.test(p.connectionState)) { drop(); note(); } }; p.ondatachannel = function (e) { bind(e.channel); }; return p; }
+  function rtc(m) {
+    if (!window.RTCPeerConnection || !window.__denLocal() || !m) return;
+    var p;
+    if (m.want && who.host) { if (p2p() || Date.now() - made < 10000) return; p = fresh(); bind(p.createDataChannel('den')); p.createOffer().then(function (o) { return p.setLocalDescription(o); }).then(function () { return ready(p); }).then(function () { if (pc === p) signal({ sdp: p.localDescription.sdp, type: 'offer' }); }).catch(drop); }
+    else if (m.type === 'offer' && !who.host) { p = fresh(); p.setRemoteDescription(m).then(function () { return p.createAnswer(); }).then(function (a) { return p.setLocalDescription(a); }).then(function () { return ready(p); }).then(function () { if (pc === p) signal({ sdp: p.localDescription.sdp, type: 'answer' }); }).catch(drop); }
+    else if (m.type === 'answer' && who.host && pc) pc.setRemoteDescription(m).catch(drop);
+  }
+  if (!who.host) ask = setInterval(function () { if (!window.__denLocal()) return drop(); if (!p2p() && navigator.onLine !== false && !document.hidden) signal({ want: 1 }); }, 5000);
+  var ws = null, peer = false, dead = false, last = 0, tries = 0, timer = 0, beat = 0;
+  function open() {
+    if (dead || !window.WebSocket || !/^https?:$/.test(location.protocol)) return;
+    try { ws = new WebSocket(location.origin.replace(/^http/, 'ws') + '/api/booth/ws?code=' + encodeURIComponent(who.code), ['den', who.token]); } catch (e) { return retry(); }
+    var me = ws;
+    me.onopen = function () { last = Date.now(); tries = 0; clearInterval(beat); beat = setInterval(function () { if (Date.now() - last > 25000) { me.close(); return; } if (me.readyState === 1) me.send('ping'); }, 8000); };
+    me.onmessage = function (e) { last = Date.now(); if (e.data === 'pong') return; var m; try { m = JSON.parse(e.data); } catch (x) { return; }
+      if (m._rtc) rtc(m._rtc); else if ('_peer' in m) { peer = m._peer; wake(); } else if (m._poll) wake(); else if (m._miss) { peer = false; post(m._miss); } else onMsg(m); };
+    me.onclose = function (e) { peer = false; clearInterval(beat); if (ws === me) { ws = null; if (e.code !== 4000) retry(); } };
+  }
+  function retry() { if (dead) return; clearTimeout(timer); timer = setTimeout(open, Math.min(30000, 1000 * Math.pow(2, tries++))); }
+  var L = { code: who.code, token: who.token,
+    p2p: p2p, rtc: rtc, off: drop,
+    live: function () { return p2p() || (!!ws && ws.readyState === 1 && peer); },
+    send: function (text) { if (p2p()) { dc.send(text); return true; } if (!L.live() || Date.now() - last > 12000) return false; ws.send(text); return true; },
+    close: function () { dead = true; clearInterval(ask); setTimeout(drop, 300); clearTimeout(timer); clearInterval(beat); if (ws) ws.close(); ws = null; } };
+  open(); return L;
+};
+</script>
+<script id="den-remote">
+(function () {
+  'use strict';
+  var PATH = location.pathname, IS_CTL = /^\/studio\/remote\/?$/i.test(PATH), IS_STU = /^\/studio(\/|$)/i.test(PATH) || /app=studio/.test(location.search) || !!window.__TAURI__ || !!window.__TAURI_INTERNALS__;
+  if (!IS_STU) return;
+  var KEY = 'den.studio.remote.v1', ALLOW = ['START_SESSION', 'TRIGGER_SHUTTER', 'RETAKE_SHOT', 'SELECT_TEMPLATE', 'TOGGLE_FLASH', 'SET_TIMER', 'OPEN_WELCOME', 'TRIGGER_PRINT', 'GENERATE_SESSION_CODE', 'LOCK_KIOSK'];
+  function $(i) { return document.getElementById(i); }
+  function api(path, body) {   // same note-passing the Long-Distance Booth uses: no cookies sent, no account touched
+    var o = { method: body ? 'POST' : 'GET', headers: { 'X-Den-Cloud': '1', 'Content-Type': 'application/json' }, credentials: 'omit', cache: 'no-store' };
+    if (body) o.body = JSON.stringify(body);
+    return fetch(path, o).then(function (r) { return r.json().catch(function () { return { ok: false, error: 'bad_reply' }; }).then(function (j) { j.status = r.status; return j; }); });
+  }
+  function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function sha(t) { return crypto.subtle.digest('SHA-256', new TextEncoder().encode('den-studio:' + t)).then(function (b) { return Array.prototype.map.call(new Uint8Array(b), function (x) { return x.toString(16).padStart(2, '0'); }).join(''); }); }
+  function cfg() { try { return JSON.parse(localStorage.getItem('den.studio.cfg.v1') || '{}') || {}; } catch (e) { return {}; } }
+  function qrCanvas(url) {
+    var q = window.qrcode(0, 'M'); q.addData(url); q.make();
+    var n = q.getModuleCount(), m = 4, sc = Math.max(4, Math.floor(480 / (n + 2 * m))), cv = document.createElement('canvas'); cv.width = cv.height = (n + 2 * m) * sc;
+    var x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height); x.fillStyle = '#000';
+    for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) if (q.isDark(r, c)) x.fillRect((c + m) * sc, (r + m) * sc, sc, sc);
+    cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'QR code to pair a remote device'); return cv;
+  }
+  var HOW = '<h4>How to use Remote Control offline</h4><ol><li>Connect both devices to the same Wi-Fi router or Personal Hotspot. <b>Keep internet on while pairing.</b></li><li>Open <b>Den Studio</b> on the main booth, launch your event, and turn <b>Remote Control</b> ON.</li><li>On the remote, open <b>/studio/remote</b> (or scan the QR code), enter the <b>6-character Pair Code</b> and <b>PIN</b>, then tap <b>Connect</b>.</li><li>Wait for <b>Connected \u00b7 Offline Local P2P</b>. You can now turn internet off and keep controlling the booth.</li><li>Keep both pages open. If either one is closed or reloaded, pair again with internet.</li></ol>';
+
+  /* ======================= HOST (the main booth) ======================= */
+  var H = { on: false, code: '', token: '', pairAt: 0, after: 0, devs: {}, lastSeq: {}, cool: {}, fails: {}, busy: false, timer: 0, stT: 0, lastSt: '', lastSnap: 0, vis: false, err: '', peer: false, sendQ: Promise.resolve() };
+  try { var sv = JSON.parse(localStorage.getItem(KEY) || '{}'); if (sv && sv.on) { H.on = true; H.code = sv.code || ''; H.token = sv.token || ''; H.pairAt = sv.pairAt || 0; } } catch (e) { /* fresh */ }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify({ on: H.on, code: H.code, token: H.token, pairAt: H.pairAt })); } catch (e) { /* optional */ } }
+  function changed() { try { document.dispatchEvent(new CustomEvent('den-remote-change')); } catch (e) { /* optional */ } }
+  document.addEventListener('den-link', changed);
+  function count() { var n = 0; Object.keys(H.devs).forEach(function (k) { if (H.devs[k].ok && Date.now() - H.devs[k].seen < 45000) n++; }); return n; }
+  function status() { return !H.on ? 'Off' : H.err ? 'Offline' : count() ? count() + ' connected' : 'Ready'; }
+  function post(text) { return api('/api/booth/send', { code: H.code, token: H.token, msg: text }); }
+  function send(o) { if (!H.code) return Promise.resolve(); if (H.link && H.link.code === H.code && H.link.send(JSON.stringify(o))) return Promise.resolve(); var p = H.sendQ.then(function () { return api('/api/booth/send', { code: H.code, token: H.token, msg: JSON.stringify(o) }); }).catch(function () { /* the loops recover */ }); H.sendQ = p; return p; }
+  function create() {
+    return api('/api/booth/create', {}).then(function (j) {
+      if (!j.ok) { H.err = j.status === 429 ? 'Too many codes created. Try again in a few minutes.' : 'Could not reach the server.'; changed(); return false; }
+      H.code = j.code; H.token = j.token; H.pairAt = Date.now(); H.after = 0; H.devs = {}; H.lastSeq = {}; H.err = ''; save(); changed(); return true;
+    }).catch(function () { H.err = 'Could not reach the server.'; changed(); return false; });
+  }
+  function turnOn() { H.on = true; save(); changed(); (H.code ? Promise.resolve(true) : create()).then(function (ok) { if (ok) loop(); else { H.on = false; save(); changed(); } }); }
+  function turnOff() { H.on = false; var c = H.code, t = H.token; send({ t: 'kick', why: 'off' }).then(function () { if (c) api('/api/booth/leave', { code: c, token: t }); }); H.code = ''; H.token = ''; H.devs = {}; if (H.link) { H.link.close(); H.link = null; } clearTimeout(H.timer); H.lastSt = ''; save(); changed(); }
+  function regenerate(kickOnly) {
+    var c = H.code, t = H.token;
+    var go = function () { H.devs = {}; H.lastSeq = {}; if (kickOnly) { H.code = ''; H.token = ''; } return (c ? api('/api/booth/leave', { code: c, token: t }) : Promise.resolve()).then(function () { H.code = ''; H.token = ''; return create(); }).then(function (ok) { if (ok && H.on) loop(); }); };
+    clearTimeout(H.timer); return send({ t: 'kick', why: 'regen' }).then(go);
+  }
+  function loop() {
+    clearTimeout(H.timer); if (!H.on || !H.code) return;
+    if (H.inflight) { H.again = true; return; } H.inflight = true;
+    if (window.__denWs && (!H.link || H.link.code !== H.code || H.link.token !== H.token)) { if (H.link) H.link.close(); H.link = window.__denWs({ code: H.code, token: H.token, host: true }, onMsg, loop, post); }
+    var wait = H.link && H.link.live() ? 8000 : document.hidden ? 4000 : 800;
+    api('/api/booth/poll?code=' + encodeURIComponent(H.code) + '&token=' + encodeURIComponent(H.token) + '&after=' + H.after).then(function (j) {
+      if (!j.ok) { if (j.status === 404 || j.status === 403) { H.code = ''; H.token = ''; save(); create().then(function (ok) { if (ok) loop(); }); return; } H.err = 'Reconnecting'; changed(); return; }
+      if (H.err) { H.err = ''; changed(); }
+      H.peer = !!j.peer;
+      (j.msgs || []).forEach(function (m) { H.after = Math.max(H.after, m.id); try { var mm = JSON.parse(m.body); if (mm._rtc) { if (H.link) H.link.rtc(mm._rtc); } else onMsg(mm); } catch (e) { try { console.error('den-remote', e && e.stack); } catch (x) { /* ok */ } } });
+      Object.keys(H.devs).forEach(function (k) { if (H.devs[k].ok && Date.now() - H.devs[k].seen > 45000) { H.devs[k].ok = false; changed(); } });
+    }).catch(function () { if (!H.err && !(H.link && H.link.p2p())) { H.err = 'Reconnecting'; changed(); } }).then(function () { H.inflight = false; H.timer = setTimeout(loop, H.again ? 0 : wait); H.again = false; });
+  }
+  function appState() {
+    var A = window.__denApp, b = document.body, sc = b.dataset.screen || '', S = A && A.state || {}, cat = {}; try { cat = A.catalog(); } catch (e) { cat = { templates: [], layouts: [] }; }
+    var L = (cat.layouts || []).filter(function (l) { return l.id === S.layoutId; })[0], T = (cat.templates || []).filter(function (t) { return t.id === S.templateId; })[0];
+    var scr = b.classList.contains('ev-live') && sc === 'landing' ? 'welcome' : sc === 'landing' ? 'welcome' : sc;
+    var shots = Array.isArray(S.photos) ? S.photos.filter(Boolean).length : 0, cnt = $('count'), fl = $('flashBtn');
+    return { t: 'st', scr: scr, tpl: (T && (T.label || T.name)) || '', lay: (L && (L.label || L.name)) || '', shot: shots, total: L ? L.count : (Array.isArray(S.photos) ? S.photos.length : 0), count: cnt ? (cnt.textContent || '').trim().slice(0, 4) : '', flash: fl ? fl.getAttribute('aria-pressed') === 'true' : null, delay: S.delay || 0, live: b.classList.contains('ev-live') };
+  }
+  function pushState() {
+    clearTimeout(H.stT); H.stT = setTimeout(pushState, document.hidden ? 1500 : 400); if (!H.on || !H.code) return;
+    if (!count() && !Object.keys(H.devs).length) return;
+    var s = appState(), k = JSON.stringify(s); if (k !== H.lastSt) { H.lastSt = k; send(s); }
+    var mir = ''; try { mir = localStorage.getItem('den.rmt.mirror'); } catch (e) { /* default */ }
+    if (mir !== 'state' && H.vis && !document.hidden && s.scr === 'capture' && Date.now() - H.lastSnap > (H.link && H.link.live() ? 1000 : 3500)) {
+      var v = $('video'); if (v && v.videoWidth > 0 && !v.paused) {
+        H.lastSnap = Date.now();
+        try { var w = 176, h = Math.max(60, Math.round(w * v.videoHeight / v.videoWidth)), c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(v, 0, 0, w, h); var d = c.toDataURL('image/jpeg', 0.45); if (d.length < 20000) send({ t: 'snap', img: d }); } catch (e) { /* cross-origin or no frame: skip */ }
+      }
+    }
+  }
+  function onMsg(m) {
+    if (!m || typeof m !== 'object') return;
+    if (m.t === 'hello') return hello(m);
+    var d = H.devs[m.id]; if (!d || !d.ok) { if (m.t === 'cmd' || m.t === 'ping') send({ t: 'deny', id: m.id, why: 'not_paired' }); return; }
+    d.seen = Date.now();
+    if (m.t === 'ping') { H.vis = !!m.vis; send({ t: 'pong', id: m.id, ts: m.ts }); if (H.vis) { H.lastSt = ''; } return; }
+    if (m.t === 'bye') { delete H.devs[m.id]; changed(); return; }
+    if (m.t === 'cmd') return command(d, m);
+  }
+  function pinBlocked(id) { var f = H.fails[id]; return f && f.n >= 5 && Date.now() - f.at < 60000; }
+  function hello(m) {
+    var id = String(m.id || '').slice(0, 24), name = String(m.name || 'Remote device').slice(0, 30); if (!id) return;
+    if (H.devs[id] && H.devs[id].ok) { H.devs[id].seen = Date.now(); send({ t: 'ok', id: id }); H.lastSt = ''; return; }
+    if (!Object.keys(H.devs).some(function (k) { return H.devs[k].ok; }) && Date.now() - H.pairAt > 10 * 60000) { send({ t: 'deny', id: id, why: 'expired' }); return; }   // the pairing code is short-lived: 10 minutes
+    var C = cfg();
+    function allow() { H.devs[id] = { ok: true, name: name, seen: Date.now(), at: Date.now() }; H.lastSeq[id] = 0; send({ t: 'ok', id: id }); H.lastSt = ''; changed(); }
+    if (C.pinHash) {
+      if (pinBlocked(id)) { send({ t: 'deny', id: id, why: 'locked' }); return; }
+      sha(String(m.pin || '')).then(function (h) {
+        if (h === C.pinHash) { H.fails[id] = null; allow(); } else { var f = H.fails[id] = H.fails[id] || { n: 0, at: 0 }; f.n++; f.at = Date.now(); send({ t: 'deny', id: id, why: 'pin' }); }
+      });
+      return;
+    }
+    if (H.asking && !$('rmtModal')) H.asking = false; if (H.asking) return; H.asking = true;
+    ask('Allow \u201c' + name + '\u201d to control this booth?', function (yes) { H.asking = false; if (yes) allow(); else send({ t: 'deny', id: id, why: 'declined' }); });
+  }
+  function ask(text, cb) {
+    var o = modal('Remote device', function (bd, close) {
+      bd.appendChild(el('p', 'rm-help', esc(text)));
+      var a = el('div', 'rm-acts'), n = el('button', 'rm-b', 'Deny'), y = el('button', 'rm-b pri', 'Allow'); n.type = y.type = 'button';
+      n.onclick = function () { close(); cb(false); }; y.onclick = function () { close(); cb(true); }; a.append(n, y); bd.appendChild(a);
+    }); o.noX = true;
+  }
+  function click(id) { var b = $(id); if (b && !b.disabled) { b.click(); return true; } return false; }
+  function command(d, m) {
+    var seq = +m.seq || 0, ack = function (ok, why, extra) { send(Object.assign({ t: 'ack', id: m.id, seq: seq, ok: ok, why: why || '' }, extra || {})); };
+    if (ALLOW.indexOf(m.c) < 0) return ack(false, 'not_allowed');
+    if (seq <= (H.lastSeq[m.id] || 0)) return ack(true, 'dup');   // idempotent: a repeated or late command never fires twice
+    H.lastSeq[m.id] = seq;
+    var now = Date.now(), cd = { TRIGGER_SHUTTER: 2000, TRIGGER_PRINT: 2500, START_SESSION: 1500, RETAKE_SHOT: 1500, GENERATE_SESSION_CODE: 4000 }[m.c] || 300;
+    if (H.cool[m.c] && now - H.cool[m.c] < cd) return ack(false, 'busy');
+    H.cool[m.c] = now;
+    var A = window.__denApp, b = document.body, sc = b.dataset.screen || '', S = (A && A.state) || {};
+    try {
+      switch (m.c) {
+        case 'START_SESSION':
+          if (sc === 'setup') return ack(click('proceedBtn'), 'no_button');
+          if ($('enterBtn') && $('enterBtn').offsetParent && (b.classList.contains('ev-live') || sc === 'landing')) { $('enterBtn').click(); return ack(true); }
+          if (sc === 'landing' || sc === 'set') { A.show('setup'); return ack(true); }
+          return ack(false, 'wrong_screen');
+        case 'TRIGGER_SHUTTER': if (sc !== 'capture') return ack(false, 'wrong_screen'); return ack(click('captureBtn'), 'busy');
+        case 'RETAKE_SHOT': { if (sc !== 'capture' && sc !== 'edit') return ack(false, 'wrong_screen'); var n = Array.isArray(S.photos) ? S.photos.filter(Boolean).length : 0, i = m.a != null ? +m.a : Math.max(0, n - 1); if (!n) return ack(false, 'no_photo'); A.redo(i); return ack(true); }
+        case 'SELECT_TEMPLATE': if (sc !== 'setup') return ack(false, 'wrong_screen'); return ack(click(+m.a < 0 ? 'lcPrev' : 'lcNext'), 'no_button');
+        case 'TOGGLE_FLASH': return ack(click('flashBtn'), 'no_button');
+        case 'SET_TIMER': { var v = +m.a; if ([3, 5, 8].indexOf(v) < 0) return ack(false, 'bad_arg'); S.delay = v; try { A.syncSetupForm(); } catch (e) { /* optional */ } try { var cf = cfg(); cf.delay = v; localStorage.setItem('den.studio.cfg.v1', JSON.stringify(cf)); } catch (e) { /* optional */ } return ack(true); }
+        case 'OPEN_WELCOME': try { A.stopCamera(); } catch (e) { /* ok */ } A.show('landing'); return ack(true);
+        case 'TRIGGER_PRINT': if (sc === 'capture') return ack(click('toEditBtn'), 'not_ready'); if (sc === 'edit') return ack(click('printBtn'), 'busy'); return ack(false, 'wrong_screen');
+        case 'GENERATE_SESSION_CODE': { var mb = $('menuSessionCode'); if (!mb) return ack(false, 'no_panel'); mb.click(); setTimeout(function () { var g = $('scGen'); if (!g) return ack(false, 'no_panel'); g.click(); setTimeout(function () { var msg = $('scBMsg'), cd2 = $('scCode'); ack(!!(cd2 && cd2.textContent.trim()), (msg && msg.textContent || '').slice(0, 80), { code: cd2 ? cd2.textContent.trim().slice(0, 12) : '' }); click('scX') || click('scBack'); }, 1800); }, 500); return; }
+        case 'LOCK_KIOSK': try { sessionStorage.removeItem('den.studio.unlocked'); } catch (e) { /* ok */ } if (window.__stuLockNow) return ack(!!window.__stuLockNow(), 'no_pin'); return ack(false, 'no_lock');
+      }
+    } catch (e) { ack(false, 'error'); }
+  }
+  /* ---------- host UI: the same panel in Settings and in the launched-event menu ---------- */
+  function panel(host) {
+    var box = el('div', 'rm-pn'); host.appendChild(box);
+    function draw() {
+      if (!document.body.contains(box)) { document.removeEventListener('den-remote-change', draw); return; }
+      box.textContent = '';
+      var r = el('div', 'rm-row'), lab = el('b', null, 'Remote Control'), sw = el('button', 'rm-sw'); sw.type = 'button'; sw.setAttribute('role', 'switch'); sw.setAttribute('aria-checked', String(H.on)); sw.setAttribute('aria-label', 'Remote Control');
+      sw.onclick = function () { if (H.on) turnOff(); else turnOn(); }; r.append(lab, sw); box.appendChild(r);
+      var st = status(), pr = el('div', 'rm-row'); var pill = el('span', 'rm-pill' + (count() ? ' on' : ''), esc(st)); pr.append(el('span', 'rm-help', 'Status'), pill); box.appendChild(pr);
+      if (H.err && H.on) box.appendChild(el('p', 'rm-help', esc(H.err)));
+      box.appendChild(el('div', 'rm-row', '<span class="rm-pill' + (count() ? ' on' : '') + '">' + (H.link && H.link.p2p() ? 'Connected \u00b7 Offline Local P2P' : count() ? 'Connected \u00b7 Cloud Relay' : 'Offline Ready') + '</span>'));
+      var opt = function (label, value, fn) { var b = el('button', 'rm-b', label + ': ' + value); b.type = 'button'; b.onclick = function () { fn(); changed(); }; box.appendChild(b); };
+      opt('Offline / Local Mode', window.__denLocal() ? 'On' : 'Off', function () { var on = window.__denLocal(); try { localStorage.setItem('den.rmt.local', on ? '0' : '1'); } catch (e) { /* ok */ } if (on && H.link) H.link.off(); });
+      var so = false; try { so = localStorage.getItem('den.rmt.mirror') === 'state'; } catch (e) { /* default */ }
+      opt('Mirror Preview', so ? 'State Only' : 'Compact 1 fps', function () { try { localStorage.setItem('den.rmt.mirror', so ? '1fps' : 'state'); } catch (e) { /* ok */ } });
+      if (H.on && H.code) {
+        box.appendChild(el('div', 'rm-code', esc(H.code)));
+        var url = location.origin + '/studio/remote?event=' + encodeURIComponent(eventId()) + '&pair=' + encodeURIComponent(H.code);
+        var q = el('div', 'rm-qr'); try { q.appendChild(qrCanvas(url)); } catch (e) { /* no QR library */ } box.appendChild(q); box.appendChild(el('p', 'rm-url', esc(url)));
+        var a = el('div', 'rm-acts'), rg = el('button', 'rm-b', 'Regenerate code'), da = el('button', 'rm-b', 'Disconnect all'), cp = el('button', 'rm-b', 'Copy link'); rg.type = da.type = cp.type = 'button';
+        rg.onclick = function () { regenerate(); }; da.onclick = function () { regenerate(); }; cp.onclick = function () { try { navigator.clipboard.writeText(url); cp.textContent = 'Copied'; setTimeout(function () { cp.textContent = 'Copy link'; }, 1200); } catch (e) { /* no clipboard */ } };
+        a.append(rg, da, cp); box.appendChild(a);
+        var ks = Object.keys(H.devs).filter(function (k) { return H.devs[k].ok; });
+        var dl = el('div', 'rm-help'); dl.appendChild(el('h4', null, 'Connected devices'));
+        if (!ks.length) dl.appendChild(el('div', 'rm-help', 'No device connected yet.')); ks.forEach(function (k) { var d = H.devs[k]; dl.appendChild(el('div', 'rm-dev', '<span>' + esc(d.name) + '</span><span>' + (Date.now() - d.seen < 45000 ? 'Connected' : 'Reconnecting') + '</span>')); });
+        box.appendChild(dl);
+        box.appendChild(el('p', 'rm-help', 'The pairing code works for 10 minutes. Only one remote device can be connected at a time. Keep this booth open and awake.'));
+      }
+      box.appendChild(el('div', 'rm-help', HOW));
+    }
+    document.addEventListener('den-remote-change', draw); draw(); var iv = setInterval(function () { if (!document.body.contains(box)) { clearInterval(iv); return; } draw(); }, 5000);
+  }
+  function eventId() { try { var s = JSON.parse(localStorage.getItem('den.studio.hub.sel') || 'null'); if (s) return String(s); } catch (e) { /* ignore */ } try { var h = window.__denHubApi; if (h && h.currentId) return String(h.currentId()); } catch (e) { /* ignore */ } return 'booth'; }
+  function modal(title, fill) {
+    if ($('rmtModal')) $('rmtModal').remove();
+    var w = el('div'); w.id = 'rmtModal'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true');
+    var c = el('div', 'rm-card'), hd = el('div', 'rm-hd', '<h2>' + esc(title) + '</h2>'), x = el('button', 'rm-b', '\u00d7'); x.type = 'button'; x.style.flex = '0 0 48px'; x.style.minWidth = '48px'; x.setAttribute('aria-label', 'Close'); hd.appendChild(x);
+    var bd = el('div'); c.append(hd, bd); w.appendChild(c); document.body.appendChild(w);
+    var close = function () { w.remove(); }; x.onclick = close; w.addEventListener('click', function (e) { if (e.target === w) close(); });
+    var o = { close: close }; fill(bd, close); return o;
+  }
+  function addMenuRow() {
+    var l = document.querySelector('#hostMenu .hm-l'); if (!l || l.querySelector('[data-k="remote"]')) return;
+    var b = el('button', null, 'Remote control'); b.type = 'button'; b.setAttribute('data-k', 'remote'); b.setAttribute('data-m', '2');
+    var end = l.lastChild; l.insertBefore(b, end);
+    b.addEventListener('click', function (e) { e.stopImmediatePropagation(); e.preventDefault(); var t = document.querySelector('#hostMenu .hm-t'); if (t && t.getAttribute('aria-expanded') === 'true') t.click(); modal('Remote control', function (bd) { panel(bd); }); }, true);
+  }
+  if (!IS_CTL) { setInterval(addMenuRow, 1500); if (H.on) { if (H.code) loop(); else create().then(function (ok) { if (ok) loop(); }); } pushState(); }
+  window.__denRemote = { status: status, panel: panel, state: function () { return H; }, modal: modal };
+
+  /* ======================= CONTROLLER (/studio/remote) ======================= */
+  if (!IS_CTL) return;
+  document.documentElement.classList.add('den-remote');
+  var C = { code: '', token: '', id: '', seq: 0, after: 0, ok: false, link: 'offline', lat: 0, st: null, snap: '', lastOk: 0, lastPong: 0, pending: {}, t: 0, hb: 0, pin: '' };
+  try { C.id = sessionStorage.getItem('den.rmt.id') || ''; } catch (e) { /* ignore */ }
+  if (!C.id) { C.id = Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 6); try { sessionStorage.setItem('den.rmt.id', C.id); } catch (e) { /* ignore */ } }
+  try { C.seq = +sessionStorage.getItem('den.rmt.seq') || 0; } catch (e) { /* ignore */ }
+  var qs = new URLSearchParams(location.search), root = el('div'); root.id = 'rmtCtl'; document.body.appendChild(root);
+  function devName() { var u = navigator.userAgent; return /iPad/.test(u) ? 'iPad' : /iPhone/.test(u) ? 'iPhone' : /Android/.test(u) ? 'Android device' : 'Computer'; }
+  function viewConnect(msg) {
+    clearTimeout(C.t); clearInterval(C.hb); C.ok = false; root.textContent = '';
+    var in_ = el('div', 'in'); in_.innerHTML = '<h1>Den Studio Remote</h1><p class="rm-help">Control the main booth from this device.</p>' +
+      '<div><label for="rmCode">6-character Pair Code</label><input id="rmCode" class="code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text" placeholder="ABC123"></div>' +
+      '<div><label for="rmPin">Operator Security PIN (if enabled)</label><input id="rmPin" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN"></div>' +
+      '<p class="err" id="rmErr" role="alert"' + (msg ? '' : ' hidden') + '>' + esc(msg || '') + '</p><button type="button" class="rm-b pri" id="rmGo">Connect</button><div class="rm-help">' + HOW + '</div>';
+    root.appendChild(in_); var ci = $('rmCode'); ci.value = String(qs.get('pair') || C.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+    ci.oninput = function () { ci.value = ci.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); };
+    $('rmGo').onclick = connect; $('rmPin').onkeydown = ci.onkeydown = function (e) { if (e.key === 'Enter') connect(); };
+    if (!ci.value) setTimeout(function () { ci.focus(); }, 60);
+  }
+  function setErr(t) { var e = $('rmErr'); if (e) { e.textContent = t; e.hidden = !t; } }
+  function cpost(text) { return api('/api/booth/send', { code: C.code, token: C.token, msg: text }); }
+  function csend(o) { o.id = C.id; if (C.ws && C.ws.token === C.token && C.ws.send(JSON.stringify(o))) return Promise.resolve(); return api('/api/booth/send', { code: C.code, token: C.token, msg: JSON.stringify(o) }).catch(function () { /* the poll loop recovers */ }); }
+  function connect() {
+    var code = ($('rmCode').value || '').toUpperCase().replace(/[^A-Z0-9]/g, ''), pin = $('rmPin').value || ''; if (code.length !== 6) { setErr('Enter the 6-character Pair Code.'); return; }
+    var go = $('rmGo'); go.disabled = true; setErr('');
+    var saved = null; try { saved = JSON.parse(sessionStorage.getItem('den.rmt.sess') || 'null'); } catch (e) { /* ignore */ }
+    api('/api/booth/join', { code: code, token: saved && saved.code === code ? saved.token : '' }).then(function (j) {
+      go.disabled = false;
+      if (!j.ok) { setErr(j.status === 404 ? 'Pair Code not found. Check the code on the main booth, or regenerate it.' : j.status === 409 ? 'Another remote device is already connected. Tap Disconnect all on the main booth first.' : j.status === 429 ? 'Too many tries. Wait a minute and try again.' : 'Could not reach the booth. Check your connection.'); return; }
+      C.code = code; C.token = j.token; C.after = 0; C.pin = pin; try { sessionStorage.setItem('den.rmt.sess', JSON.stringify({ code: code, token: j.token })); } catch (e) { /* ignore */ }
+      go.textContent = 'Waiting for the booth\u2026'; go.disabled = true; C.waitT = Date.now(); cHello(); cpoll();
+    }).catch(function () { go.disabled = false; setErr('Could not reach the booth. Check your connection.'); });
+  }
+  function cHello() { csend({ t: 'hello', name: devName(), pin: C.pin }); }
+  function cpoll() {
+    clearTimeout(C.t); if (!C.token) return;
+    if (C.inflight) { C.again = true; return; } C.inflight = true;
+    if (window.__denWs && (!C.ws || C.ws.token !== C.token)) { if (C.ws) C.ws.close(); C.ws = window.__denWs({ code: C.code, token: C.token }, function (m) { C.lastOk = Date.now(); cmsg(m); }, cpoll, cpost); }
+    api('/api/booth/poll?code=' + encodeURIComponent(C.code) + '&token=' + encodeURIComponent(C.token) + '&after=' + C.after).then(function (j) {
+      if (!j.ok) { if (j.status === 404 || j.status === 403) { drop('The booth closed this connection. Enter the new Pair Code.'); return; } setLink('reconnecting'); return; }
+      C.lastOk = Date.now(); if (C.link !== 'connected' && C.ok) setLink('connected');
+      (j.msgs || []).forEach(function (m) { C.after = Math.max(C.after, m.id); try { var mm = JSON.parse(m.body); if (mm._rtc) { if (C.ws) C.ws.rtc(mm._rtc); } else cmsg(mm); } catch (e) { /* skip */ } });
+      if (!C.ok && C.waitT && Date.now() - C.waitT > 12000) { C.waitT = Date.now(); cHello(); }
+    }).catch(function () { if (!(C.ws && C.ws.p2p())) setLink('reconnecting'); }).then(function () { C.inflight = false; var again = C.again; C.again = false; if (C.token) { if (C.ok && Date.now() - C.lastOk > 20000) setLink('offline'); C.t = setTimeout(cpoll, again ? 0 : C.ws && C.ws.live() ? 8000 : document.hidden ? 3000 : 700); } });
+  }
+  function drop(msg) { if (C.ws) { C.ws.close(); C.ws = null; } C.token = ''; C.ok = false; try { sessionStorage.removeItem('den.rmt.sess'); } catch (e) { /* ignore */ } viewConnect(msg); }
+  function cmsg(m) {
+    if (m.id && m.id !== C.id && m.t !== 'st' && m.t !== 'snap' && m.t !== 'kick') return;
+    if (m.t === 'kick') return drop(m.why === 'off' ? 'Remote Control was turned off on the main booth.' : 'Disconnected by the main booth. Enter the new Pair Code to reconnect.');
+    if (m.t === 'deny') { var why = { pin: 'Wrong PIN. Try again.', locked: 'Too many wrong PINs. Wait a minute.', expired: 'This Pair Code expired. Regenerate it on the main booth.', declined: 'The main booth declined this device.', not_paired: 'Not paired. Tap Connect again.' }[m.why] || 'Could not connect.'; C.token = ''; viewConnect(why); return; }
+    if (m.t === 'ok') { if (!C.ok) { C.ok = true; C.lastOk = Date.now(); viewMain(); startHb(); setLink('connected'); } return; }
+    if (!C.ok) return;
+    if (m.t === 'st') { C.st = m; paintMirror(); }
+    else if (m.t === 'snap') { C.snap = m.img; paintMirror(); }
+    else if (m.t === 'pong') { C.lat = Math.max(0, Date.now() - (+m.ts || Date.now())); C.lastPong = Date.now(); setLink('connected'); }
+    else if (m.t === 'ack') { var p = C.pending[m.seq]; if (p) { delete C.pending[m.seq]; p(m); } }
+  }
+  function startHb() { clearInterval(C.hb); var beat = function () { if (!C.token) return; csend({ t: 'ping', ts: Date.now(), vis: !document.hidden }); if (C.lastPong && Date.now() - C.lastPong > 30000) setLink('reconnecting'); }; beat(); C.hb = setInterval(beat, 8000); document.addEventListener('visibilitychange', function () { if (C.ok) beat(); }); }
+  function setLink(s) { C.link = s; var b = $('rmLink'); if (b) { b.textContent = s === 'connected' ? (C.ws && C.ws.p2p() ? 'Connected \u00b7 Offline Local P2P' : 'Connected \u00b7 Cloud Relay') + (C.lat ? ' \u00b7 ' + C.lat + ' ms' : '') : s === 'reconnecting' ? 'Reconnecting' : 'Offline'; b.className = 'rm-pill' + (s === 'connected' ? ' on' : ''); } }
+  var NAMES = { welcome: 'Welcome', set: 'Welcome', setup: 'Set up your layout', capture: 'Capture', edit: 'Editing', result: 'Final', tpl: 'Templates', ldr: 'Long-distance booth', spot: 'Spotlight' };
+  function paintMirror() {
+    var s = C.st; if (!$('rmScr')) return; if (!s) return;
+    $('rmScr').textContent = NAMES[s.scr] || s.scr || 'Welcome'; $('rmScr').className = 'rm-pill on';
+    $('rmMeta').textContent = [s.tpl && 'Template: ' + s.tpl, s.lay && 'Layout: ' + s.lay, s.total ? 'Shot ' + Math.min(s.shot, s.total) + ' of ' + s.total : '', s.delay ? 'Timer ' + s.delay + 's' : '', s.flash != null ? 'Flash ' + (s.flash ? 'on' : 'off') : ''].filter(Boolean).join(' \u00b7 ');
+    $('rmCnt').textContent = s.count || '';
+    var img = $('rmImg'); if (s.scr === 'capture' && C.snap) { if (img.getAttribute('src') !== C.snap) img.src = C.snap; img.hidden = false; $('rmNo').hidden = true; } else { img.hidden = true; $('rmNo').hidden = false; $('rmNo').textContent = s.scr === 'capture' ? 'Waiting for the camera preview\u2026' : (NAMES[s.scr] || 'Booth') + ' screen'; }
+    document.querySelectorAll('#rmtCtl [data-d]').forEach(function (b) { b.setAttribute('aria-pressed', String(+b.dataset.d === s.delay)); });
+    var sh = $('rmShut'); if (sh) sh.disabled = false;
+  }
+  function viewMain() {
+    root.textContent = ''; var in_ = el('div', 'in'); in_.innerHTML = '<div class="bar"><h1>Den Studio Remote</h1><span id="rmLink" class="rm-pill">Connecting</span></div>' +
+      '<section class="rm-mir" aria-label="Live booth mirror"><div class="top"><span class="rm-pill" id="rmScr">Welcome</span></div><div class="snap"><img id="rmImg" alt="Live booth preview" hidden><span id="rmNo">Waiting for the booth\u2026</span><div class="cnt" id="rmCnt" aria-live="polite"></div></div><p class="meta" id="rmMeta"></p></section>' +
+      '<div class="rm-grid"><button type="button" class="rm-b pri wide" data-c="START_SESSION">Start Booth</button>' +
+      '<button type="button" class="rm-b pri wide" id="rmShut" data-c="TRIGGER_SHUTTER">Take Photo / Shutter</button>' +
+      '<button type="button" class="rm-b" data-c="RETAKE_SHOT">Retake</button><button type="button" class="rm-b" data-c="TRIGGER_PRINT">Next / Print</button>' +
+      '<button type="button" class="rm-b" data-c="SELECT_TEMPLATE" data-a="-1">Template \u2190</button><button type="button" class="rm-b" data-c="SELECT_TEMPLATE" data-a="1">Template \u2192</button>' +
+      '<button type="button" class="rm-b" data-c="TOGGLE_FLASH">Toggle Flash</button><button type="button" class="rm-b" data-c="OPEN_WELCOME">Return to Welcome</button>' +
+      '<div class="rm-tm wide" role="group" aria-label="Countdown"><button type="button" class="rm-b" data-c="SET_TIMER" data-a="3" data-d="3">3s</button><button type="button" class="rm-b" data-c="SET_TIMER" data-a="5" data-d="5">5s</button><button type="button" class="rm-b" data-c="SET_TIMER" data-a="8" data-d="8">8s</button></div>' +
+      '<button type="button" class="rm-b wide" data-c="GENERATE_SESSION_CODE">New Session Code</button><button type="button" class="rm-b wide" data-c="LOCK_KIOSK">Lock kiosk</button></div>' +
+      '<p class="rm-help" id="rmMsg" role="status"></p><button type="button" class="rm-b" id="rmOut">Disconnect</button>';
+    root.appendChild(in_);
+    in_.addEventListener('click', function (e) { var b = e.target.closest('[data-c]'); if (!b || !C.ok) return; run(b); });
+    $('rmOut').onclick = function () { csend({ t: 'bye' }); api('/api/booth/leave', { code: C.code, token: C.token }); drop(''); };
+    setLink('connected'); paintMirror();
+  }
+  function run(b) {
+    var seq = ++C.seq; try { sessionStorage.setItem('den.rmt.seq', String(C.seq)); } catch (e) { /* ignore */ }
+    var m = { t: 'cmd', c: b.dataset.c, seq: seq }; if (b.dataset.a != null) m.a = +b.dataset.a; var msg = $('rmMsg'); b.disabled = true; setTimeout(function () { b.disabled = false; }, 600);
+    C.pending[seq] = function (a) { var why = { wrong_screen: 'Not available on the current booth screen.', busy: 'The booth is busy. Try again in a moment.', no_photo: 'No photo to retake yet.', not_ready: 'Not ready yet.', no_button: 'Not available right now.' }[a.why] || a.why; msg.textContent = a.ok ? (a.why === 'dup' ? '' : a.code ? 'New Session Code: ' + a.code : 'Done.') : (why || 'Could not do that.'); };
+    csend(m); setTimeout(function () { if (C.pending[seq]) { delete C.pending[seq]; if (msg) msg.textContent = 'No reply from the booth. Check the status badge.'; } }, 7000);
+  }
+  var saved0 = null; try { saved0 = JSON.parse(sessionStorage.getItem('den.rmt.sess') || 'null'); } catch (e) { /* ignore */ }
+  viewConnect(''); if (saved0 && saved0.code) { C.code = saved0.code; if (!qs.get('pair')) $('rmCode').value = saved0.code; }
+})();
+</script>
+<style id="den-v685-newevent">
+html body #stuNewEv:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6){--kb:0px;position:fixed!important;inset:0!important;z-index:2147482000!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:16px 16px calc(16px + var(--kb))!important;background:rgba(6,43,77,.35)!important;overflow-y:auto!important;overscroll-behavior:contain!important;touch-action:manipulation!important;-webkit-tap-highlight-color:transparent!important}
+html body #stuNewEv:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6) .ne-card{width:min(420px,100%)!important;box-sizing:border-box!important;background:#FFFFFF!important;border:1px solid #C6D4E1!important;border-radius:16px!important;box-shadow:0 12px 40px rgba(6,43,77,.22)!important;padding:16px!important;color:#062B4D!important;font-family:inherit!important;margin:auto!important}
+html body #stuNewEv:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6) .ne-hd{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;margin-bottom:12px!important}
+html body #stuNewEv:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6) h2{margin:0!important;font-size:19px!important;color:#062B4D!important}
+html body #stuNewEv:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6) .ne-x{flex:0 0 44px!important;width:44px!important;height:44px!important;border:1px solid #C6D4E1!important;border-radius:12px!important;background:#FFFFFF!important;color:#062B4D!important;font-size:24px!important;line-height:1!important;touch-action:manipulation!important}
+html body #stuNewEv:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6) label{display:block!important;margin:0 0 6px!important;font-size:13px!important;font-weight:700!important;color:#062B4D!important}
+html body #stuNewEv:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6) input{width:100%!important;box-sizing:border-box!important;min-height:44px!important;padding:0 12px!important;border:1px solid #C6D4E1!important;border-radius:12px!important;background:#FFFFFF!important;color:#062B4D!important;font-size:16px!important;touch-action:manipulation!important}
+html body #stuNewEv:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6) input::placeholder{color:#2B4C7E!important;opacity:.8!important}
+html body #stuNewEv:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6) input:focus{outline:2px solid #062B4D!important;outline-offset:1px!important}
+html body #stuNewEv:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6) input[aria-invalid="true"]{border-color:#991B1B!important}
+html body #stuNewEv:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6) .ne-err{margin:8px 0 0!important;font-size:13px!important;font-weight:600!important;color:#991B1B!important}
+html body #stuNewEv:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6) .ne-err[hidden]{display:none!important}
+html body #stuNewEv:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6) .ne-act{display:flex!important;gap:8px!important;margin-top:16px!important}
+html body #stuNewEv:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6) .ne-act button{flex:1 1 0%!important;min-width:0!important;min-height:44px!important;border-radius:12px!important;font:700 15px system-ui,sans-serif!important;touch-action:manipulation!important}
+html body #stuNewEv:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6) .ne-cancel{background:#EAF1F7!important;color:#062B4D!important;border:1px solid #C6D4E1!important}
+html body #stuNewEv:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6) .ne-ok{background:#062B4D!important;color:#FFFFFF!important;border:1px solid #062B4D!important;-webkit-text-fill-color:#FFFFFF!important}
+
+html body #stuNewEv:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6) .ne-ok::before,html body #stuNewEv:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6) .ne-cancel::before,html body #stuNewEv:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6) .ne-x::before,html body #stuNewEv:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6) .ne-ok::after,html body #stuNewEv:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6) .ne-cancel::after{content:none!important;display:none!important}
+html body #stuNewEv:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6) .ne-ok *{color:#FFFFFF!important}
+html body #stuNewEv:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6) .ne-cancel svg,html body #stuNewEv:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6) .ne-ok svg{display:none!important}
+</style>
+<script id="den-v683-studio-edge">
+/* v683: /studio only. On the light Studio pages (Events, Settings, Templates, Welcome editor) the browser bar, the overscroll area and the safe areas are White, never Deep Navy.
+   The dark booth screens (Set up your layout, Capture, Editing, Final) and a launched event keep their own colours. Colours only: no storage, cookies, tokens or sessions are touched. */
+(function () {
+  if (!/^\/studio(\/|$)/i.test(location.pathname)) return;
+  var H = document.documentElement;
+  function tick() {
+    var b = document.body; if (!b) return; var sc = b.dataset.screen || '';
+    if (b.classList.contains('ev-live') || /^(setup|capture|edit|result)$/.test(sc)) return;
+    var st = H.style; if (st.getPropertyValue('background-color') !== 'rgb(255, 255, 255)') { st.setProperty('transition', 'none'); st.setProperty('background-color', '#FFFFFF', 'important'); }
+    if (st.getPropertyValue('background-image')) st.removeProperty('background-image');
+    var ms = document.querySelectorAll('meta[name="theme-color"]'), i; for (i = 0; i < ms.length; i++) { if (ms[i].getAttribute('content') !== '#FFFFFF') ms[i].setAttribute('content', '#FFFFFF'); if (ms[i].hasAttribute('media')) ms[i].removeAttribute('media'); }
+  }
+  tick(); setInterval(tick, 250); document.addEventListener('visibilitychange', tick);
+})();
+</script>
+<script id="den-v682-studio-lock">
+/* v682: /studio route + state lock. Runs ONLY on /studio and /studio/*. It never reads or changes cookies, tokens or sign-in (no network requests at all). */
+(function () {
+  'use strict';
+  if (!/^\/studio(\/|$)/i.test(location.pathname)) return;
+  var SS = function (k, v) { try { if (v === undefined) return sessionStorage.getItem(k); if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) { return null; } };
+  var inStudio = function (u) { try { var x = new URL(u, location.href); return x.origin === location.origin && /^\/studio(\/|$)/i.test(x.pathname); } catch (e) { return false; } };
+  /* 1) the address can never leave /studio by itself: pushState / replaceState to a non-studio address are turned into the current Studio address */
+  ['pushState', 'replaceState'].forEach(function (m) {
+    var o = history[m]; history[m] = function (st, t, u) { if (u != null && !inStudio(u)) u = location.pathname + location.search; return o.call(history, st, t, u); };
+  });
+  /* 2) links to the consumer front page inside Studio go back to /studio instead */
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest && e.target.closest('a[href]'); if (!a || a.target === '_blank' || a.hasAttribute('download')) return;
+    var h = a.getAttribute('href'); if (!h || h[0] === '#' || /^(mailto|tel|blob|data):/i.test(h) || /^\/api\//.test(h)) return;
+    if (!inStudio(a.href) && (new URL(a.href, location.href).origin === location.origin)) { e.preventDefault(); e.stopPropagation(); history.pushState(history.state, '', '/studio'); }
+  }, true);
+  /* 3) Back / forward that would land outside Studio is caught and put on /studio (or the last Studio page) */
+  window.addEventListener('popstate', function () { if (!/^\/studio(\/|$)/i.test(location.pathname)) { try { history.replaceState(history.state, '', SS('den.stu.route') || '/studio'); } catch (e) { /* ignore */ } } }, true);
+  /* 4) the active Studio page and the active event are remembered for reloads (this tab only) */
+  function keep() { SS('den.stu.route', location.pathname + location.search); try { var ev = new URL(location.href).searchParams.get('event'); if (ev) SS('den.stu.event', ev); } catch (e) { /* ignore */ } }
+  keep(); ['pushState', 'replaceState'].forEach(function (m) { var o = history[m]; history[m] = function () { var r = o.apply(history, arguments); keep(); return r; }; }); window.addEventListener('popstate', keep);
+  try {   // a reload of bare /studio returns to the sub-page that was open
+    var nav = (performance.getEntriesByType('navigation')[0] || {}).type, last = SS('den.stu.route');
+    if (nav === 'reload' && /^\/studio\/?$/i.test(location.pathname) && last && /^\/studio\/[a-z0-9-]+/i.test(last)) history.replaceState(history.state, '', last);
+  } catch (e) { /* ignore */ }
+})();
+</script>
+<style id="den-p586-selected-ring">
+/* v586: the selected (centred) template keeps a steady border + soft glow. Static: no scale, no transition, no animation, no layout shift; it only moves when the selection changes. */
+html:root:root body #screen-setup#screen-setup#screen-setup #layoutChoices.lc-track .choice:has(input:checked) .choice-card:not(#xe1):not(#xe2):not(#xe3):not(#xe4):not(#xe5):not(#xe6):not(#xe7),
+html:root:root body #screen-setup#screen-setup#screen-setup #layoutChoices.lc-track .choice input:checked + .choice-card:not(#xe1):not(#xe2):not(#xe3):not(#xe4):not(#xe5):not(#xe6):not(#xe7){border-color:#9CD0FF!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 0 0 2px #9CD0FF,0 0 22px 4px rgba(120,190,255,.45),0 24px 44px -24px rgba(0,0,0,.75)!important}
+</style>
+<style id="den-rmt48">html body :is(.rm-pn,#rmtCtl,#rmtModal .rm-card) button{min-height:48px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}</style>
 </body></html>
 
 <style id="den-session-css">
