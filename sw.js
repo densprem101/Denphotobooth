@@ -1,5 +1,5 @@
 /* Den Collective: offline-ready app (PWA). Bump VERSION every time you upload a new index.html so installed apps update. */
-const VERSION = 'den-v681';
+const VERSION = 'den-v696';
 const SHELL = ['/manifest.json', '/favicon-32x32.png?v=7', '/favicon-48x48.png?v=7', '/favicon.ico?v=7', '/apple-touch-icon.png?v=7', '/icon-192.png?v=7', '/icon-512.png?v=7', '/icon-maskable-512.png?v=7', '/assets/den-art.js?v=202', '/assets/den-wav.js?v=202'];
 const EXTRA = [
   'https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap',   // third-party files cached on install so they also work offline (fonts are added the first time the app is opened online)
@@ -15,6 +15,7 @@ self.addEventListener('install', (e) => {
     const page = await fetch(new Request('/', { cache: 'reload' }));
     if (!page.ok) throw new Error('page');          // only the app page is essential
     await c.put('/index.html', clean(page));
+    await fetch(new Request('/studio/remote', { cache: 'reload' })).then((r) => (r.ok ? c.put('/studio/index.html', clean(r)) : null)).catch(() => {});
     await Promise.all(SHELL.map((u) => fetch(new Request(u, { cache: 'reload' })).then((r) => (good(r) ? c.put(u, r) : null)).catch(() => {})));
     Promise.all(EXTRA.map((u) => fetch(new Request(u, { mode: 'no-cors' })).then((r) => c.put(u, r)).catch(() => {})));   // not awaited: a slow outside server cannot stall the install
   }).then(() => self.skipWaiting()));
@@ -26,6 +27,15 @@ self.addEventListener('fetch', (e) => {
   if (r.method !== 'GET') return;
   if (/\.(mp3|m4a|ogg|wav)$/i.test(u.pathname)) return;   // songs are streamed straight from the network (media Range requests), never intercepted
   if (u.pathname.endsWith('.apk')) return;   // the Android installer is always downloaded straight from the network, never stored in the app cache
+  // Studio and the remote: its small loader page is kept separately, so it opens with no internet and never overwrites the main app page
+  if (r.mode === 'navigate' && u.origin === location.origin && /^\/studio(\/|$)/.test(u.pathname)) {
+    e.respondWith(fetch(r.url, { cache: 'no-cache', credentials: 'same-origin' }).then((raw) => { const res = clean(raw); if (res.ok && isHtml(res)) { const cp = res.clone(); caches.open(VERSION).then((c) => c.put('/studio/index.html', cp)); } return res; }).catch(() => caches.match('/studio/index.html')));
+    return;
+  }
+  if (u.origin === location.origin && u.pathname === '/' && r.mode !== 'navigate') {   // the Studio loader asks for the app itself
+    e.respondWith(fetch(r, { cache: 'no-cache' }).catch(() => caches.match('/index.html')));
+    return;
+  }
   const APP_ROUTE = /^\/(long-distance|templates|spotlight|settings|setup|capture|editing|final|other-half|duo-booth|group-booth)(\/[A-Za-z0-9]{4,8})?\/?$/i.test(u.pathname);   // the app's own pages: open the app (its saved copy works offline too)
   if (r.mode === 'navigate' && u.origin === location.origin && u.pathname !== '/' && u.pathname !== '/index.html' && !APP_ROUTE) return;   // /privacy and /terms are real pages: open them from the network, never the app shell
   if (r.mode === 'navigate') {                                   // opening the app: NETWORK FIRST, so a reload always shows the newest version; the saved copy is only the offline fallback (or if the network takes over 2.5 s)

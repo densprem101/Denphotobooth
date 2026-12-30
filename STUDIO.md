@@ -29,3 +29,10 @@ The consumer app config (`src-tauri/tauri.conf.json`) is untouched. The Studio b
     npm run tauri:studio
 
 `DEN_HOME` makes the "go back" fallback return to /studio instead of the consumer site. Google refuses to sign in inside embedded desktop windows, so in the desktop Studio app operators sign in with email + password (set a password once from the website menu).
+
+## Every app build opens /studio (v693)
+- PWA: `manifest.json` and `manifest-studio.webmanifest` both start at `/studio?app=studio` (name "Den Studio").
+- Windows: `src-tauri/tauri.conf.json` opens `https://denphotobooth.online/studio?app=studio`; `main.rs` defaults `DEN_HOME` to the same, and the GitHub workflow sets it.
+- Android: build with PWABuilder / WebIntoApp using URL `https://denphotobooth.online/studio?app=studio`. Upload the finished file as `den-studio.apk` in the repo root (served at `https://denphotobooth.online/den-studio.apk`, also via the /android page).
+- Windows installer: upload `den-studio-setup.exe` (from the workflow artifact, `bundle/nsis`) to the GitHub repo folder the repo root so it is served at `https://denphotobooth.online/den-studio-setup.exe`.
+- The footer "Download App" box links to those two addresses and tells the visitor if a file is not uploaded yet.

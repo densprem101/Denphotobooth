@@ -395,6 +395,18 @@ async function boothLimit(env, k, max, win) {                  // true = over th
   return false;
 }
 async function boothSweep(env) { const old = now() - BOOTH.ttlMs; try { await env.DB.batch([env.DB.prepare('DELETE FROM booth_msgs WHERE ts < ?').bind(old), env.DB.prepare('DELETE FROM booth_rooms WHERE MAX(created, COALESCE(host_seen, 0), COALESCE(guest_seen, 0)) < ?').bind(old)]); } catch (e) { /* tidy-up only */ } }
+const roomStub = (env, code) => env.ROOMS.get(env.ROOMS.idFromName(code));
+// WebSocket link between the booth and its remote. Browsers cannot send X-Den-Cloud here, so the Origin must match and the room token (sent as a subprotocol, not in the URL) is checked.
+async function boothSocket(req, env, url) {
+  if (!env.ROOMS) return fail(503, 'no_relay');
+  if (req.headers.get('Upgrade') !== 'websocket' || req.headers.get('Origin') !== url.origin) return fail(403, 'forbidden');
+  const [proto, tok] = String(req.headers.get('Sec-WebSocket-Protocol') || '').split(',').map((x) => x.trim()), code = boothNorm(url.searchParams.get('code'));
+  if (proto !== 'den' || !tok || code.length < 4) return fail(400, 'bad_code');
+  const room = await env.DB.prepare('SELECT * FROM booth_rooms WHERE code = ?').bind(code).first();
+  const role = room && tok === room.host_tok ? 'host' : room && tok === room.guest_tok ? 'guest' : '';
+  if (!role) return fail(403, 'bad_token');
+  return roomStub(env, code).fetch(new Request('https://room/ws?role=' + role, req));
+}
 async function boothRoute(req, env, url, path) {
   if (!sameSiteOk(req, url)) return fail(403, 'forbidden');
   const t = now();
@@ -428,6 +440,7 @@ async function boothRoute(req, env, url, path) {
   if (path === '/api/booth/send' && req.method === 'POST') {
     const msg = typeof body.msg === 'string' ? body.msg : JSON.stringify(body.msg || ''); if (!msg || msg.length > BOOTH.maxBody) return fail(400, 'bad_msg');
     await env.DB.prepare('INSERT INTO booth_msgs (code, to_role, body, ts) VALUES (?, ?, ?, ?)').bind(code, other, msg, t).run();
+    if (env.ROOMS) { try { await roomStub(env, code).fetch('https://room/poke?role=' + other); } catch (e) { /* the other side still polls */ } }
     return json({ ok: true });
   }
   if (path === '/api/booth/poll' && req.method === 'GET') {
@@ -1341,6 +1354,7 @@ export default {
       if (path === '/api/oh-song' || path === '/api/oh-song/audio') return ohSongPublic(req, env, url, path);   // the Other Half track: public read-only (same audio + lines + timers for both people), no login, no cookie touched
       if (path === '/api/featured' || path.startsWith('/api/featured/')) return featuredPublic(req, env, url, path);   // public read-only showcase, no login needed
       if (path === '/api/frames' || path.startsWith('/api/frames/img/')) return framesPublic(req, env, url, path);   // approved Community Edition frames: public read-only, no login needed, no cookie touched
+      if (path === '/api/booth/ws') return boothSocket(req, env, url);
       if (path.startsWith('/api/booth/group/')) return groupRoute(req, env, url, path);   // group booth lobby: same rules as below, its own tables
       if (path.startsWith('/api/booth/')) return boothRoute(req, env, url, path);   // before the login lookup on purpose: guests need no account, and this never touches a session
       if (path.startsWith('/api/share/')) return shareRoute(req, env, url, path);   // guest QR links: before the login lookup on purpose (guests need no account; this never touches a session)
