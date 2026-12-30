@@ -1,4 +1,5 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><script id="den-desk-boot">/* v640: desktop app only (Tauri). Does nothing in browsers, the PWA or the APK. */(function(){try{var tau=!!(window.__DEN_DESKTOP__||window.__TAURI_INTERNALS__||window.__TAURI__),stu=/^\/studio(\/|$)/i.test(location.pathname)||(tau&&sessionStorage.getItem('den.studio')==='1');var on=tau||stu;/* v669: decided by the current address only, so nothing from /studio follows you to the main site */if(!on){sessionStorage.removeItem('den.desk');sessionStorage.removeItem('den.studio');}else if(stu&&!tau){window.addEventListener('popstate',function(){if(!/^\/studio(\/|$)/i.test(location.pathname))location.reload();});}if(stu){sessionStorage.setItem('den.studio','1');document.documentElement.classList.add('den-studio');if(tau)document.documentElement.classList.add('den-studio-tauri');}if(on){sessionStorage.setItem('den.desk','1');document.documentElement.classList.add('den-desk');}}catch(e){}})();</script><script id="den-v590-sanitize">(function(){try{
+<!doctype html><html lang="en"><head>
+<script>if(/^\/studio\/camera-link\/?$/i.test(location.pathname))document.documentElement.classList.add('den-camlink')</script><meta charset="utf-8"><script id="den-desk-boot">/* v640: desktop app only (Tauri). Does nothing in browsers, the PWA or the APK. */(function(){try{var tau=!!(window.__DEN_DESKTOP__||window.__TAURI_INTERNALS__||window.__TAURI__),stu=/^\/studio(\/|$)/i.test(location.pathname)||(tau&&sessionStorage.getItem('den.studio')==='1');var on=tau||stu;/* v669: decided by the current address only, so nothing from /studio follows you to the main site */if(!on){sessionStorage.removeItem('den.desk');sessionStorage.removeItem('den.studio');}else if(stu&&!tau){window.addEventListener('popstate',function(){if(!/^\/studio(\/|$)/i.test(location.pathname))location.reload();});}if(stu){sessionStorage.setItem('den.studio','1');document.documentElement.classList.add('den-studio');if(tau)document.documentElement.classList.add('den-studio-tauri');}if(on){sessionStorage.setItem('den.desk','1');document.documentElement.classList.add('den-desk');}}catch(e){}})();</script><script id="den-v590-sanitize">(function(){try{
 var DUO=function(x){return x==='two'||x==='std:two'||x==='n2'};
 var fix=function(st,k,fn){try{var v=st.getItem(k);if(v==null)return;var o=JSON.parse(v);var n=fn(o);if(n===null)st.removeItem(k);else if(n!==o)st.setItem(k,JSON.stringify(n))}catch(e){}};
 [sessionStorage,localStorage].forEach(function(st){
@@ -3331,6 +3332,7 @@ body{background-color:var(--paper,#fbf7ee);min-height:100vh;min-height:100dvh;ma
     <symbol id="i-copy" viewBox="0 0 32 32">
       <rect x="11" y="11" width="16" height="16" rx="2" /><path d="M21 11V7a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4" />
     </symbol>
+    <symbol id="i-upload" viewBox="0 0 32 32"><path d="M16 22V6M9 12l7-7 7 7M5 26h22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-plus" viewBox="0 0 32 32">
       <path d="M16 6.5v19" /><path d="M6.5 16h19" />
     </symbol>
@@ -4202,7 +4204,7 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
             <a href="#" data-mail>Contact</a>
             <a href="/privacy">Privacy Policy</a>
             <a href="/terms">Terms and Conditions</a>
-            <a href="/android" data-apk-link>Download Android app</a>
+            <a href="#" id="ftDlApp" data-apk-link aria-haspopup="dialog">Download App</a>
             <a href="/studio" id="ftStudio">Operator Studio</a>
           </nav>
         </div>
@@ -5152,8 +5154,10 @@ html.reduce-motion #screen-landing.is-entering .booth-layer--curtain, html.reduc
       <div style="display:flex;flex-direction:column;gap:8px">
         <div class="acct-photos-head"><span class="label">Your custom sizes</span><span class="acct-count" id="lyCount"></span></div>
         <button class="btn btn--primary" id="lyCreate" type="button"><svg class="icon" aria-hidden="true"><use href="#i-plus" /></svg><span>Create layout</span></button>
+        <div class="ly-up"><button class="btn" id="lyUp" type="button"><svg class="icon" aria-hidden="true"><use href="#i-upload" /></svg><span>Upload template</span></button><label class="ly-upto"><span>to</span><select id="lyUpTo" aria-label="Upload template to layout"></select></label></div>
+        <p class="acct-msg" style="min-height:0">Upload up to 10 template files at once. Each one is checked for its photo areas (about a minute for a full batch).</p>
         <div class="ly-list" id="lyList"></div>
-        <p class="acct-empty" id="lyEmpty">No custom layouts yet. Create one to use any width and height in the booth. It is saved to your account.</p>
+        <p class="acct-empty" id="lyEmpty">No custom layouts, uploaded templates or frames yet. Create a layout, upload a template, or build a frame. Everything is saved to your account.</p>
         <p class="acct-msg" style="min-height:0">Each layout keeps its own templates. Deleting a layout also removes them.</p>
       </div>
     </div>
@@ -13998,7 +14002,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
   window.__denAvOpen = avOpen;
   try { if (acct && acct.user) acAvatarPaint(); } catch (e) { /* painted on the next profile refresh */ }
   /* ---- Strip Messages (owner only): list every message on the home banner, one tap to delete. The server answers 404 to anybody who is not the verified owner. ---- */
-  const ownStripIc = { note: '\u2728', birthday: '\uD83C\uDF82', love: '\uD83D\uDC8C', shout: '\uD83D\uDCE3' };
+  const ownStripIc = { note: '', birthday: '', love: '', shout: '' };   /* no emoji in the owner panel */
   function ownStripPaint(items) {
     const box = $('ownStripList'); if (!box) return; const fmt = (t) => { try { return new Date(t).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } };
     box.innerHTML = (items || []).length ? items.map((it) => '<div class="own-row" style="display:flex;gap:8px;align-items:center;justify-content:space-between"><span style="min-width:0;overflow-wrap:anywhere"><span aria-hidden="true">' + (ownStripIc[it.cat] || ownStripIc.note) + '</span> ' + ownEsc(it.msg) + ' <i style="opacity:.7">\u2014 ' + ownEsc(it.who) + '</i> <small style="opacity:.6;display:block">' + ownEsc(fmt(it.at)) + '</small></span><button type="button" class="own-btn" data-sdel="' + ownEsc(it.id) + '" aria-label="Delete this message">Delete</button></div>').join('') : '<div class="own-row"><span>No messages yet.</span></div>';
@@ -14922,6 +14926,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     rebuildTemplateGrid(); updateTplBadge();
     try { window.dispatchEvent(new Event('den-tpl-sync')); } catch (e) { /* ignore */ }
     if ($('templatesView') && !$('templatesView').hidden && acct.user) renderTemplates();
+    if ($('layoutsView') && !$('layoutsView').hidden && acct.user) renderLayouts();
     if (state.screen === 'edit') { filterTemplatesForLayout(); syncEditControls(); renderTemplateMinis(); schedulePreview(); }
   }
 
@@ -16160,6 +16165,117 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
   }
   function edTplRemove() { if (!ED.tpl || teLocked()) return; edPush(); ED.tpl = null; edTplRebuild(); edRender(); msgEl('ldMsg', 'Template removed from this layout.'); }
 
+  /* ---- v691: /studio batch upload (2 to 10 files): sequential detection, locked progress, review, save all ---- */
+  const BT_MAX = 10, BT_BUDGET = 60000, btWait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const btEl = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+  function btDialog(label) {
+    const d = btEl('dialog', 'bt'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', label); document.body.appendChild(d);
+    d.addEventListener('cancel', (e) => e.preventDefault()); d.showModal(); return d;
+  }
+  async function btAnalyze(it) {
+    const bmp = await createImageBitmap(it.file);
+    try {
+      if (bmp.width < 200 || bmp.height < 200) throw new Error('small');
+      const k = Math.min(1, 1400 / Math.max(bmp.width, bmp.height)), c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+      c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+      const det = window.DenAIDetect.detect(c, { max: ED_MAX });
+      it.method = det.method; it.boxes = det.method === 'single' ? [] : window.denRefineBoxes(c, det.boxes.slice(0, ED_MAX));
+      it.ratio = bmp.width / bmp.height;
+      const pk = Math.min(1, 360 / Math.max(c.width, c.height)), pv = document.createElement('canvas'); pv.width = Math.round(c.width * pk); pv.height = Math.round(c.height * pk);
+      const x = pv.getContext('2d'); x.drawImage(c, 0, 0, pv.width, pv.height);
+      it.boxes.forEach((b, i) => {
+        const X = b.x * pv.width, Y = b.y * pv.height, W = b.w * pv.width, H = b.h * pv.height;
+        x.fillStyle = 'rgba(230,238,246,.72)'; x.fillRect(X, Y, W, H); x.lineWidth = 2; x.strokeStyle = '#062B4D'; x.strokeRect(X, Y, W, H);
+        x.fillStyle = '#062B4D'; x.font = '800 ' + Math.max(12, Math.min(W, H) * .32) + 'px system-ui'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(String(i + 1), X + W / 2, Y + H / 2);
+      });
+      it.preview = pv; c.width = c.height = 0;
+    } finally { if (bmp.close) bmp.close(); }
+  }
+  async function btSave(it) {                      // same records as ldSave: template blob + layout, linked
+    if (!isPlus() && CONFIG.layouts.filter((l) => l.custom).length >= PLUS.freeLayouts) return 'limit';
+    if (tplFull()) return 'limit';
+    const long = 6, W = it.ratio >= 1 ? long : Math.max(1, long * it.ratio), H = it.ratio >= 1 ? Math.max(1, long / it.ratio) : long;
+    const boxes = it.boxes.length ? it.boxes : [{ x: .1, y: .1, w: .8, h: .8 }];
+    const id = 'u' + Date.now() + Math.random().toString(36).slice(2, 5), nid = 'c' + Date.now() + Math.random().toString(36).slice(2, 6);
+    const name = window.denNameFromFile(it.file.name, 24) || 'Custom Layout', onTop = it.method === 'alpha' || !it.boxes.length;
+    const rec = { id, name, widthIn: r3(W), heightIn: r3(H), frames: boxes.map((b, i) => ({ x: r5(b.x), y: r5(b.y), w: r5(b.w), h: r5(b.h), r: 0, photoIndex: i + 1 })),
+      tplId: nid, tplAbove: onTop, tplPos: onTop ? boxes.length : 0 };
+    const trec = { id: nid, name, blob: it.file, layoutKey: id, ts: Date.now() };
+    if (acct.user) {
+      await tx('readwrite', (st) => st.put(Object.assign({ owner: acct.user.email }, trec)), 'templates');
+      await tx('readwrite', (st) => st.put(Object.assign({ owner: acct.user.email, ts: Date.now() }, rec)), 'layouts');
+    } else { ctSession.push(trec); LAY.session.push(layoutFromSpec(rec)); LAY.made = true; }
+    if (!isPlus()) await btSync();             // free plan: the next limit check needs fresh counts
+    it.layoutId = id; return 'ok';
+  }
+  async function btSync() { await syncCustomLayouts(); await syncCustomTemplates(); }
+  async function btRun(files) {
+    const extra = files.length > BT_MAX, items = files.slice(0, BT_MAX).map((file) => ({ file, status: 'Queued', boxes: [] }));
+    const d = btDialog('Analyzing templates'), h = btEl('h2', null, ''), bar = btEl('progress'), note = btEl('p', null, ''), list = btEl('ul', 'bt-list');
+    bar.max = items.length; bar.value = 0; h.setAttribute('role', 'status'); d.append(h, bar, note);
+    if (extra) d.append(btEl('p', 'bt-max', 'Maximum of 10 templates per batch. The first 10 files were added.'));
+    d.append(list);
+    items.forEach((it) => { const li = btEl('li'); it.pill = btEl('span', 'bt-pill', it.status); li.append(btEl('b', null, it.file.name), it.pill); list.appendChild(li); });
+    const url = location.href, hold = (e) => { e.stopImmediatePropagation(); history.pushState(history.state, '', url); }, keys = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); } };
+    history.pushState(history.state, '', url); addEventListener('popstate', hold, true); addEventListener('keydown', keys, true);
+    const t0 = Date.now(), clock = () => { const sec = Math.round((Date.now() - t0) / 1000); note.textContent = `This may take up to 1 minute for large batches \u00b7 ${sec}s elapsed`; }, timer = setInterval(clock, 500); clock();
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i]; h.textContent = `Analyzing template ${i + 1} of ${items.length}...`; it.pill.textContent = 'Detecting...'; await btWait(120);   // let the screen paint between files
+      try {
+        if (Date.now() - t0 > BT_BUDGET) throw new Error('time');
+        if (it.file.size > 15 * 1024 * 1024) throw new Error('big');
+        await btAnalyze(it);
+        if (it.boxes.length === 2) { it.boxes = []; it.two = true; }   // the app has no 2-photo layouts (v590), so a 2-slot save would be invisible
+        it.status = it.boxes.length ? `${it.boxes.length} slot${it.boxes.length > 1 ? 's' : ''} detected` : it.two ? '2 slots: needs manual adjust' : 'Needs manual adjust';
+      } catch (e) { it.boxes = []; it.status = e.message === 'small' ? 'Too small (under 200 px)' : e.message === 'big' ? 'Over 15 MB' : 'Needs manual adjust'; it.skip = e.message === 'small' || e.message === 'big' || !it.preview; }
+      it.pill.textContent = it.status; bar.value = i + 1;
+    }
+    clearInterval(timer); await btWait(500);
+    removeEventListener('keydown', keys, true); removeEventListener('popstate', hold, true); d.close(); d.remove();
+    btReview(items, extra);
+  }
+  function btReview(items, extra) {
+    const d = btDialog('Review templates'), grid = btEl('div', 'bt-grid'), msg = btEl('p', 'bt-max', extra ? 'Maximum of 10 templates per batch. The first 10 files were added.' : ''), foot = btEl('div', 'bt-foot');
+    msg.setAttribute('role', 'status'); d.append(btEl('h2', null, 'Review templates'), msg, grid, foot);
+    const close = () => { d.close(); d.remove(); };
+    const stop = () => { msg.textContent = 'Free plan limit reached. Get Den+ to save more.'; };
+    let busy = false;
+    const all = btEl('button', 'bt-pri', 'Save all templates'); all.type = 'button';
+    const done = btEl('button', null, 'Close'); done.type = 'button'; done.addEventListener('click', () => { if (busy) return; close(); });
+    const ready = () => items.filter((it) => it.boxes.length && !it.layoutId);
+    const refresh = () => { all.disabled = busy || !ready().length; done.disabled = busy; };
+    items.forEach((it) => {
+      const card = btEl('div', 'bt-card'), shot = btEl('div', 'bt-shot'); if (it.preview) shot.appendChild(it.preview);
+      it.tag = btEl('span', 'bt-pill', it.status);
+      const adj = btEl('button', null, 'Adjust slots'); adj.type = 'button'; adj.hidden = !!it.skip;
+      adj.addEventListener('click', async () => {
+        if (busy) return; busy = true; refresh();
+        try {
+          if (!it.layoutId && (await btSave(it)) === 'limit') { stop(); return; }
+          await btSync(); const l = CONFIG.layouts.find((q) => q.id === it.layoutId); close(); if (l) openLayoutDlg(l);                     // the editor is already open underneath: load the template into it
+        } catch (e) { msg.textContent = 'Could not open that template. Please try again.'; } finally { busy = false; refresh(); }
+      });
+      card.append(shot, btEl('b', null, it.file.name), it.tag, adj); grid.appendChild(card);
+    });
+    all.addEventListener('click', async () => {
+      if (busy) return; busy = true; refresh(); let n = 0, limit = false;
+      try {
+        for (const it of ready()) { if ((await btSave(it)) === 'limit') { limit = true; break; } n++; it.tag.textContent = 'Saved'; all.textContent = `Saving ${n}...`; await btWait(30); }
+        await btSync();
+        const left = items.filter((it) => !it.layoutId && !it.skip && !it.boxes.length).length;
+        msg.textContent = limit ? `${n} saved. Free plan limit reached. Get Den+ to save more.` : `${n} template${n === 1 ? '' : 's'} saved.` + (left ? ` ${left} still need manual adjust.` : '');
+        if (!limit && !left) { close(); closeLayoutDlg(); toast(`${n} templates saved.`); }
+      } catch (e) { msg.textContent = `${n} saved. The rest could not be saved. Please try again.`; }
+      finally { busy = false; all.textContent = 'Save all templates'; refresh(); }
+    });
+    foot.append(done, all); refresh();
+  }
+  document.addEventListener('change', (e) => {            // capture phase: a multi-file pick in /studio goes to the batch flow
+    const inp = e.target; if (!inStudio() || !inp || (inp.id !== 'edTplFile' && inp.id !== 'tplFile') || !inp.files || inp.files.length < 2) return;
+    e.stopImmediatePropagation(); const files = [].slice.call(inp.files); inp.value = ''; btRun(files);
+  }, true);
+  if (inStudio() && $('tplFile')) $('tplFile').multiple = true;
+
   async function ldSave() {
     if (ED.tplEdit) return edTplEditSave();
     if (!ED.frames.length) return;
@@ -16346,13 +16462,43 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
   }
 
   /* ---- profile menu: Layouts section ---- */
+  /* v692: Layouts shows EVERYTHING the account owns: custom layouts, uploaded templates (single + batch, saved in IndexedDB / synced to D1 + R2) and the Create-your-frame draft. */
+  const FB_KEY = 'den.fb.v1';
+  function lyFrameDraft() {
+    try { const o = JSON.parse(localStorage.getItem(FB_KEY) || 'null'); if (!o || !Array.isArray(o.items) || !o.items.length) return null; const slots = o.items.filter((i) => i && i.type === 'slot').length || o.count || 0; return { id: 'frame-draft', name: (o.name || '').trim() || 'My custom frame', W: o.W || 0, H: o.H || 0, slots }; } catch (e) { return null; }
+  }
+  function lyThumb(t) {
+    const c = document.createElement('canvas'), W = 192, H = 192; c.width = W; c.height = H; c.className = 'ly-cv'; c.setAttribute('aria-hidden', 'true');
+    try { const k = Math.min(W / t.iw, H / t.ih), w = t.iw * k, h = t.ih * k; c.getContext('2d').drawImage(t.img, (W - w) / 2, (H - h) / 2, w, h); } catch (e) { /* the badge and name still show */ }
+    return c;
+  }
+  function lySlots(n, W, H) {
+    n = Math.max(1, Math.min(8, n || 3)); const COLS = ['#f9c5d1', '#a8c5e0', '#f7e3a1', '#bfe3c8', '#d8c7f0', '#ffb38a', '#9fd8b4', '#7fb7e8'], tall = (H || 3) >= (W || 1);
+    let h = `<span class="ly-sl ${tall ? 'tall' : 'wide'}" aria-hidden="true">`; for (let i = 0; i < n; i++) h += `<i style="background:${COLS[i % COLS.length]}">${i + 1}</i>`; return h + '</span>';
+  }
+  const lyRatio = (w, h) => (w && h ? (w >= h ? (w / h).toFixed(2) + ' : 1' : '1 : ' + (h / w).toFixed(2)) : '');
+  function lyAssign(ids, btn) {
+    const api = window.__denHubApi; if (!api || !api.pickToggle || !ids.length) { toast('Open an event first, then assign.'); return; }
+    const want = ids.some((id) => !api.picked(id)); let ok = 0;
+    ids.forEach((id) => { if (!!api.picked(id) !== want) { const r = api.pickToggle(id); if (r !== null) ok++; } else ok++; });
+    if (btn) { btn.setAttribute('aria-pressed', String(want)); btn.lastElementChild.textContent = want ? 'In event' : 'Assign to event'; }
+    toast(want ? 'Added to this event.' : 'Removed from this event.');
+  }
+  function lyBtn(icon, label, fn, cls) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ly-act' + (cls ? ' ' + cls : ''); b.innerHTML = `<svg class="icon" aria-hidden="true"><use href="#i-${icon}"/></svg><span>${label}</span>`; b.addEventListener('click', fn); return b; }
+  function lyArm(btn, text, fn) { let t = 0; btn.addEventListener('click', (e) => { e.stopImmediatePropagation(); if (btn.dataset.armed) { clearTimeout(t); delete btn.dataset.armed; fn(); return; } btn.dataset.armed = '1'; const sp = btn.lastElementChild, was = sp.textContent; sp.textContent = text; btn.classList.add('is-armed'); t = setTimeout(() => { delete btn.dataset.armed; sp.textContent = was; btn.classList.remove('is-armed'); }, 3500); }, true); }
   function renderLayouts() {
     const list = $('lyList'); list.textContent = '';
-    const items = CONFIG.layouts.filter((l) => l.custom && l.saved);
-    $('lyCount').textContent = layMax() === Infinity ? `${items.length} layouts · unlimited` : `${items.length}/${LAY.MAX} layouts`; $('lyEmpty').hidden = items.length > 0; $('lyCreate').disabled = items.length >= layMax(); updateLayBadge();
-    items.forEach((l) => {
+    const lays = CONFIG.layouts.filter((l) => l.custom && l.saved), layIds = new Set(lays.map((l) => l.id));
+    const seen = new Set(), tpls = CONFIG.templates.filter((t) => t.custom && !t.community && t.img && !seen.has(t.id) && seen.add(t.id) && !layIds.has(t.layoutKey));
+    const fr = lyFrameDraft(), total = lays.length + tpls.length + (fr ? 1 : 0);
+    const lt = layMax() === Infinity ? `${lays.length} layouts` : `${lays.length}/${LAY.MAX} layouts`;
+    $('lyCount').textContent = `${lt} · ${tpls.length} template${tpls.length === 1 ? '' : 's'}${fr ? ' · 1 frame' : ''}${layMax() === Infinity ? ' · unlimited' : ''}`;
+    $('lyEmpty').hidden = total > 0; $('lyCreate').disabled = lays.length >= layMax(); updateLayBadge();
+    const lsel = $('lyUpTo'); if (lsel) { const prev = lsel.value; lsel.innerHTML = CONFIG.layouts.filter((l) => !(l.custom && !l.saved)).map((l) => `<option value="${esc(l.id)}">${esc(l.custom ? (l.name || `${fmtN(l.widthIn)}x${fmtN(l.heightIn)} in`) : l.label)}</option>`).join(''); if (prev && CONFIG.layouts.some((l) => l.id === prev)) lsel.value = prev; else if (CONFIG.layouts.some((l) => l.id === state.layoutId)) lsel.value = state.layoutId; }
+    const card = (cls, thumb, name, badge, meta, acts) => { const row = document.createElement('div'); row.className = 'ly-row ' + cls; row.innerHTML = `<div class="ly-mini ly-th">${thumb}</div><div class="ly-info"><b>${esc(name)}</b><span class="ly-src">${badge}</span>${meta.map((m) => `<span>${esc(m)}</span>`).join('')}</div>`; const tools = document.createElement('div'); tools.className = 'ly-tools'; tools.append(...acts); row.append(tools); list.append(row); return row; };
+    lays.forEach((l) => {
       const row = document.createElement('div'); row.className = 'ly-row';
-      row.innerHTML = `<div class="ly-mini">${miniStrip(l)}</div><div class="ly-info"><b>${esc(l.name || `${fmtN(l.widthIn)}x${fmtN(l.heightIn)} in`)}</b><span>${fmtN(l.widthIn)} × ${fmtN(l.heightIn)} in · ${fmtN(l.widthIn * 2.54)} × ${fmtN(l.heightIn * 2.54)} cm</span><span>${l.count} frame${l.count > 1 ? 's' : ''} · ${CONFIG.templates.filter((t) => t.custom && t.layoutKey === l.id).length} template(s)</span></div>`;
+      row.innerHTML = `<div class="ly-mini">${miniStrip(l)}</div><div class="ly-info"><b>${esc(l.name || `${fmtN(l.widthIn)}x${fmtN(l.heightIn)} in`)}</b><span class="ly-src">Custom Layout</span><span>${fmtN(l.widthIn)} × ${fmtN(l.heightIn)} in · ${fmtN(l.widthIn * 2.54)} × ${fmtN(l.heightIn * 2.54)} cm</span><span>${l.count} frame${l.count > 1 ? 's' : ''} · ${CONFIG.templates.filter((t) => t.custom && t.layoutKey === l.id).length} template(s)</span></div>`;
       const tools = document.createElement('div'); tools.className = 'ly-tools';
       const edit = document.createElement('button'); edit.type = 'button'; edit.className = 'btn ly-del'; edit.setAttribute('aria-label', `Edit layout ${l.label}`);
       edit.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#i-pencil"/></svg><span>Edit</span>'; edit.addEventListener('click', () => openLayoutDlg(l));
@@ -16363,10 +16509,30 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
         del.dataset.armed = '1'; del.lastElementChild.textContent = 'Delete? (also removes its templates)'; del.classList.add('is-armed');
         t = setTimeout(() => { delete del.dataset.armed; del.lastElementChild.textContent = ''; del.classList.remove('is-armed'); }, 3500);
       });
-      tools.append(edit, del); row.append(tools); list.append(row);
+      const own = CONFIG.templates.filter((t) => t.custom && t.layoutKey === l.id).map((t) => t.id);
+      const up = lyBtn('upload', 'Upload template', () => onAddTemplate(l)), as = lyBtn('check', 'Assign to event', () => lyAssign(own, as)); as.disabled = !own.length; if (!own.length) as.title = 'Upload a template to this layout first';
+      if (window.__denHubApi && own.length && own.every((id) => window.__denHubApi.picked(id))) { as.setAttribute('aria-pressed', 'true'); as.lastElementChild.textContent = 'In event'; }
+      if (own.length) del.addEventListener('click', (e) => { if (!del.dataset.armed) del.lastElementChild.textContent = `Delete layout + ${own.length} template${own.length === 1 ? '' : 's'}?`; }, false);
+      tools.append(edit, up, as, del); row.append(tools); list.append(row);
     });
+    tpls.forEach((t) => {
+      const std = isStdKey(t.layoutKey), lay = std ? CONFIG.layouts.find((l) => l.id === stdLid(t.layoutKey)) : null, slots = (t.bands && t.bands.length) || 0;
+      const row = card('ly-tpl', '', t.label || 'Template', 'Uploaded Template', [`${t.iw} × ${t.ih} px · ratio ${lyRatio(t.iw, t.ih)}`, `${slots} photo slot${slots === 1 ? '' : 's'}${lay ? ' · ' + (lay.label || '') : ''}`], []);
+      row.querySelector('.ly-th').appendChild(lyThumb(t));
+      const tools = row.querySelector('.ly-tools'), as = lyBtn('check', 'Assign to event', () => lyAssign([t.id], as)); as.setAttribute('aria-pressed', String(!!(window.__denHubApi && window.__denHubApi.picked && window.__denHubApi.picked(t.id)))); if (as.getAttribute('aria-pressed') === 'true') as.lastElementChild.textContent = 'In event';
+      const ed = lyBtn('pencil', 'Edit', () => { if (std) openTplFramesDlg(t.id, stdLid(t.layoutKey)); else toast('Open it from its layout to edit.'); });
+      const del = lyBtn('trash', 'Delete', () => deleteCustom(t.id).then(renderLayouts), 'ly-del'); lyArm(del, 'Delete template?', () => deleteCustom(t.id).then(renderLayouts));
+      tools.append(ed, as, del);
+    });
+    if (fr) {
+      const row = card('ly-frame', lySlots(fr.slots, fr.W, fr.H), fr.name, 'Custom Frame', [`${fr.W} × ${fr.H} px · ratio ${lyRatio(fr.W, fr.H)}`, `${fr.slots} photo slot${fr.slots === 1 ? '' : 's'} · saved on this device`], []);
+      const tools = row.querySelector('.ly-tools');
+      const ed = lyBtn('pencil', 'Edit', () => { const b = $('fbOpen'); if (b) b.click(); else toast('Open Create your frame from the templates page.'); });
+      const del = lyBtn('trash', 'Delete', () => { try { localStorage.removeItem(FB_KEY); } catch (e) { /* ignore */ } renderLayouts(); toast('Frame removed.'); }, 'ly-del'); lyArm(del, 'Delete frame?', () => { try { localStorage.removeItem(FB_KEY); } catch (e) { /* ignore */ } renderLayouts(); toast('Frame removed.'); });
+      tools.append(ed, del);
+    }
   }
-  function openLayouts() { acctView('layouts'); renderLayouts(); $('lyBack').focus({ preventScroll: true }); }
+  function openLayouts() { acctView('layouts'); renderLayouts(); $('lyBack').focus({ preventScroll: true }); Promise.all([syncCustomLayouts(), syncCustomTemplates()]).then(() => { if (!$('layoutsView').hidden) renderLayouts(); }).catch(() => {}); }
 
   function initLayouts() {
     initEditor();
@@ -16382,6 +16548,7 @@ const OWN_GEO = {"w":2000.0,"h":1357.8,"top":2.9487002390741552,"d":"M1340 726l6
     }, true);
     $('menuLayouts').addEventListener('click', openLayouts); $('lyBack').addEventListener('click', () => closePhotos());
     $('lyCreate').addEventListener('click', () => openLayoutDlg());
+    $('lyUp').addEventListener('click', () => { const l = CONFIG.layouts.find((q) => q.id === $('lyUpTo').value) || currentLayout(); onAddTemplate(l); });
     syncCustomLayouts();
   }
 
@@ -35266,7 +35433,7 @@ html[data-den-off~=print] #actPrint{display:none!important}
     var th = el('span', 'thumb wsstage'); w.append(el('h3', null, 'Welcome screen'), th, el('span', null, 'Tap to edit the Welcome Screen'));
     var p = tplCard(e);
     var cap = el('div', 'card'), cc = el('div', 'chips'); ['Photo', 'GIF', 'Flipbook (6x3)'].forEach(function (m) { cc.appendChild(el('span', 'chip', m)); }); cap.append(el('h3', null, 'Capture'), cc);
-    var sh = el('div', 'card'), sc = el('div', 'chips'); SHARE.forEach(function (x) { var b = btn(x[1] + (e.share[x[0]] ? ' \u00b7 On' : ' \u00b7 Off'), function () { e.share[x[0]] = !e.share[x[0]]; store(); draw(); }); b.setAttribute('aria-pressed', String(!!e.share[x[0]])); sc.appendChild(b); }); sh.append(el('h3', null, 'Sharing'), sc);
+    var sh = el('div', 'card shr'), sc = el('div', 'chips'); SHARE.forEach(function (x) { var b = btn(x[1] + (e.share[x[0]] ? ' \u00b7 On' : ' \u00b7 Off'), function () { e.share[x[0]] = !e.share[x[0]]; store(); draw(); }); b.setAttribute('aria-pressed', String(!!e.share[x[0]])); sc.appendChild(b); }); sh.append(el('h3', null, 'Sharing'), sc);
     var msg = el('p'); msg.id = 'hubMsg'; msg.setAttribute('role', 'status'); msg.style.gridColumn = '1/-1';
     body.append(w, p, cap, sh, msg); try { api().paint(th); } catch (x) { /* preview only */ }
     body.scrollTop = top;
@@ -35539,6 +35706,31 @@ html.den-studio body #stuSheet .pz-search .dic{width:18px;height:18px;flex:0 0 1
 /* Undo / Redo already carry an arrow glyph in their text: drop the second one */
 html.den-studio body #wsEd :is(#wsUndo,#wsRedo) .dic{display:none!important}
 </style>
+<style id="den-v692-layouts">
+/* v692: Layouts = layouts + uploaded templates + custom frame. White + navy, uncropped thumbnails, 1-tap actions. */
+html.den-studio:root body #layoutsView .ly-up{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+html.den-studio:root body #layoutsView .ly-up .btn{min-height:44px;border-radius:12px;white-space:nowrap}
+html.den-studio:root body #layoutsView .ly-upto{display:inline-flex;align-items:center;gap:8px;font-weight:600;color:#062B4D;min-width:0;flex:1 1 180px}
+html.den-studio:root body #layoutsView .ly-upto select{min-height:44px;flex:1;min-width:0;border:1px solid #C6D4E1;border-radius:12px;background:#F4F7FA;color:#062B4D;padding:0 10px;font:600 14px system-ui}
+html.den-studio:root body #layoutsView .ly-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:10px;border:1px solid #C6D4E1;border-radius:12px;background:#FFFFFF;color:#062B4D}
+html.den-studio:root body #layoutsView .ly-th{flex:none;width:72px;height:72px;display:grid;place-items:center;border:1px solid #C6D4E1;border-radius:8px;background:#F4F7FA;overflow:hidden}
+html.den-studio:root body #layoutsView .ly-th svg.mini{max-height:66px;width:auto}
+#layoutsView .ly-cv{width:100%;height:100%;object-fit:contain;display:block}
+#layoutsView .ly-sl{display:flex;flex-direction:column;gap:2px;width:22px;height:60px}
+#layoutsView .ly-sl.wide{flex-direction:row;width:60px;height:22px}
+#layoutsView .ly-sl i{flex:1;display:grid;place-items:center;border-radius:2px;font:700 8px system-ui;font-style:normal;color:#062B4D}
+html.den-studio:root body #layoutsView .ly-info{flex:1 1 160px;min-width:0;display:flex;flex-direction:column;gap:3px;color:#062B4D}
+html.den-studio:root body #layoutsView .ly-info b{font-size:15px;overflow-wrap:anywhere}
+html.den-studio:root body #layoutsView .ly-info span{font-size:12.5px;color:#334E68}
+html.den-studio:root body #layoutsView .ly-info span.ly-src{align-self:flex-start;display:inline-flex;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 9px;border-radius:9999px;background:#EAF1F7;border:1px solid #B8C9DA;color:#062B4D}
+html.den-studio:root body #layoutsView .ly-tools{display:flex;flex-wrap:wrap;gap:8px;flex:1 1 100%;justify-content:flex-start}
+html.den-studio:root body #layoutsView .ly-act{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 14px;border-radius:12px;background:#EAF1F7;border:1px solid #B8C9DA;color:#062B4D;font-weight:700;font-size:14px;white-space:nowrap;touch-action:manipulation}
+html.den-studio:root body #layoutsView .ly-act svg{width:16px;height:16px;flex:0 0 16px}
+html.den-studio:root body #layoutsView .ly-act[aria-pressed=true]{background:#E6EEF6;border:1.5px solid #062B4D}
+html.den-studio:root body #layoutsView .ly-act:disabled{opacity:.5}
+html.den-studio:root body #layoutsView .ly-act.is-armed{background:#B42318;border-color:#B42318;color:#FFFFFF}
+html.den-studio:root body #layoutsView .ly-act.is-armed *{color:#FFFFFF;stroke:#FFFFFF}
+</style>
 <style id="den-v660-taps">
 /* the Analyze / Skip prompt must sit above the Layout Creator and Create your frame (they use 2147482500) */
 html body .aid-ov{z-index:2147483400}
@@ -35805,7 +35997,7 @@ html.den-studio body #themeView .th-sw{background:transparent!important}
 if(!(/^\/studio(\/|$)/.test(location.pathname)||/app=studio/.test(location.search)||window.__TAURI__||window.__TAURI_INTERNALS__))return;
 var ROOT='#denHub,#stuKiosk,#stuSheet,#stuLock,#acctPanel,#chatPanel,#themeView,#evPkM,#stuPanel,#stl .p,[aria-modal="true"]';
 var SKIP='canvas,svg,img,video,#wsStage,.ws-g,.tpv,.evpk-th,#evScreen,#screen-capture,#screen-edit,#screen-result,#screen-setup,#fbStage,.fb-stage,[class*="avatar"],[style*="gradient"]';
-var CTA=/^(?:✓\s*)?(launch event|save|save name|create event|allow|set up & launch event)$/i;
+var CTA=/^(?:✓\s*)?(launch event|save|save name|create event|allow|save all templates|set up & launch event)$/i;
 function rgb(c){var m=c.match(/[\d.]+/g);return m?{r:+m[0],g:+m[1],b:+m[2],a:m.length>3?+m[3]:1}:{r:0,g:0,b:0,a:0}}
 function lum(c){return [c.r,c.g,c.b].reduce(function(t,v,i){v/=255;v=v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4);return t+v*[.2126,.7152,.0722][i]},0)}
 function set(e,p,v){e.style.setProperty(p,v,'important')}
@@ -36043,7 +36235,7 @@ window.__denWs = function (who, onMsg, wake, post) {
   var HOW = '<h4>How to use Remote Control offline</h4><ol><li>Connect both devices to the same Wi-Fi router or Personal Hotspot. <b>Keep internet on while pairing.</b></li><li>Open <b>Den Studio</b> on the main booth, launch your event, and turn <b>Remote Control</b> ON.</li><li>On the remote, open <b>/studio/remote</b> (or scan the QR code), enter the <b>6-character Pair Code</b> and <b>PIN</b>, then tap <b>Connect</b>.</li><li>Wait for <b>Connected \u00b7 Offline Local P2P</b>. You can now turn internet off and keep controlling the booth.</li><li>Keep both pages open. If either one is closed or reloaded, pair again with internet.</li></ol>';
 
   /* ======================= HOST (the main booth) ======================= */
-  var H = { on: false, code: '', token: '', pairAt: 0, after: 0, devs: {}, lastSeq: {}, cool: {}, fails: {}, busy: false, timer: 0, stT: 0, lastSt: '', lastSnap: 0, vis: false, err: '', peer: false, sendQ: Promise.resolve() };
+  var H = { on: false, code: '', token: '', pairAt: 0, after: 0, devs: {}, lastSeq: {}, done: {}, cool: {}, fails: {}, busy: false, timer: 0, stT: 0, lastSt: '', lastSnap: 0, vis: false, err: '', peer: false, sendQ: Promise.resolve() };
   try { var sv = JSON.parse(localStorage.getItem(KEY) || '{}'); if (sv && sv.on) { H.on = true; H.code = sv.code || ''; H.token = sv.token || ''; H.pairAt = sv.pairAt || 0; } } catch (e) { /* fresh */ }
   function save() { try { localStorage.setItem(KEY, JSON.stringify({ on: H.on, code: H.code, token: H.token, pairAt: H.pairAt })); } catch (e) { /* optional */ } }
   function changed() { try { document.dispatchEvent(new CustomEvent('den-remote-change')); } catch (e) { /* optional */ } }
@@ -36100,6 +36292,7 @@ window.__denWs = function (who, onMsg, wake, post) {
   function onMsg(m) {
     if (!m || typeof m !== 'object') return;
     if (m.t === 'hello') return hello(m);
+    var name = String(m.c || m.action || m.cmd || m.type || '').toUpperCase(); if (ALLOW.indexOf(name) >= 0) { m.t = 'cmd'; m.c = name; }
     var d = H.devs[m.id]; if (!d || !d.ok) { if (m.t === 'cmd' || m.t === 'ping') send({ t: 'deny', id: m.id, why: 'not_paired' }); return; }
     d.seen = Date.now();
     if (m.t === 'ping') { H.vis = !!m.vis; send({ t: 'pong', id: m.id, ts: m.ts }); if (H.vis) { H.lastSt = ''; } return; }
@@ -36112,7 +36305,7 @@ window.__denWs = function (who, onMsg, wake, post) {
     if (H.devs[id] && H.devs[id].ok) { H.devs[id].seen = Date.now(); send({ t: 'ok', id: id }); H.lastSt = ''; return; }
     if (!Object.keys(H.devs).some(function (k) { return H.devs[k].ok; }) && Date.now() - H.pairAt > 10 * 60000) { send({ t: 'deny', id: id, why: 'expired' }); return; }   // the pairing code is short-lived: 10 minutes
     var C = cfg();
-    function allow() { H.devs[id] = { ok: true, name: name, seen: Date.now(), at: Date.now() }; H.lastSeq[id] = 0; send({ t: 'ok', id: id }); H.lastSt = ''; changed(); }
+    function allow() { H.devs[id] = { ok: true, name: name, seen: Date.now(), at: Date.now() }; H.done[id] = {}; send({ t: 'ok', id: id }); H.lastSt = ''; changed(); }
     if (C.pinHash) {
       if (pinBlocked(id)) { send({ t: 'deny', id: id, why: 'locked' }); return; }
       sha(String(m.pin || '')).then(function (h) {
@@ -36132,13 +36325,13 @@ window.__denWs = function (who, onMsg, wake, post) {
   }
   function click(id) { var b = $(id); if (b && !b.disabled) { b.click(); return true; } return false; }
   function command(d, m) {
-    var seq = +m.seq || 0, ack = function (ok, why, extra) { send(Object.assign({ t: 'ack', id: m.id, seq: seq, ok: ok, why: why || '' }, extra || {})); };
-    if (ALLOW.indexOf(m.c) < 0) return ack(false, 'not_allowed');
-    if (seq <= (H.lastSeq[m.id] || 0)) return ack(true, 'dup');   // idempotent: a repeated or late command never fires twice
-    H.lastSeq[m.id] = seq;
-    var now = Date.now(), cd = { TRIGGER_SHUTTER: 2000, TRIGGER_PRINT: 2500, START_SESSION: 1500, RETAKE_SHOT: 1500, GENERATE_SESSION_CODE: 4000 }[m.c] || 300;
+    var seq = +m.seq || 0, key = String(m.n || m.seq || ''), done = H.done[m.id] = H.done[m.id] || {};
+    if (ALLOW.indexOf(m.c) < 0) return send({ t: 'ack', id: m.id, seq: seq, ok: false, why: 'not_allowed' });
+    if (key && key in done) { if (done[key]) send(done[key]); return; }   // the very same tap arriving twice: answer again, never run again
+    var ks = Object.keys(done); if (ks.length > 60) delete done[ks[0]]; done[key] = null;
+    var now = Date.now(), cd = { TRIGGER_SHUTTER: 1200, TRIGGER_PRINT: 1500, START_SESSION: 800, RETAKE_SHOT: 800, GENERATE_SESSION_CODE: 4000 }[m.c] || 0;
+    var ack = function (ok, why, extra) { var a = Object.assign({ t: 'ack', id: m.id, seq: seq, ok: ok, why: ok ? '' : why || '' }, extra || {}); done[key] = a; if (ok) H.cool[m.c] = now; send(a); };
     if (H.cool[m.c] && now - H.cool[m.c] < cd) return ack(false, 'busy');
-    H.cool[m.c] = now;
     var A = window.__denApp, b = document.body, sc = b.dataset.screen || '', S = (A && A.state) || {};
     try {
       switch (m.c) {
@@ -36147,14 +36340,20 @@ window.__denWs = function (who, onMsg, wake, post) {
           if ($('enterBtn') && $('enterBtn').offsetParent && (b.classList.contains('ev-live') || sc === 'landing')) { $('enterBtn').click(); return ack(true); }
           if (sc === 'landing' || sc === 'set') { A.show('setup'); return ack(true); }
           return ack(false, 'wrong_screen');
-        case 'TRIGGER_SHUTTER': if (sc !== 'capture') return ack(false, 'wrong_screen'); return ack(click('captureBtn'), 'busy');
+        case 'TRIGGER_SHUTTER': {
+          if (sc !== 'capture') return ack(false, 'wrong_screen');
+          var gt = $('capGate'), opt = gt && !gt.hidden && gt.getClientRects().length ? gt.querySelector('.cg-opt') : null;
+          if (!opt) return ack(click('captureBtn'), 'busy');
+          opt.click();                                              // "Take Photos": the popup keeps the shutter off until one is picked
+          var tries = 0, go = function () { if (click('captureBtn')) return ack(true); if (++tries > 30) return ack(false, 'camera_not_ready'); setTimeout(go, 200); };
+          setTimeout(go, 400); return; }
         case 'RETAKE_SHOT': { if (sc !== 'capture' && sc !== 'edit') return ack(false, 'wrong_screen'); var n = Array.isArray(S.photos) ? S.photos.filter(Boolean).length : 0, i = m.a != null ? +m.a : Math.max(0, n - 1); if (!n) return ack(false, 'no_photo'); A.redo(i); return ack(true); }
         case 'SELECT_TEMPLATE': if (sc !== 'setup') return ack(false, 'wrong_screen'); return ack(click(+m.a < 0 ? 'lcPrev' : 'lcNext'), 'no_button');
         case 'TOGGLE_FLASH': return ack(click('flashBtn'), 'no_button');
         case 'SET_TIMER': { var v = +m.a; if ([3, 5, 8].indexOf(v) < 0) return ack(false, 'bad_arg'); S.delay = v; try { A.syncSetupForm(); } catch (e) { /* optional */ } try { var cf = cfg(); cf.delay = v; localStorage.setItem('den.studio.cfg.v1', JSON.stringify(cf)); } catch (e) { /* optional */ } return ack(true); }
         case 'OPEN_WELCOME': try { A.stopCamera(); } catch (e) { /* ok */ } A.show('landing'); return ack(true);
-        case 'TRIGGER_PRINT': if (sc === 'capture') return ack(click('toEditBtn'), 'not_ready'); if (sc === 'edit') return ack(click('printBtn'), 'busy'); return ack(false, 'wrong_screen');
-        case 'GENERATE_SESSION_CODE': { var mb = $('menuSessionCode'); if (!mb) return ack(false, 'no_panel'); mb.click(); setTimeout(function () { var g = $('scGen'); if (!g) return ack(false, 'no_panel'); g.click(); setTimeout(function () { var msg = $('scBMsg'), cd2 = $('scCode'); ack(!!(cd2 && cd2.textContent.trim()), (msg && msg.textContent || '').slice(0, 80), { code: cd2 ? cd2.textContent.trim().slice(0, 12) : '' }); click('scX') || click('scBack'); }, 1800); }, 500); return; }
+        case 'TRIGGER_PRINT': if (sc === 'capture') { if (!(Array.isArray(S.photos) && S.photos.some(Boolean))) return ack(false, 'no_photo'); return ack(click('toEditBtn'), 'not_ready'); } if (sc === 'edit') return ack(click('printBtn'), 'busy'); return ack(false, 'wrong_screen');
+        case 'GENERATE_SESSION_CODE': { var mb = $('menuSessionCode'); if (!mb) return ack(false, 'no_panel'); mb.click(); setTimeout(function () { var g = $('scGen'), ti = $('scTitle'); if (!g) return ack(false, 'no_panel'); if (ti && !ti.value.trim()) { var nm = ''; try { nm = JSON.parse(localStorage.getItem('den.event.v1') || '{}').name || ''; } catch (e) { /* default */ } ti.value = nm || 'My event'; ti.dispatchEvent(new Event('input', { bubbles: true })); } g.click(); setTimeout(function () { var msg = $('scBMsg'), cd2 = $('scCode'); ack(!!(cd2 && cd2.textContent.trim()), (msg && msg.textContent || '').slice(0, 80), { code: cd2 ? cd2.textContent.trim().slice(0, 12) : '' }); click('scX') || click('scBack'); }, 1800); }, 500); return; }
         case 'LOCK_KIOSK': try { sessionStorage.removeItem('den.studio.unlocked'); } catch (e) { /* ok */ } if (window.__stuLockNow) return ack(!!window.__stuLockNow(), 'no_pin'); return ack(false, 'no_lock');
       }
     } catch (e) { ack(false, 'error'); }
@@ -36206,7 +36405,7 @@ window.__denWs = function (who, onMsg, wake, post) {
     var end = l.lastChild; l.insertBefore(b, end);
     b.addEventListener('click', function (e) { e.stopImmediatePropagation(); e.preventDefault(); var t = document.querySelector('#hostMenu .hm-t'); if (t && t.getAttribute('aria-expanded') === 'true') t.click(); modal('Remote control', function (bd) { panel(bd); }); }, true);
   }
-  if (!IS_CTL) { setInterval(addMenuRow, 1500); if (H.on) { if (H.code) loop(); else create().then(function (ok) { if (ok) loop(); }); } pushState(); }
+  if (!IS_CTL && !/camera-link/i.test(PATH)) { setInterval(addMenuRow, 1500); if (H.on) { if (H.code) loop(); else create().then(function (ok) { if (ok) loop(); }); } pushState(); }
   window.__denRemote = { status: status, panel: panel, state: function () { return H; }, modal: modal };
 
   /* ======================= CONTROLLER (/studio/remote) ======================= */
@@ -36282,24 +36481,34 @@ window.__denWs = function (who, onMsg, wake, post) {
   function viewMain() {
     root.textContent = ''; var in_ = el('div', 'in'); in_.innerHTML = '<div class="bar"><h1>Den Studio Remote</h1><span id="rmLink" class="rm-pill">Connecting</span></div>' +
       '<section class="rm-mir" aria-label="Live booth mirror"><div class="top"><span class="rm-pill" id="rmScr">Welcome</span></div><div class="snap"><img id="rmImg" alt="Live booth preview" hidden><span id="rmNo">Waiting for the booth\u2026</span><div class="cnt" id="rmCnt" aria-live="polite"></div></div><p class="meta" id="rmMeta"></p></section>' +
-      '<div class="rm-grid"><button type="button" class="rm-b pri wide" data-c="START_SESSION">Start Booth</button>' +
+      '<p class="rm-stat" id="rmMsg" role="status" aria-live="polite">Ready</p><div class="rm-grid"><button type="button" class="rm-b pri wide" data-c="START_SESSION">Start Booth</button>' +
       '<button type="button" class="rm-b pri wide" id="rmShut" data-c="TRIGGER_SHUTTER">Take Photo / Shutter</button>' +
       '<button type="button" class="rm-b" data-c="RETAKE_SHOT">Retake</button><button type="button" class="rm-b" data-c="TRIGGER_PRINT">Next / Print</button>' +
       '<button type="button" class="rm-b" data-c="SELECT_TEMPLATE" data-a="-1">Template \u2190</button><button type="button" class="rm-b" data-c="SELECT_TEMPLATE" data-a="1">Template \u2192</button>' +
       '<button type="button" class="rm-b" data-c="TOGGLE_FLASH">Toggle Flash</button><button type="button" class="rm-b" data-c="OPEN_WELCOME">Return to Welcome</button>' +
       '<div class="rm-tm wide" role="group" aria-label="Countdown"><button type="button" class="rm-b" data-c="SET_TIMER" data-a="3" data-d="3">3s</button><button type="button" class="rm-b" data-c="SET_TIMER" data-a="5" data-d="5">5s</button><button type="button" class="rm-b" data-c="SET_TIMER" data-a="8" data-d="8">8s</button></div>' +
       '<button type="button" class="rm-b wide" data-c="GENERATE_SESSION_CODE">New Session Code</button><button type="button" class="rm-b wide" data-c="LOCK_KIOSK">Lock kiosk</button></div>' +
-      '<p class="rm-help" id="rmMsg" role="status"></p><button type="button" class="rm-b" id="rmOut">Disconnect</button>';
+      '<button type="button" class="rm-b" id="rmOut">Disconnect</button>';
     root.appendChild(in_);
-    in_.addEventListener('click', function (e) { var b = e.target.closest('[data-c]'); if (!b || !C.ok) return; run(b); });
+    in_.addEventListener('click', function (e) { var b = e.target.closest('[data-c]'); if (!b) return; run(b); });
     $('rmOut').onclick = function () { csend({ t: 'bye' }); api('/api/booth/leave', { code: C.code, token: C.token }); drop(''); };
     setLink('connected'); paintMirror();
   }
+  function say(text, kind) { var m = $('rmMsg'); if (!m) return; m.textContent = text; m.setAttribute('data-k', kind || ''); }
   function run(b) {
+    var label = b.textContent.trim(); if (b.dataset.c === 'SET_TIMER') label = 'Timer ' + label;
+    if (!C.ok || !C.token || C.link === 'offline') return say('Failed: not connected', 'bad');
     var seq = ++C.seq; try { sessionStorage.setItem('den.rmt.seq', String(C.seq)); } catch (e) { /* ignore */ }
-    var m = { t: 'cmd', c: b.dataset.c, seq: seq }; if (b.dataset.a != null) m.a = +b.dataset.a; var msg = $('rmMsg'); b.disabled = true; setTimeout(function () { b.disabled = false; }, 600);
-    C.pending[seq] = function (a) { var why = { wrong_screen: 'Not available on the current booth screen.', busy: 'The booth is busy. Try again in a moment.', no_photo: 'No photo to retake yet.', not_ready: 'Not ready yet.', no_button: 'Not available right now.' }[a.why] || a.why; msg.textContent = a.ok ? (a.why === 'dup' ? '' : a.code ? 'New Session Code: ' + a.code : 'Done.') : (why || 'Could not do that.'); };
-    csend(m); setTimeout(function () { if (C.pending[seq]) { delete C.pending[seq]; if (msg) msg.textContent = 'No reply from the booth. Check the status badge.'; } }, 7000);
+    var m = { t: 'cmd', c: b.dataset.c, seq: seq, n: seq + '-' + Math.random().toString(36).slice(2, 8) }; if (b.dataset.a != null) m.a = +b.dataset.a;
+    say('Sending\u2026 ' + label);
+    var again = setTimeout(function () { if (C.pending[seq]) { cpost(JSON.stringify(m)).catch(function () { /* the timeout below reports it */ }); cpoll(); } }, 2500);
+    C.pending[seq] = function (a) {
+      clearTimeout(again); if (seq !== C.seq) return;
+      var why = { wrong_screen: 'not available on this booth screen', busy: 'the booth is busy, try again', no_photo: 'no photo yet', not_ready: 'not ready yet', no_button: 'not available right now', camera_not_ready: 'the booth camera is not ready', no_pin: 'set an operator PIN on the booth first', no_lock: 'lock is not available', no_panel: 'open Session Code on the booth' }[a.why] || a.why || 'could not do that';
+      if (a.ok) say('Executed: ' + label + (a.code ? ' \u00b7 ' + a.code : ''), 'ok'); else say('Failed: ' + why, 'bad');
+    };
+    csend(m); setTimeout(cpoll, 500);
+    setTimeout(function () { if (C.pending[seq]) { delete C.pending[seq]; if (seq === C.seq) say('Failed: no reply from the booth', 'bad'); } }, 10000);
   }
   var saved0 = null; try { saved0 = JSON.parse(sessionStorage.getItem('den.rmt.sess') || 'null'); } catch (e) { /* ignore */ }
   viewConnect(''); if (saved0 && saved0.code) { C.code = saved0.code; if (!qs.get('pair')) $('rmCode').value = saved0.code; }
@@ -36377,7 +36586,82 @@ html:root:root body #screen-setup#screen-setup#screen-setup #layoutChoices.lc-tr
 html:root:root body #screen-setup#screen-setup#screen-setup #layoutChoices.lc-track .choice input:checked + .choice-card:not(#xe1):not(#xe2):not(#xe3):not(#xe4):not(#xe5):not(#xe6):not(#xe7){border-color:#9CD0FF!important;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 0 0 2px #9CD0FF,0 0 22px 4px rgba(120,190,255,.45),0 24px 44px -24px rgba(0,0,0,.75)!important}
 </style>
-<style id="den-rmt48">html body :is(.rm-pn,#rmtCtl,#rmtModal .rm-card) button{min-height:48px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}</style>
+<style id="den-rmt48">
+html body #rmtCtl .rm-stat{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;margin:8px 0;padding:10px 14px;border-radius:999px;border:1px solid #C6D4E1;background:#F4F7FA!important;color:#062B4D!important;font-weight:700;text-align:center}
+html body #rmtCtl .rm-stat[data-k="ok"]{background:#E6F4EA!important;border-color:#8FC7A0}
+html body #rmtCtl .rm-stat[data-k="bad"]{background:#FDECEC!important;border-color:#E2A0A0;color:#8F1710!important}
+html body :is(.rm-pn,#rmtCtl,#rmtModal .rm-card) button{min-height:48px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}</style>
+<style id="den-v691-batch">
+dialog.bt{box-sizing:border-box;width:min(94vw,720px);max-height:92dvh;margin:auto;padding:18px;border:1px solid #C6D4E1;border-radius:18px;background:#FFFFFF;color:#062B4D;overflow:auto;overscroll-behavior:contain}
+dialog.bt::backdrop{background:rgba(6,43,77,.45)}
+html body dialog.bt :is(h2,p,b,span,li){color:#062B4D!important;-webkit-text-fill-color:#062B4D!important}
+dialog.bt h2{margin:0 0 10px;font-size:20px}dialog.bt p{margin:6px 0}
+dialog.bt progress{display:block;width:100%;height:14px;accent-color:#062B4D}
+dialog.bt .bt-max{font-weight:700}dialog.bt .bt-max:empty{display:none}
+dialog.bt .bt-list{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
+dialog.bt .bt-list li{display:flex;gap:8px;align-items:center;justify-content:space-between;min-width:0}
+dialog.bt b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+dialog.bt .bt-pill{flex:none;padding:5px 12px;border:1px solid #C6D4E1;border-radius:999px;background:#E6EEF6;font-size:12px;font-weight:700;white-space:nowrap}
+dialog.bt .bt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+dialog.bt .bt-card{display:flex;flex-direction:column;gap:6px;min-width:0;padding:8px;border:1px solid #C6D4E1;border-radius:12px;background:#FFFFFF}
+dialog.bt .bt-shot{height:170px;display:flex;align-items:center;justify-content:center;background:#F4F7FA;border-radius:8px}
+dialog.bt .bt-shot canvas{max-width:100%;max-height:100%;object-fit:contain}
+dialog.bt .bt-pill{align-self:flex-start}
+dialog.bt .bt-foot{position:sticky;bottom:-18px;display:flex;gap:10px;padding:12px 0 4px;background:#FFFFFF}
+html body dialog.bt button{min-height:44px;padding:0 16px;border:1px solid #C6D4E1!important;border-radius:12px;background:#FFFFFF!important;color:#062B4D!important;-webkit-text-fill-color:#062B4D!important;font:700 15px system-ui,sans-serif;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+html body dialog.bt .bt-foot button{flex:1}
+html body dialog.bt button.bt-pri{background:#062B4D!important;border-color:#062B4D!important;color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important}
+dialog.bt button[disabled]{opacity:.55}
+dialog.bt button[hidden]{display:none}
+</style>
+<style id="den-v695-hubfit">
+html body #denHub .tft .tfr{display:flex!important;flex-wrap:wrap!important;gap:8px!important;width:100%!important;min-width:0!important}
+html body #denHub .tft .tfr>button:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){flex:1 1 120px!important;min-width:0!important;max-width:100%!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;padding:8px 10px!important;font-size:13px!important;min-height:44px!important;touch-action:manipulation}
+html body #denHub .card.shr{min-width:0!important;max-width:100%!important;overflow:hidden!important;box-sizing:border-box}
+html.den-studio:root body #denHub .card.shr .chips{display:flex!important;flex-wrap:wrap!important;gap:8px!important;min-width:0!important;max-width:100%!important}
+html.den-studio:root body #denHub .card.shr .chips>button:not(#xw1):not(#xw2):not(#xw3):not(#xw4):not(#xw5):not(#xw6):not(#xw7):not(#xw8){display:inline-flex!important;align-items:center!important;gap:6px!important;max-width:100%!important;width:fit-content!important;min-width:0!important;flex:0 1 auto!important;white-space:normal!important;word-break:break-word!important;overflow-wrap:anywhere;line-height:1.25!important;text-align:left!important;justify-content:flex-start!important;padding:8px 12px!important;min-height:44px!important;border-radius:16px!important;box-sizing:border-box!important;touch-action:manipulation}
+</style>
+<style id="den-v693-dlapp">
+#dlAppM{position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(6,43,77,.45)}
+#dlAppM[hidden]{display:none}
+#dlAppM .dl-c{position:relative;width:min(420px,100%);box-sizing:border-box;background:#FFFFFF;color:#062B4D;border:1px solid #C6D4E1;border-radius:16px;padding:18px 16px 16px;font:500 15px/1.4 system-ui,-apple-system,sans-serif;box-shadow:0 12px 40px rgba(6,43,77,.25)}
+#dlAppM h2{margin:0 40px 12px 0;font-size:19px;font-weight:700;color:#062B4D}
+#dlAppM .dl-x{position:absolute;top:8px;right:8px;width:44px;height:44px;border:0;background:transparent;color:#062B4D;font-size:26px;line-height:1;cursor:pointer;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#dlAppM .dl-o{display:block;box-sizing:border-box;width:100%;min-height:44px;margin:0 0 10px;padding:12px 14px;border:1px solid #C6D4E1;border-radius:12px;background:#F4F7FA;color:#062B4D;text-decoration:none;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#dlAppM .dl-o b{display:block;font-size:16px;color:#062B4D}
+#dlAppM .dl-o span{display:block;margin-top:2px;font-size:13px;color:#334E68}
+#dlAppM .dl-o:active{background:#E6EEF6;border-color:#062B4D}
+#dlAppM .dl-m{min-height:18px;margin:0;font-size:13px;color:#B42318}
+</style>
+<script id="den-v693-dlapp-js">
+(function(){
+  var APK='/den-studio.apk', EXE='/den-studio-setup.exe';
+  function build(){
+    var m=document.getElementById('dlAppM'); if(m) return m;
+    m=document.createElement('div'); m.id='dlAppM'; m.hidden=true; m.setAttribute('role','dialog'); m.setAttribute('aria-modal','true'); m.setAttribute('aria-labelledby','dlAppT');
+    m.innerHTML='<div class="dl-c"><button type="button" class="dl-x" aria-label="Close">&times;</button><h2 id="dlAppT">Download App</h2>'
+      +'<a class="dl-o" data-k="apk" href="'+APK+'" download><b>Android App (APK)</b><span>Opens Den Studio (/studio) for booth owners &amp; operators.</span></a>'
+      +'<a class="dl-o" data-k="exe" href="'+EXE+'" download><b>Windows Software (.exe)</b><span>Opens Den Studio (/studio) directly in desktop mode.</span></a>'
+      +'<p class="dl-m" role="status" aria-live="polite"></p></div>';
+    document.body.appendChild(m);
+    m.addEventListener('click',function(e){
+      if(e.target===m||(e.target.closest&&e.target.closest('.dl-x'))){close();return;}
+      var a=e.target.closest&&e.target.closest('.dl-o'); if(!a) return;
+      e.preventDefault(); var msg=m.querySelector('.dl-m'); msg.textContent='';
+      fetch(a.getAttribute('href'),{method:'HEAD',cache:'no-store'}).then(function(r){
+        var ct=(r.headers.get('content-type')||'');
+        if(!r.ok||/text\/html/i.test(ct)) throw new Error('x');
+        window.location.href=a.getAttribute('href');
+      }).catch(function(){msg.textContent='This download is not uploaded yet. Please try again later.';});
+    });
+    document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!m.hidden)close();});
+    return m;
+  }
+  function open(){var m=build();m.querySelector('.dl-m').textContent='';m.hidden=false;}
+  function close(){var m=document.getElementById('dlAppM'); if(m) m.hidden=true;}
+  document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('#ftDlApp'); if(!a) return; e.preventDefault(); open();});
+})();
+</script>
 </body></html>
 
 <style id="den-session-css">
@@ -36688,3 +36972,113 @@ function fit(cv){var f=cv.parentElement;if(!f||!cv.width||!cv.height)return;var 
 function id(f){if(f.dataset.t!=='idcard'&&!(f.closest('[data-t="idcard"]')))return;if(f.querySelector('canvas')||!window.DenIdCard||!window.DenIdCard.preview)return;try{var c=window.DenIdCard.preview(0,0.3);c.setAttribute('aria-hidden','true');c.className=f.classList.contains('cat-th')?'cat-cv':'evpk-cv';f.textContent='';f.appendChild(c)}catch(e){}}
 new MutationObserver(function(ms){ms.forEach(function(m){[].forEach.call(m.addedNodes,function(n){if(n.nodeType!==1)return;if(n.matches('.cat-cv,.evpk-cv'))fit(n);else{[].forEach.call(n.querySelectorAll('.cat-cv,.evpk-cv'),fit);[].forEach.call(n.querySelectorAll('.cat-th,.evpk-th'),id)}})})}).observe(document.documentElement,{childList:true,subtree:true});
 })();</script>
+
+<style id="den-phonecam-css">
+html.den-camlink body>*:not(#camLink):not(script):not(style){display:none!important}
+html body :is(#pcCard,#camLink):not(#x1):not(#x2):not(#x3):not(#x4){background:#fff!important;color:#062B4D!important;font-family:system-ui,sans-serif;-webkit-text-fill-color:#062B4D}
+#pcCard{border:1px solid #C6D4E1;border-radius:16px;padding:12px;margin:14px 0}
+#camLink{position:fixed;inset:0;overflow:auto;padding:calc(env(safe-area-inset-top,0px) + 16px) 16px calc(env(safe-area-inset-bottom,0px) + 16px);z-index:2147483000}
+html body :is(#pcCard,#camLink) :is(h3,p,li,label,b,span,summary,ol):not(#x1):not(#x2):not(#x3):not(#x4){color:#062B4D!important;-webkit-text-fill-color:#062B4D!important}
+html body :is(#pcCard,#camLink) .pc-cap:not(#x1):not(#x2):not(#x3):not(#x4):not(#x5){color:#2B4C7E!important;-webkit-text-fill-color:#2B4C7E!important;font-size:13px}
+html body :is(#pcCard,#camLink) :is(button,input):not(#y0):not(#y1):not(#y2):not(#y3):not(#y4):not(#y5):not(#y6):not(#y7):not(#y8):not(#x1):not(#x2):not(#x3):not(#x4){min-height:44px!important;border:1px solid #C6D4E1!important;border-radius:999px!important;background:#fff!important;color:#062B4D!important;-webkit-text-fill-color:#062B4D!important;font-weight:700;font-size:15px;padding:0 14px;box-shadow:none!important;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+html body :is(#pcCard,#camLink) button[aria-pressed="true"]:not(#y0):not(#y1):not(#y2):not(#y3):not(#y4):not(#y5):not(#y6):not(#y7):not(#y8):not(#x1):not(#x2):not(#x3):not(#x4):not(#x5){background:#E6EEF6!important;border:1.5px solid #062B4D!important}
+html body :is(#pcCard,#camLink) button.pc-go:not(#y0):not(#y1):not(#y2):not(#y3):not(#y4):not(#y5):not(#y6):not(#y7):not(#y8):not(#x1):not(#x2):not(#x3):not(#x4):not(#x5){background:#062B4D!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
+.pc-row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;align-items:center}.pc-row.two>button{flex:1 1 0}
+.pc-vid{display:block;width:100%;max-height:200px;object-fit:contain;background:#F4F7FA;border-radius:12px}.pc-vid.mir{transform:scaleX(-1)}
+#camLink .pc-vid{max-height:55vh}#pcQr canvas{width:180px;height:180px}.pc-code{font-size:30px;letter-spacing:.2em;font-weight:800}
+#camLink input{width:100%;text-align:center;font-size:24px!important;text-transform:uppercase}
+html body #pcCard button.pc-go:not(#y0):not(#y1):not(#y2):not(#y3):not(#y4):not(#y5):not(#y6):not(#y7):not(#y8) *,html body #camLink button.pc-go:not(#y0):not(#y1):not(#y2):not(#y3):not(#y4):not(#y5):not(#y6):not(#y7):not(#y8) *{color:#fff!important;-webkit-text-fill-color:#fff!important;stroke:#fff!important}
+</style>
+<script id="den-phonecam">
+(function(){
+'use strict';
+var PATH=location.pathname; if(!/^\/studio(\/|$)/i.test(PATH)) return;
+var md=navigator.mediaDevices; if(!md||!md.getUserMedia) return;
+var real=md.getUserMedia.bind(md), PHONE=/^\/studio\/camera-link\/?$/i.test(PATH), KEY='den.studio.phonecam.v1';
+function $(i){return document.getElementById(i)}
+function el(h){var d=document.createElement('div');d.innerHTML=h;return d.firstChild}
+function api(path,body){return fetch(path,{method:body?'POST':'GET',headers:{'X-Den-Cloud':'1','Content-Type':'application/json'},credentials:'omit',cache:'no-store',body:body?JSON.stringify(body):undefined}).then(function(r){return r.json().then(function(j){j.status=r.status;return j})})}
+function peer(){return new RTCPeerConnection({iceServers:[{urls:'stun:stun.cloudflare.com:3478'}]})}
+function gathered(p){return new Promise(function(ok){if(p.iceGatheringState==='complete')return ok();var t=setTimeout(ok,2000);p.addEventListener('icegatheringstatechange',function(){if(p.iceGatheringState==='complete'){clearTimeout(t);ok()}})})}
+function note(o){return api('/api/booth/send',{code:S.code,token:S.token,msg:JSON.stringify(o)})}
+var S={mode:'wireless',role:'primary',dev:'',code:'',token:'',made:0,mir:false};
+try{if(!PHONE)Object.assign(S,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+var pc=null,dc=null,after=0,timer=0,gen=0;
+function poll(on,lost){var my=gen;clearTimeout(timer);if(!S.token)return;
+ api('/api/booth/poll?code='+S.code+'&token='+S.token+'&after='+after).then(function(j){if(my!==gen)return;
+  if(!j.ok){if(j.status===404||j.status===403)return lost();}
+  (j.msgs||[]).forEach(function(m){after=Math.max(after,m.id);try{on(JSON.parse(m.body))}catch(e){}})
+ }).catch(function(){}).then(function(){if(my===gen)timer=setTimeout(function(){poll(on,lost)},pc&&pc.connectionState==='connected'?6000:900)})}
+function closePeer(){if(dc)dc.onmessage=null;if(pc){pc.onconnectionstatechange=null;pc.close()}pc=dc=null}
+
+/* ================= PHONE (sender) ================= */
+if(PHONE){
+ var local=null,face='environment',torch=false,lock=null,retry=0,batt='';
+ var R=el('<div id="camLink" data-route="studio"><h3>Den Studio Camera Link</h3><p class="pc-cap">Send this phone\u2019s camera to the booth. Use the same Wi-Fi.</p><input id="plCode" maxlength="6" placeholder="Pair Code" aria-label="Pair Code" autocapitalize="characters"><div class="pc-row two"><button type="button" class="pc-go" id="plGo">Connect Camera</button></div><video class="pc-vid" id="plV" autoplay muted playsinline></video><p><b id="plBadge" role="status">Disconnected</b></p><div class="pc-row two"><button type="button" id="plFlip">Flip Front / Rear</button><button type="button" id="plTorch" hidden>Torch / Flash</button><button type="button" id="plOff">Disconnect</button></div></div>');
+ document.body.appendChild(R);$('plCode').value=(new URLSearchParams(location.search).get('code')||'').toUpperCase().slice(0,6);
+ var badge=function(t){$('plBadge').textContent=t+(batt?' \u00b7 Battery '+batt:'')};
+ var cam=function(){return real({video:{facingMode:face,width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:30,max:30}},audio:false}).then(function(s){if(local)local.getTracks().forEach(function(t){t.stop()});local=s;$('plV').srcObject=s;var t=s.getVideoTracks()[0];$('plTorch').hidden=!(t.getCapabilities&&t.getCapabilities().torch);torch=false;var sd=pc&&pc.getSenders()[0];if(sd)sd.replaceTrack(t)})};
+ var wake=function(){if(navigator.wakeLock&&!document.hidden)navigator.wakeLock.request('screen').then(function(l){lock=l}).catch(function(){})};
+ var offer=function(){closePeer();if(!S.token||!local)return;pc=peer();var p=pc,t=local.getVideoTracks()[0],sd=p.addTrack(t,local);
+  dc=p.createDataChannel('cam');dc.onmessage=function(e){var m=JSON.parse(e.data);if(m.k==='flip')flip();else if(m.k==='ping')dc.send(JSON.stringify({k:'pong',ts:m.ts}))};
+  p.onconnectionstatechange=function(){var c=p.connectionState;badge(c==='connected'?'Connected':c==='failed'||c==='disconnected'?'Reconnecting':'Connecting\u2026');clearTimeout(retry);if(c==='connected'){var q=sd.getParameters();if(q.encodings&&q.encodings[0]){q.encodings[0].maxBitrate=8e6;q.degradationPreference='maintain-resolution';sd.setParameters(q).catch(function(){})}}else if(c==='failed'||c==='disconnected')retry=setTimeout(offer,4000)};
+  p.createOffer().then(function(o){return p.setLocalDescription(o)}).then(function(){return gathered(p)}).then(function(){if(pc===p)return note({cam:'offer',sdp:p.localDescription.sdp})}).catch(function(){badge('Could not start. Tap Connect Camera again.')});
+  clearTimeout(retry);retry=setTimeout(function(){if(pc===p&&p.connectionState!=='connected')offer()},15000)};
+ var flip=function(){face=face==='user'?'environment':'user';cam().catch(function(){badge('That camera is not available')})};
+ var off=function(t){gen++;clearTimeout(timer);clearTimeout(retry);closePeer();if(S.token&&!t)api('/api/booth/leave',{code:S.code,token:S.token});S.token='';if(local)local.getTracks().forEach(function(x){x.stop()});local=null;if(lock)lock.release().catch(function(){});badge(t||'Disconnected')};
+ $('plGo').onclick=function(){var code=$('plCode').value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length!==6)return badge('Enter the 6-character Pair Code');off();badge('Allow camera access\u2026');
+  cam().then(function(){wake();return api('/api/booth/join',{code:code,token:''})}).then(function(j){if(!j.ok)return off(j.status===409?'Another phone is already connected':'Pair Code not found');S.code=code;S.token=j.token;after=0;badge('Connecting\u2026');offer();
+   poll(function(m){if(m.cam==='answer'&&pc&&!pc.currentRemoteDescription)pc.setRemoteDescription({type:'answer',sdp:m.sdp})},function(){off('The booth ended the link')})}).catch(function(){off('Camera permission or connection failed')})};
+ $('plFlip').onclick=function(){if(local)flip()};$('plOff').onclick=function(){off()};
+ $('plTorch').onclick=function(){torch=!torch;local.getVideoTracks()[0].applyConstraints({advanced:[{torch:torch}]}).catch(function(){})};
+ document.addEventListener('visibilitychange',function(){if(local)wake()});
+ if(navigator.getBattery)navigator.getBattery().then(function(b){var u=function(){batt=Math.round(b.level*100)+'%'};u();b.onlevelchange=u});
+ return;
+}
+
+/* ================= BOOTH (receiver) ================= */
+var remote=null,rtt=0,given=[],status='Disconnected',wiredOn=false,devs=[];
+function say(t){status=t;paint()}
+function live(){return !!remote&&remote.getVideoTracks()[0].readyState==='live'&&!!pc&&pc.connectionState==='connected'}
+function source(){if(S.mode==='wireless'&&live())return function(){var s=new MediaStream(remote.getVideoTracks().map(function(t){return t.clone()}));given.push(s);if(given.length>8)given.shift();return Promise.resolve(s)};
+ if(S.mode==='wired'&&S.dev)return function(){return real({video:{deviceId:{exact:S.dev},width:{ideal:1920},height:{ideal:1080}},audio:false})};return null}
+function swap(old){var f=source();if(!f)return;[].forEach.call(document.querySelectorAll('video'),function(v){if(v.srcObject&&old(v.srcObject))f().then(function(s){v.srcObject=s;v.play().catch(function(){})}).catch(function(){})})}
+function watch(s){var t=s.getVideoTracks()[0],m=0,go=function(){swap(function(x){return x===s})};if(!t)return;t.addEventListener('ended',go);t.addEventListener('mute',function(){m=setTimeout(go,2500)});t.addEventListener('unmute',function(){clearTimeout(m)})}
+md.getUserMedia=function(c){if(!c||!c.video||c.audio)return real(c);var f=source();
+ if(f&&S.role==='primary')return f().catch(function(){return real(c)});
+ return real(c).then(function(s){if(S.role==='backup')watch(s);return s},function(e){var g=source();if(S.role==='backup'&&g)return g();throw e})};
+function onHost(m){if(m.cam!=='offer')return;if(!remote&&Date.now()-S.made>6e5)return say('Code expired. Tap Regenerate Code.');closePeer();pc=peer();var p=pc;
+ p.ontrack=function(e){remote=e.streams[0];paint()};
+ p.ondatachannel=function(e){dc=e.channel;dc.onmessage=function(x){var d=JSON.parse(x.data);if(d.k==='pong'){rtt=Math.max(1,Date.now()-d.ts);if(live())say('Connected (Wireless \u00b7 '+rtt+'ms)')}}};
+ p.onconnectionstatechange=function(){if(p.connectionState==='connected'){say('Connected (Wireless)');swap(function(x){return given.indexOf(x)>=0})}else if(/failed|disconnected/.test(p.connectionState))say('Waiting for phone...')};
+ p.setRemoteDescription({type:'offer',sdp:m.sdp}).then(function(){return p.createAnswer()}).then(function(a){return p.setLocalDescription(a)}).then(function(){return gathered(p)}).then(function(){return note({cam:'answer',sdp:p.localDescription.sdp})}).catch(function(){say('Waiting for phone...')})}
+setInterval(function(){if(dc&&dc.readyState==='open')dc.send(JSON.stringify({k:'ping',ts:Date.now()}))},3000);
+function url(){var ev=new URLSearchParams(location.search).get('event')||'studio';return location.origin+'/studio/camera-link?event='+encodeURIComponent(ev)+'&code='+S.code}
+function listen(){gen++;say('Waiting for phone...');poll(onHost,function(){S.token=S.code='';save();say('Disconnected')})}
+function unlink(){gen++;clearTimeout(timer);closePeer();if(S.token)api('/api/booth/leave',{code:S.code,token:S.token}).catch(function(){});remote=null;S.code=S.token=S.dev='';wiredOn=false;save();say('Disconnected')}
+function start(){unlink();say('Waiting for phone...');api('/api/booth/create',{}).then(function(j){if(!j.ok)return say(j.status===429?'Too many codes. Try again later.':'Could not reach the server');S.code=j.code;S.token=j.token;S.made=Date.now();after=0;save();listen()}).catch(function(){say('Could not reach the server')})}
+function refresh(){return real({video:true,audio:false}).then(function(s){s.getTracks().forEach(function(t){t.stop()})}).catch(function(){}).then(function(){return md.enumerateDevices()}).then(function(l){devs=l.filter(function(d){return d.kind==='videoinput'});paint()})}
+function use(id){real({video:{deviceId:{exact:id},width:{ideal:1920},height:{ideal:1080}},audio:false}).then(function(s){S.dev=id;save();var v=$('pcV');v.srcObject=s;wiredOn=true;var t=s.getVideoTracks()[0],c=t.getSettings();t.onended=function(){wiredOn=false;say('Disconnected')};say('Connected (Wired UVC)');$('pcRes').textContent=c.width+' \u00d7 '+c.height}).catch(function(){say('Could not open that camera')})}
+function paint(){var C=$('pcCard');if(!C)return;var w=S.mode==='wireless';
+ C.querySelectorAll('[data-m]').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.m===S.mode)});C.querySelectorAll('[data-r]').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.r===S.role)});
+ $('pcStat').textContent=status;$('pcWl').hidden=!w;$('pcWd').hidden=w;$('pcNew').hidden=!w;
+ var q=$('pcQr');if(w&&S.code){if(q.dataset.c!==S.code){q.dataset.c=S.code;var Q=window.qrcode(0,'M');Q.addData(url());Q.make();var n=Q.getModuleCount(),cv=document.createElement('canvas');cv.width=cv.height=(n+8)*6;var x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.fillStyle='#000';for(var r=0;r<n;r++)for(var k=0;k<n;k++)if(Q.isDark(r,k))x.fillRect((k+4)*6,(r+4)*6,6,6);q.textContent='';q.appendChild(cv)}$('pcCode').textContent=S.code}else{q.textContent='';q.dataset.c='';$('pcCode').textContent=''}
+ var v=$('pcV');if(w&&remote&&v.srcObject!==remote)v.srcObject=remote;if(!(w?remote:wiredOn))v.srcObject=null;v.hidden=!v.srcObject;v.classList.toggle('mir',S.mir);if(v.srcObject)v.play().catch(function(){});
+ var L=$('pcList');L.textContent='';devs.forEach(function(d,i){var r=el('<div class="pc-row"><span></span><button type="button"></button></div>');r.firstChild.textContent=d.label||'Camera '+(i+1);var b=r.lastChild;b.textContent='Use This Camera';b.setAttribute('aria-pressed',d.deviceId===S.dev);b.onclick=function(){use(d.deviceId)};L.appendChild(r)})}
+function mount(){var P=$('camsPanel');if(!P||$('pcCard'))return;
+ var C=el('<section id="pcCard" data-route="studio"><h3>Use Phone as Camera / Backup Camera</h3><div class="pc-row two"><button type="button" data-m="wireless">Wireless (QR / Code)</button><button type="button" data-m="wired">Wired (USB / Type-C)</button></div><div class="pc-row two"><button type="button" data-r="primary">Primary Camera</button><button type="button" data-r="backup">Backup Camera (Auto-failover)</button></div><p><b id="pcStat" role="status"></b></p><video class="pc-vid" id="pcV" autoplay muted playsinline hidden></video>'+
+ '<div id="pcWl"><div class="pc-row two"><button type="button" class="pc-go" id="pcStart">Start Camera Link</button></div><div id="pcQr"></div><p class="pc-code" id="pcCode"></p><ol><li>Choose <b>Wireless (QR / Code)</b> and select <b>Primary</b> or <b>Backup Camera</b>.</li><li>Scan the <b>QR code</b> with your phone (or open <b>denphotobooth.online/studio/camera-link</b> and enter the <b>6-character Pair Code</b>).</li><li>Allow camera permission on your phone and tap <b>Connect Camera</b>.</li><li>Wait for the <b>Connected</b> badge\u2014your phone feed is now ready.</li></ol></div>'+
+ '<div id="pcWd"><div class="pc-row"><button type="button" id="pcRef">Refresh Devices</button><span class="pc-cap" id="pcRes"></span></div><div id="pcList"></div><ol><li>Connect your phone or external camera with a <b>data-capable USB / Type-C cable</b> (or UVC capture card).</li><li>Enable <b>Webcam / UVC Video Output</b> on the device (if prompted).</li><li>Tap <b>Refresh Devices</b> and select your phone/camera.</li><li>Confirm the preview and choose <b>Primary</b> or <b>Backup Camera</b>.</li></ol><p class="pc-cap">A browser only sees a phone that offers a webcam (UVC) feed: Android Webcam Mode, a UVC capture card, or Continuity Camera on supported Apple devices. A charging cable alone is not enough.</p></div>'+
+ '<div class="pc-row two"><button type="button" id="pcFlip">Flip Camera (Front/Rear)</button><button type="button" id="pcMir">Mirror Preview</button></div><div class="pc-row two"><button type="button" id="pcOff">Disconnect</button><button type="button" id="pcNew">Regenerate Code</button></div></section>');
+ P.appendChild(C);
+ C.querySelectorAll('[data-m]').forEach(function(b){b.onclick=function(){if(S.mode===b.dataset.m)return;unlink();S.mode=b.dataset.m;save();paint();if(S.mode==='wired')refresh()}});
+ C.querySelectorAll('[data-r]').forEach(function(b){b.onclick=function(){S.role=b.dataset.r;save();paint()}});
+ $('pcStart').onclick=$('pcNew').onclick=start;$('pcRef').onclick=refresh;$('pcOff').onclick=unlink;
+ $('pcMir').onclick=function(){S.mir=!S.mir;save();paint()};
+ $('pcFlip').onclick=function(){if(S.mode==='wireless'){if(dc&&dc.readyState==='open')dc.send('{"k":"flip"}')}else if(devs.length>1)use(devs[(devs.map(function(d){return d.deviceId}).indexOf(S.dev)+1)%devs.length].deviceId)};
+ paint()}
+mount();md.addEventListener('devicechange',function(){if(S.mode==='wired')refresh()});
+if(S.mode==='wireless'&&S.token)listen();else if(S.mode==='wired'&&S.dev)refresh().then(function(){use(S.dev)});
+})();
+</script>
