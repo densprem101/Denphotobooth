@@ -4,15 +4,15 @@
   "version": "1.1.0",
   "identifier": "online.denphotobooth.desktop",
   "build": {
-    "frontendDist": "https://denphotobooth.online"
+    "frontendDist": "https://denphotobooth.online/studio"
   },
   "app": {
     "windows": [
       {
         "label": "main",
         "create": false,
-        "title": "Den Collective",
-        "url": "https://denphotobooth.online",
+        "title": "Den Studio",
+        "url": "https://denphotobooth.online/studio",
         "fullscreen": true,
         "decorations": true,
         "width": 1280,
