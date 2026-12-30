@@ -5,7 +5,8 @@ use std::{thread, time::Duration};
 use tauri::{Manager, Url, WebviewWindow, WebviewWindowBuilder};
 use tauri_plugin_dialog::DialogExt;
 
-const HOME: &str = "https://denphotobooth.online";
+// The Studio build sets DEN_HOME=https://denphotobooth.online/studio?app=studio at build time (see STUDIO.md); the default is now the Studio too, so every build opens /studio.
+const HOME: &str = match option_env!("DEN_HOME") { Some(h) => h, None => "https://denphotobooth.online/studio" };
 const APP_HOSTS: [&str; 2] = ["denphotobooth.online", "www.denphotobooth.online"];
 const SIGN_IN_HOSTS: [&str; 2] = ["accounts.google.com", "accounts.youtube.com"];
 
